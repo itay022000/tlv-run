@@ -1,0 +1,186 @@
+// אודיו: ⚠️ כל הצלילים כאן זמניים! נוצרים בקוד (Web Audio), בלי שום קובץ חיצוני.
+// יוחלפו בשלב 7 (סאונד), בכפוף לחוק זכויות היוצרים.
+// חוקים מהאפיון שכבר מיושמים: לא יותר מ-3 צלילים בבת אחת, לכל צליל 3 וריאציות בלי חזרה ברצף,
+// צלילים רכים ושקטים, בלי קפיצות עוצמה.
+import { CONFIG } from '../config.js';
+
+export class Audio {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.voices = 0;
+    this.lastVariant = {};
+    this.streak = 0;
+    this.lastCollect = 0;
+    this.noiseBuf = null;
+  }
+
+  // חייב להיקרא מתוך לחיצה של המשתמש (דרישה של הדפדפנים)
+  unlock() {
+    try {
+      if (!this.ctx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        this.ctx = new Ctx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = CONFIG.audio.masterVolume * CONFIG.audio.sfxVolume;
+        const comp = this.ctx.createDynamicsCompressor();
+        this.master.connect(comp);
+        comp.connect(this.ctx.destination);
+        const len = this.ctx.sampleRate * 0.5;
+        this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = this.noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) {
+      this.ctx = null;
+    }
+  }
+
+  // בוחר וריאציה (0..2) שונה מהקודמת של אותו צליל
+  variant(name) {
+    let v = Math.floor(Math.random() * 3);
+    if (v === this.lastVariant[name]) v = (v + 1 + Math.floor(Math.random() * 2)) % 3;
+    this.lastVariant[name] = v;
+    return v;
+  }
+
+  // מגביל ל-3 צלילים בבת אחת. צלילים פחות חשובים (priority נמוך) לא מתנגנים כשמלא
+  begin(duration, priority = 1) {
+    if (!this.ctx || this.ctx.state !== 'running') return false;
+    if (this.voices >= CONFIG.audio.maxVoices && priority < 2) return false;
+    this.voices++;
+    setTimeout(() => { this.voices = Math.max(0, this.voices - 1); }, duration * 1000 + 30);
+    return true;
+  }
+
+  env(gainNode, t, attack, peak, release) {
+    const g = gainNode.gain;
+    g.setValueAtTime(0.0001, t);
+    g.exponentialRampToValueAtTime(peak, t + attack);
+    g.exponentialRampToValueAtTime(0.0001, t + attack + release);
+  }
+
+  tone({ type = 'sine', f0, f1 = f0, dur, peak = 0.2, attack = 0.01, delay = 0, pan = 0 }) {
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    this.env(g, t, attack, peak, dur);
+    let out = g;
+    if (pan && this.ctx.createStereoPanner) {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p);
+      out = p;
+    }
+    o.connect(g);
+    out.connect(this.master);
+    o.start(t);
+    o.stop(t + attack + dur + 0.05);
+  }
+
+  noise({ dur, peak = 0.15, f = 1200, q = 0.8, type = 'bandpass', delay = 0, f1 }) {
+    const t = this.ctx.currentTime + delay;
+    const s = this.ctx.createBufferSource();
+    s.buffer = this.noiseBuf;
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = type;
+    filt.frequency.setValueAtTime(f, t);
+    if (f1) filt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    filt.Q.value = q;
+    const g = this.ctx.createGain();
+    this.env(g, t, 0.01, peak, dur);
+    s.connect(filt);
+    filt.connect(g);
+    g.connect(this.master);
+    s.start(t);
+    s.stop(t + dur + 0.05);
+  }
+
+  // ----- האפקטים (זמניים) -----
+  play(name, opts = {}) {
+    if (!this.ctx) return;
+    try {
+      this[`sfx_${name}`]?.(opts);
+    } catch (e) { /* אודיו לא קריטי */ }
+  }
+
+  sfx_jump() { // "וופ" קליל
+    if (!this.begin(0.25)) return;
+    const v = this.variant('jump');
+    this.tone({ type: 'sine', f0: 300 + v * 30, f1: 620 + v * 50, dur: 0.18, peak: 0.12 });
+  }
+
+  sfx_slide() { // רחש החלקה
+    if (!this.begin(0.3)) return;
+    const v = this.variant('slide');
+    this.noise({ dur: 0.28, peak: 0.07, f: 900 + v * 200, f1: 400, q: 0.6 });
+  }
+
+  sfx_drop() {
+    if (!this.begin(0.15)) return;
+    this.tone({ type: 'sine', f0: 500, f1: 180, dur: 0.12, peak: 0.08 });
+  }
+
+  sfx_lane() { // "סוויש" קצר
+    if (!this.begin(0.15)) return;
+    const v = this.variant('lane');
+    this.noise({ dur: 0.12, peak: 0.05, f: 1800 + v * 300, f1: 900, q: 1.2 });
+  }
+
+  sfx_edge() {
+    if (!this.begin(0.1)) return;
+    this.tone({ type: 'triangle', f0: 160, f1: 140, dur: 0.06, peak: 0.06 });
+  }
+
+  sfx_collect() { // "דינג" שעולה בטון באיסוף ברצף
+    const now = performance.now() / 1000;
+    if (now - this.lastCollect > CONFIG.audio.collectStreakResetSeconds) this.streak = 0;
+    this.lastCollect = now;
+    const step = Math.min(this.streak++, 10);
+    if (!this.begin(0.2, 1)) return;
+    const v = this.variant('collect');
+    const base = 880 * Math.pow(2, (step * CONFIG.audio.collectPitchStep * 12) / 12) * (1 + v * 0.01);
+    this.tone({ type: 'triangle', f0: base, f1: base, dur: 0.14, peak: 0.07 });
+    this.tone({ type: 'sine', f0: base * 2, f1: base * 2, dur: 0.08, peak: 0.025, delay: 0.01 });
+  }
+
+  sfx_hit({ last } = {}) { // "בום" רך ומצחיק + צליל יורד
+    if (!this.begin(0.6, 2)) return;
+    const v = this.variant('hit');
+    this.tone({ type: 'sine', f0: 160 - v * 15, f1: 55, dur: 0.3, peak: 0.3 });
+    this.noise({ dur: 0.18, peak: 0.12, f: 400, type: 'lowpass', q: 0.5 });
+    const len = last ? 0.55 : 0.25;
+    this.tone({ type: 'triangle', f0: 520, f1: last ? 160 : 300, dur: len, peak: 0.07, delay: 0.08 });
+  }
+
+  sfx_checkpoint() { // צליל מעודד
+    if (!this.begin(0.6, 2)) return;
+    [523, 659, 784].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.18, peak: 0.08, delay: i * 0.09 }));
+  }
+
+  sfx_finish() { // מנגינת ניצחון קצרה (מקורית, זמנית)
+    if (!this.begin(1.2, 2)) return;
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) =>
+      this.tone({ type: 'triangle', f0: f, dur: i === 5 ? 0.5 : 0.14, peak: 0.08, delay: i * 0.11 }));
+  }
+
+  sfx_oops() {
+    if (!this.begin(0.8, 2)) return;
+    this.tone({ type: 'triangle', f0: 440, f1: 220, dur: 0.6, peak: 0.08 });
+  }
+
+  sfx_ui() {
+    if (!this.begin(0.1, 2)) return;
+    this.tone({ type: 'sine', f0: 660, f1: 700, dur: 0.06, peak: 0.06 });
+  }
+
+  sfx_tick() {
+    if (!this.begin(0.1, 2)) return;
+    this.tone({ type: 'sine', f0: 990, f1: 990, dur: 0.05, peak: 0.05 });
+  }
+}
