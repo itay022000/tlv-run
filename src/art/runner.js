@@ -79,7 +79,7 @@ export function buildRunner() {
   let phase = 0;
 
   function animate(state, dt) {
-    // state: { speedFactor, airborne, sliding, tripping, vy, lean }
+    // state: { speedFactor, airborne, sliding, tripping, vy, lean, riding }
     phase += dt * 11 * Math.max(0.45, state.speedFactor);
     const s = Math.sin(phase);
     const c = Math.cos(phase);
@@ -106,6 +106,16 @@ export function buildRunner() {
       arms[1].rotation.x = 0.6;
       arms[0].rotation.z = arms[1].rotation.z = 0;
       body.rotation.x = state.vy > 0 ? -0.12 : 0.1;
+    } else if (state.riding) {
+      // על סקייטבורד: עמידת גלישה, ידיים פתוחות לאיזון
+      legs[0].rotation.x = 0.3;
+      legs[1].rotation.x = -0.3;
+      arms[0].rotation.x = -0.2;
+      arms[1].rotation.x = 0.2;
+      arms[0].rotation.z = -1.0 + Math.sin(phase * 0.3) * 0.1;
+      arms[1].rotation.z = 1.0 - Math.sin(phase * 0.3) * 0.1;
+      hips.position.y = 0.84;
+      body.rotation.x = -0.05;
     } else {
       // ריצה
       legs[0].rotation.x = s * 0.85;
@@ -122,6 +132,7 @@ export function buildRunner() {
       body.rotation.x += 0.15;
     }
     body.rotation.z += state.lean || 0;
+    if (state.riding) body.position.y += 0.27; // עומדים על הקרש
   }
 
   return { root, body, animate };

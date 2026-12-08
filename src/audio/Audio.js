@@ -174,6 +174,94 @@ export class Audio {
     this.tone({ type: 'triangle', f0: 440, f1: 220, dur: 0.6, peak: 0.08 });
   }
 
+  // ----- בונוסים -----
+  sfx_bonus({ type } = {}) {
+    if (!this.begin(0.6, 2)) return;
+    if (type === 'shield') { // "ווש" מתכתי
+      this.noise({ dur: 0.35, peak: 0.08, f: 3000, f1: 1200, q: 3 });
+      this.tone({ type: 'triangle', f0: 660, f1: 1320, dur: 0.3, peak: 0.06 });
+    } else if (type === 'skate') { // רעש גלגלים
+      for (let i = 0; i < 5; i++) this.noise({ dur: 0.07, peak: 0.07, f: 500 + i * 60, q: 2, delay: i * 0.07 });
+      this.tone({ type: 'triangle', f0: 400, f1: 800, dur: 0.35, peak: 0.05 });
+    } else { // זמזום
+      this.tone({ type: 'sawtooth', f0: 140, f1: 150, dur: 0.45, peak: 0.035 });
+      this.tone({ type: 'sine', f0: 560, f1: 1120, dur: 0.3, peak: 0.05 });
+    }
+  }
+
+  sfx_bonusEnd() {
+    if (!this.begin(0.3, 1)) return;
+    this.tone({ type: 'triangle', f0: 700, f1: 350, dur: 0.22, peak: 0.05 });
+  }
+
+  sfx_shieldBump() { // "בוינג" כשהמגן / הסקייטבורד הודפים מכשול
+    if (!this.begin(0.4, 2)) return;
+    const v = this.variant('shieldBump');
+    this.tone({ type: 'sine', f0: 220 + v * 20, f1: 520, dur: 0.25, peak: 0.12 });
+    this.noise({ dur: 0.1, peak: 0.06, f: 900, q: 0.8 });
+  }
+
+  // ----- שחפים: צווחות מצחיקות, חלשות משאר הצלילים -----
+  squawk(f0, f1, dur, delay, pan, peak = 0.035) {
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const g = this.ctx.createGain();
+    const filt = this.ctx.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    lfo.frequency.value = 28; // "רעד" בקול
+    lfoGain.gain.value = f0 * 0.06;
+    lfo.connect(lfoGain);
+    lfoGain.connect(o.frequency);
+    filt.type = 'bandpass';
+    filt.frequency.value = 1800;
+    filt.Q.value = 1.2;
+    this.env(g, t, 0.015, peak, dur);
+    o.connect(filt);
+    filt.connect(g);
+    let out = g;
+    if (pan && this.ctx.createStereoPanner) {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(p);
+      out = p;
+    }
+    out.connect(this.master);
+    o.start(t); lfo.start(t);
+    o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+  }
+
+  sfx_gullShort({ pan = 0 } = {}) { // צווחה קצרה: שחף שנוחת
+    if (!this.begin(0.4, 2)) return;
+    const v = this.variant('gullShort');
+    const b = 900 + v * 90;
+    this.squawk(b, b * 0.7, 0.13, 0, pan);
+    if (v !== 1) this.squawk(b * 1.05, b * 0.75, 0.1, 0.16, pan);
+  }
+
+  sfx_gullLong({ pan = 0 } = {}) { // צווחה ארוכה שעולה בטון: שחפים צוללים
+    if (!this.begin(0.7, 2)) return;
+    const v = this.variant('gullLong');
+    this.squawk(600 + v * 50, 1500 + v * 80, 0.5, 0, pan, 0.04);
+    this.noise({ dur: 0.3, peak: 0.03, f: 700, q: 0.7, delay: 0.1 }); // משק כנפיים
+  }
+
+  sfx_flock() { // מקהלת שחפים שמגיעים לעגלה
+    if (!this.begin(1.4, 2)) return;
+    [[0.35, 950, -0.6], [0.55, 820, 0.2], [0.8, 1050, -0.3], [1.05, 900, 0.5]].forEach(([dl, f, pan]) =>
+      this.squawk(f, f * 0.7, 0.14, dl, pan, 0.03));
+  }
+
+  sfx_cart() { // רעש עגלה מתהפכת
+    if (!this.begin(0.9, 2)) return;
+    this.noise({ dur: 0.35, peak: 0.14, f: 300, type: 'lowpass', q: 0.6 });
+    this.tone({ type: 'square', f0: 180, f1: 90, dur: 0.25, peak: 0.04, delay: 0.05 });
+    [1200, 1500, 1050].forEach((f, i) => this.tone({ type: 'triangle', f0: f, f1: f * 0.9, dur: 0.12, peak: 0.03, delay: 0.25 + i * 0.09 }));
+  }
+
   sfx_ui() {
     if (!this.begin(0.1, 2)) return;
     this.tone({ type: 'sine', f0: 660, f1: 700, dur: 0.06, peak: 0.06 });

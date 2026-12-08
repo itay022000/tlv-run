@@ -1,5 +1,8 @@
-// התצוגה בזמן ריצה: לבבות ומונה פריטים מימין למעלה, כפתור השהיה משמאל למעלה.
-import { heartSvg, iceCreamSvg, pauseSvg } from './icons.js';
+// התצוגה בזמן ריצה: לבבות ומונה פריטים מימין למעלה, כפתור השהיה משמאל למעלה,
+// ומתחת למונה: הבונוס הפעיל עם טבעת שמתרוקנת.
+import { heartSvg, iceCreamSvg, pauseSvg, bonusSvgs } from './icons.js';
+
+const RING = 2 * Math.PI * 21; // היקף טבעת הזמן של הבונוס
 
 export class Hud {
   constructor(root, { onPause }) {
@@ -10,6 +13,14 @@ export class Hud {
         <div class="panel hearts" aria-label="לבבות"></div>
         <div class="panel counter" aria-label="פריטים">
           <span class="icon">${iceCreamSvg}</span><span class="num">0</span>
+        </div>
+        <div class="panel bonus" aria-label="בונוס פעיל" style="display:none">
+          <svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="21" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="4"/>
+            <circle class="ring-fg" cx="24" cy="24" r="21" fill="none" stroke="#FFC93C" stroke-width="4"
+              stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="0" transform="rotate(-90 24 24)"/>
+          </svg>
+          <span class="bonus-icon"></span>
         </div>
       </div>
       <button class="panel btn-pause" aria-label="השהיה">${pauseSvg}</button>
@@ -50,6 +61,30 @@ export class Hud {
       void this.counterEl.offsetWidth;
       this.counterEl.classList.add('bump');
     }
+  }
+
+  // type = null מסתיר. frac = כמה זמן נשאר (1 עד 0). blink = השנייה האחרונה
+  setBonus(type, frac = 1, blink = false) {
+    if (!this.bonusEl) {
+      this.bonusEl = this.el.querySelector('.bonus');
+      this.bonusIcon = this.el.querySelector('.bonus-icon');
+      this.ringEl = this.el.querySelector('.ring-fg');
+    }
+    if (!type) {
+      if (this.bonusType) this.bonusEl.style.display = 'none';
+      this.bonusType = null;
+      return;
+    }
+    if (type !== this.bonusType) {
+      this.bonusType = type;
+      this.bonusIcon.innerHTML = bonusSvgs[type];
+      this.bonusEl.style.display = '';
+      this.bonusEl.classList.remove('bump');
+      void this.bonusEl.offsetWidth;
+      this.bonusEl.classList.add('bump');
+    }
+    this.ringEl.setAttribute('stroke-dashoffset', String(RING * (1 - frac)));
+    this.bonusEl.classList.toggle('blink', blink);
   }
 
   show(v) { this.el.style.display = v ? '' : 'none'; }

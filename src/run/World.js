@@ -5,6 +5,7 @@ import { CONFIG } from '../config.js';
 import { mesh } from '../art/kit.js';
 import { buildRunner } from '../art/runner.js';
 import { buildBlobShadow } from '../art/harbor.js';
+import { buildBonusPickup, buildShieldBubble, skateGeo, magnetGeo, Confetti, BONUS_TYPES } from '../art/bonuses.js';
 import { createRandom } from '../core/Random.js';
 
 export class World {
@@ -34,7 +35,9 @@ export class World {
 
     this.buildScenery();
     this.buildMarkers();
+    this.buildChallengeProp();
     this.buildRunnerView();
+    this.confetti = new Confetti(this.scene, 140, CONFIG.fx.confettiMinHeight);
 
     // מאגרי אובייקטים
     this.pools = new Map(); // key -> [mesh]
@@ -45,6 +48,11 @@ export class World {
     this.activeItems = [];
     this.oi = 0;
     this.ii = 0;
+    // בונוסים: מודל לכל סוג, ומאגר קטן
+    this.bonusGeos = Object.fromEntries(BONUS_TYPES.map((t) => [t, buildBonusPickup(t)]));
+    this.bonusPool = Object.fromEntries(BONUS_TYPES.map((t) => [t, []]));
+    this.activeBonuses = [];
+    this.bi = 0;
   }
 
   // ---------- תפאורה ----------
@@ -82,9 +90,89 @@ export class World {
     this.scene.add(this.finishMesh);
   }
 
+  // עגלת הגלידה שמתהפכת בתחילת אתגר הסיום, וכדורי גלידה שנשפכים ממנה
+  buildChallengeProp() {
+    const ch = this.level.challenge;
+    if (!ch || !ch.buildProp) return;
+    // הקצה הימני של העגלה צמוד לשפת המסלול, והיא נופלת שמאלה (הרחק מהמסלול)
+    const laneEdge = this.track.laneX(0) - this.track.laneWidth / 2;
+    this.cartX = laneEdge - 0.35 - (ch.propWidth || 1);
+    this.cartPivot = new THREE.Group();
+    this.cartPivot.add(mesh(ch.buildProp()));
+    this.cartPivot.position.set(this.cartX, 0, -this.plan.cart.d);
+    this.scene.add(this.cartPivot);
+    if (ch.buildFlock) {
+      this.flock = ch.buildFlock();
+      this.flock.position.set(this.cartX, 0, -this.plan.cart.d);
+      this.flock.visible = false;
+      this.scene.add(this.flock);
+    }
+    this.scoops = [];
+    for (let i = 0; i < (ch.debrisCount || 6); i++) {
+      const m = mesh(ch.buildDebris(i));
+      m.visible = false;
+      this.scene.add(m);
+      this.scoops.push({ mesh: m, v: new THREE.Vector3() });
+    }
+    this.cartT = -1;
+  }
+
+  flipCart() {
+    if (!this.cartPivot || this.cartT >= 0) return;
+    this.cartT = 0;
+    const z = -this.plan.cart.d;
+    const n = this.scoops.length;
+    this.scoops.forEach((sc, i) => {
+      sc.mesh.visible = true;
+      sc.mesh.scale.set(1, 1, 1);
+      sc.mesh.position.set(this.cartX + 0.8, 2.0, z + (i - n / 2) * 0.3);
+      sc.v.set(-1 - Math.random() * 3.5, 4 + Math.random() * 3.5, (Math.random() - 0.5) * 3);
+    });
+    this.shake(CONFIG.fx.shakeSeconds);
+  }
+
+  shake(seconds) { this.shakeT = seconds; this.shakeDur = seconds; }
+
+  updateCart(dt) {
+    if (!this.cartPivot) return;
+    if (this.cartT < 0) {
+      this.cartPivot.rotation.z = 0;
+      for (const sc of this.scoops) sc.mesh.visible = false;
+      if (this.flock) this.flock.visible = false;
+      return;
+    }
+    this.cartT += dt;
+    if (this.flock) {
+      this.flock.visible = true;
+      this.level.challenge.animateFlock(this.flock, this.cartT, this.time);
+    }
+    // נופלת שמאלה (הרחק מהמסלול), עם קפיצה קטנה בסוף
+    const t = Math.min(1, this.cartT / 0.45);
+    const fall = t * t * (Math.PI / 2);
+    const bounce = this.cartT > 0.45 ? Math.sin(Math.min(1, (this.cartT - 0.45) / 0.25) * Math.PI) * 0.08 : 0;
+    this.cartPivot.rotation.z = fall - bounce;
+    for (const sc of this.scoops) {
+      if (sc.mesh.position.y <= 0.14) { sc.mesh.position.y = 0.14; sc.mesh.scale.set(1.3, 0.55, 1.3); continue; } // נמרח על הדק
+      sc.v.y -= 14 * dt;
+      sc.mesh.position.addScaledVector(sc.v, dt);
+    }
+  }
+
   buildRunnerView() {
     this.runnerView = buildRunner();
     this.scene.add(this.runnerView.root);
+    // מה שרואים על הדמות כשבונוס פעיל
+    this.shieldBubble = buildShieldBubble();
+    this.shieldBubble.visible = false;
+    this.runnerView.root.add(this.shieldBubble);
+    this.skateBoard = mesh(skateGeo(1.7));
+    this.skateBoard.visible = false;
+    this.runnerView.root.add(this.skateBoard);
+    this.magnetIcon = mesh(magnetGeo(0.9));
+    this.magnetIcon.position.set(0, 2.35, 0);
+    this.magnetIcon.visible = false;
+    this.runnerView.root.add(this.magnetIcon);
+    this.activeBonus = null;
     this.shadow = buildBlobShadow();
     this.scene.add(this.shadow);
     if (this.debug) {
@@ -102,11 +190,16 @@ export class World {
     this.pools.set(key, pool);
     let m = pool.pop();
     if (!m) {
-      if (!this.geoCache.has(key)) {
+      if (!o.def.buildObject && !this.geoCache.has(key)) {
         this.geoCache.set(key, o.def.build(o.lanes.length * this.track.laneWidth));
       }
       m = new THREE.Group();
-      m.add(mesh(this.geoCache.get(key)));
+      if (o.def.buildObject) {
+        // מכשול חי (שחפים): אובייקט עם חלקים זזים, לכל מופע משלו
+        m.add(o.def.buildObject(o.lanes.length * this.track.laneWidth));
+      } else {
+        m.add(mesh(this.geoCache.get(key)));
+      }
       if (this.debug) {
         const hb = o.def.hitbox;
         const w = o.lanes.length * this.track.laneWidth * 0.9;
@@ -144,6 +237,11 @@ export class World {
     this.itemPool.push(m);
   }
 
+  releaseBonusMesh(a) {
+    this.scene.remove(a.mesh);
+    this.bonusPool[a.type].push(a.mesh);
+  }
+
   obstacleCenterX(o) {
     const a = this.track.laneX(o.lanes[0]);
     const b = this.track.laneX(o.lanes[o.lanes.length - 1]);
@@ -154,9 +252,14 @@ export class World {
   resetFrom(distance) {
     for (const a of this.activeObstacles) this.releaseObstacleMesh(a.mesh);
     for (const a of this.activeItems) this.releaseItemMesh(a.mesh);
+    for (const a of this.activeBonuses) this.releaseBonusMesh(a);
     this.activeObstacles = [];
     this.activeItems = [];
-    for (const o of this.plan.obstacles) if (o.d > distance) o.hit = false;
+    this.activeBonuses = [];
+    for (const o of this.plan.obstacles) if (o.d > distance) { o.hit = false; o.warned = false; }
+    this.bi = this.plan.bonuses.findIndex((b) => b.d > distance - 1);
+    if (this.bi < 0) this.bi = this.plan.bonuses.length;
+    if (this.cartPivot && distance < this.plan.cart.d) this.cartT = -1;
     this.oi = this.plan.obstacles.findIndex((o) => o.d > distance - 1);
     if (this.oi < 0) this.oi = this.plan.obstacles.length;
     this.ii = this.plan.items.findIndex((it) => it.d > distance - 1);
@@ -173,8 +276,23 @@ export class World {
       if (o.d < runnerD - 5) continue;
       const m = this.takeObstacleMesh(o);
       m.position.set(this.obstacleCenterX(o), 0, -o.d);
-      this.activeObstacles.push({ data: o, mesh: m, pop: 0, knock: null });
+      this.activeObstacles.push({ data: o, mesh: m, pop: o.def.noPop ? 1 : 0, knock: null });
     }
+    const bonuses = this.plan.bonuses;
+    while (this.bi < bonuses.length && bonuses[this.bi].d - runnerD < itemView) {
+      const b = bonuses[this.bi++];
+      if (b.collected || b.d < runnerD - 5) continue;
+      const type = b.type || 'shield';
+      const m = this.bonusPool[type].pop() || mesh(this.bonusGeos[type]);
+      m.scale.setScalar(1);
+      m.position.set(this.track.laneX(b.lane), b.h, -b.d);
+      this.scene.add(m);
+      this.activeBonuses.push({ data: b, mesh: m, type, grab: -1 });
+    }
+    this.activeBonuses = this.activeBonuses.filter((a) => {
+      if (a.data.d < runnerD - 8 || a.grab >= 0.3) { this.releaseBonusMesh(a); return false; }
+      return true;
+    });
     const items = this.plan.items;
     while (this.ii < items.length && items[this.ii].d - runnerD < itemView) {
       const it = items[this.ii++];
@@ -195,10 +313,12 @@ export class World {
   }
 
   // ---------- עדכון חזותי בכל פריים ----------
-  update(dt, runner, viewFactor) {
+  update(dt, runner, viewFactor, speed = CONFIG.run.baseSpeed) {
     this.time += dt;
     const d = runner.d;
     this.spawnAndCull(d, viewFactor);
+    this.updateCart(dt);
+    this.confetti.update(dt);
 
     // מקטעי תפאורה
     const k0 = Math.floor((d - 20) / this.chunkLen);
@@ -222,6 +342,15 @@ export class World {
         const s = t < 1 ? 1 + Math.sin(t * Math.PI) * 0.18 - (1 - t) * 0.9 : 1;
         a.mesh.scale.set(1, Math.max(0.05, s), 1);
       }
+      if (a.data.def.animate && !a.knock) {
+        // שחפים: המיקום נקבע לפי כמה שניות נשארו עד שהרץ מגיע
+        a.data.def.animate(a.mesh.children[0], {
+          t: (a.data.d - d) / Math.max(1, speed),
+          time: this.time,
+          scale: a.data.scale || 1,
+          seed: a.data.id,
+        });
+      }
       if (a.knock) {
         const k = a.knock;
         k.t += dt;
@@ -240,16 +369,35 @@ export class World {
       if (a.grab >= 0) {
         a.grab += dt;
         const t = Math.min(1, a.grab / 0.25);
+        // עף אל הדמות (גם כשהמגנט מושך מרחוק)
+        const k = 1 - Math.exp(-22 * dt);
         m.position.set(
-          m.position.x + (runner.x - m.position.x) * 0.3,
-          m.position.y + dt * 6,
-          -runner.d - 0.3
+          m.position.x + (runner.x - m.position.x) * k,
+          m.position.y + (runner.y + 1.3 - m.position.y) * k,
+          m.position.z + (-runner.d - 0.3 - m.position.z) * k
         );
         m.scale.setScalar(1 - t * 0.85);
         m.rotation.y += dt * 20;
       } else {
         m.rotation.y = this.time * 2.6 + a.data.id * 0.7;
         m.position.y = a.data.h + Math.sin(this.time * 4 + a.data.id) * 0.06;
+      }
+    }
+
+    // בונוסים: מסתובבים ומקפצים; בונוס שנאסף עף אל הדמות ונעלם
+    for (const a of this.activeBonuses) {
+      const m = a.mesh;
+      if (a.grab >= 0) {
+        a.grab += dt;
+        const k = 1 - Math.exp(-20 * dt);
+        m.position.x += (runner.x - m.position.x) * k;
+        m.position.y += (runner.y + 1.2 - m.position.y) * k;
+        m.position.z += (-runner.d - m.position.z) * k;
+        m.scale.setScalar(Math.max(0.05, 1 - a.grab / 0.3));
+      } else {
+        m.rotation.y = this.time * 2.2;
+        m.position.y = a.data.h + Math.sin(this.time * 3.5) * 0.08;
+        m.scale.setScalar(1 + Math.sin(this.time * 7) * 0.05);
       }
     }
 
@@ -263,7 +411,9 @@ export class World {
       tripping: runner.tripping,
       vy: runner.vy,
       lean: runner.lean,
+      riding: this.activeBonus?.type === 'skate',
     }, dt);
+    this.updateBonusLook(dt);
     // הבהוב בזמן מעידה / חסינות
     const flashing = runner.invulnerable;
     rv.root.visible = !flashing || Math.floor(this.time * CONFIG.hit.flashHz * 2) % 2 === 0;
@@ -287,6 +437,13 @@ export class World {
     this.camY += (targetY - this.camY) * k;
     const z = -runner.d + C.back;
     this.camera.position.set(this.camX, this.camY, z);
+    if (this.shakeT > 0) {
+      // רעידה קצרה שדועכת
+      this.shakeT = Math.max(0, this.shakeT - dt);
+      const a = CONFIG.fx.shakeAmount * (this.shakeT / this.shakeDur);
+      this.camera.position.x += (Math.random() - 0.5) * 2 * a;
+      this.camera.position.y += (Math.random() - 0.5) * 2 * a;
+    }
     this.camera.lookAt(this.camX * 0.85, C.lookHeight, -runner.d - C.lookAhead);
     this.sky.position.copy(this.camera.position);
     // השמש זזה עם הדמות כדי שהתאורה תהיה זהה לאורך כל השלב
@@ -311,4 +468,32 @@ export class World {
   }
 
   collectItem(active) { active.grab = 0; }
+  collectBonus(active) { active.grab = 0; }
+
+  // הבונוס הפעיל כפי שהוא נראה על הדמות. remaining = שניות שנשארו
+  setBonus(type, remaining) {
+    this.activeBonus = type ? { type, remaining } : null;
+  }
+
+  updateBonusLook() {
+    const b = this.activeBonus;
+    const blink = b && b.remaining < CONFIG.bonus.warnSeconds && Math.floor(this.time * 8) % 2 === 0;
+    this.shieldBubble.visible = !!b && b.type === 'shield' && !blink;
+    if (this.shieldBubble.visible) {
+      this.shieldBubble.rotation.y = this.time * 0.8;
+      this.shieldBubble.scale.setScalar(1 + Math.sin(this.time * 6) * 0.03);
+    }
+    this.skateBoard.visible = !!b && b.type === 'skate' && !blink;
+    this.magnetIcon.visible = !!b && b.type === 'magnet' && !blink;
+    if (this.magnetIcon.visible) {
+      this.magnetIcon.rotation.y = this.time * 3;
+      this.magnetIcon.position.y = 2.35 + Math.sin(this.time * 5) * 0.08;
+    }
+  }
+
+  // קונפטי מעט לפני הדמות, שנע קדימה יחד איתה, כדי שיישאר בתמונה
+  burstConfetti(d, speed) {
+    const ahead = CONFIG.fx.confettiAheadMeters;
+    this.confetti.burst(0, 3.2, -(d + ahead), -speed);
+  }
 }

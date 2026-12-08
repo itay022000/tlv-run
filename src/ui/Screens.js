@@ -1,6 +1,6 @@
-// שכבות מעל המשחק (זמניות לשלב 1): פתיחה, השהיה, אופס, ספירה לאחור, סיום שלב, "סובבו את הטלפון".
+// שכבות מעל המשחק (זמניות עד שלב 3): פתיחה, השהיה, אופס, ספירה לאחור, סיום שלב, "סובבו את הטלפון".
 // המסכים המלאים (מפת שלבים, בחירת דמות וכו') ייבנו בשלב 3.
-import { logoSvg, phoneSvg } from './icons.js';
+import { logoSvg, phoneSvg, starSvg } from './icons.js';
 
 function overlay(root, cls, html) {
   const el = document.createElement('div');
@@ -28,7 +28,7 @@ export function showStart(root, onStart) {
       <div class="howto">${howto}</div>
     </div>
     <button class="btn" data-act="start">שחק</button>
-    <p class="tag-temp">שלב 1: מנוע ריצה בגרפיקה זמנית</p>
+    <p class="tag-temp">שלב 2: הנמל המלא (מסכים ושמירה יגיעו בשלב 3)</p>
   `);
   el.querySelector('[data-act=start]').addEventListener('click', () => {
     el.remove();
@@ -80,14 +80,17 @@ export function showCountdown(root, seconds, onTick, onDone) {
   return { cancel() { clearTimeout(el._t); el.remove(); } };
 }
 
-export function showEnd(root, { count, total, itemPlural, onAgain }) {
+export function showEnd(root, { count, total, stars, bonuses, itemPlural, onAgain }) {
   const pct = total ? Math.round((count / total) * 100) : 0;
+  const starsHtml = [0, 1, 2].map((i) => `<span class="star-wrap" style="animation-delay:${0.25 + i * 0.22}s">${starSvg(i < stars)}</span>`).join('');
   const el = overlay(root, '', `
     <div class="card sheet" style="display:flex;flex-direction:column;gap:12px;align-items:center">
       <h2>הגעת לסוף הנמל!</h2>
+      <div class="stars" aria-label="${stars} כוכבים">${starsHtml}</div>
       <div class="result-num">${count}</div>
       <p>${itemPlural} נאספו, <span style="unicode-bidi:isolate">${pct}%</span> מהפריטים בשלב</p>
-      <p class="tag-temp">כוכבים, מסך סיום מלא וכפתורי "הבא" ו"מפה" יגיעו בשלבים הבאים</p>
+      <p>בונוסים שנאספו: <span style="unicode-bidi:isolate">${bonuses}</span></p>
+      <p class="tag-temp">כפתורי "הבא" ו"מפה" ושמירת הכוכבים יגיעו בשלב 3</p>
       <div class="btn-row"><button class="btn" data-act="again">שוב</button></div>
     </div>
   `);
