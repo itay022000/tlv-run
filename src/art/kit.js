@@ -61,6 +61,30 @@ export function gable(w, h, d, color, x = 0, y = 0, z = 0) {
   return paint(g, color);
 }
 
+// מוט עגול בין שתי נקודות (לשלדות, חכות, חוטים)
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+const _q = new THREE.Quaternion();
+export function rod(a, b, r, color, seg = 5) {
+  _a.set(...a);
+  _b.set(...b);
+  const len = _a.distanceTo(_b);
+  const g = new THREE.CylinderGeometry(r, r, len, seg, 1);
+  _q.setFromUnitVectors(_up, _b.clone().sub(_a).normalize());
+  g.applyQuaternion(_q);
+  g.translate((_a.x + _b.x) / 2, (_a.y + _b.y) / 2, (_a.z + _b.z) / 2);
+  return paint(g, color);
+}
+
+// טבעת (גלגל), במישור YZ כברירת מחדל: מתאים לאופניים שנוסעים לאורך ציר Z
+export function ring(radius, tube, color, x = 0, y = 0, z = 0, radial = 5, tubular = 14, axis = 'x') {
+  const g = new THREE.TorusGeometry(radius, tube, radial, tubular);
+  if (axis === 'x') g.rotateY(Math.PI / 2);
+  g.translate(x, y, z);
+  return paint(g, color);
+}
+
 // הזזה / סיבוב של גאומטריה צבועה
 export function moved(geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   if (rx) geo.rotateX(rx);
