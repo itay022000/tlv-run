@@ -51,6 +51,7 @@ export function buildLevel(level) {
   const trailStep = I.trailEverySeconds * speed;
   const trailSpan = (I.trailLength - 1) * I.spacing;
   const jumpRange = CONFIG.jump.duration * speed; // מרחק שהדמות עוברת בקפיצה
+  const usedGaps = new Set();
   for (let s = speed * 1.2; s < end - trailSpan; s += trailStep) {
     // המכשול הראשון שנמצא בטווח השובל
     const near = obstacles.find((o) => o.d > s - 2 && o.d < s + trailSpan + 2);
@@ -72,16 +73,26 @@ export function buildLevel(level) {
         items.push({ d: near.d + (k - (I.trailLength - 1) / 2) * I.spacing, lane, h: I.lowHeight });
       }
     } else {
-      // קו ישר בנתיב שלא חסום בטווח השובל
-      const blocked = new Set();
-      for (const o of obstacles) {
-        if (o.d > s - 7 && o.d < s + trailSpan + 3) o.lanes.forEach((l) => blocked.add(l)); // לא מיד אחרי מכשול באותו נתיב
-      }
-      const free = [...Array(lanes).keys()].filter((l) => !blocked.has(l));
-      if (!free.length) continue;
+      // קו ישר: תמיד ברווח שבין שני מכשולים, ולא במקביל למכשול באף נתיב.
+      // כך מתמקדים או באיסוף או במכשול, לא בשניהם בבת אחת
+      const mid = s + trailSpan / 2;
+      const prev = [...obstacles].reverse().find((o) => o.d <= mid);
+      const next = obstacles.find((o) => o.d > mid);
+      const from = prev ? prev.d : 0;
+      const to = next ? next.d : end;
+      const key = `${from}`;
+      if (usedGaps.has(key)) continue;
+      const clear = I.obstacleClearSeconds * speed;
+      if (to - from < trailSpan + 2 * clear) continue;
+      usedGaps.add(key);
+      const start = (from + to) / 2 - trailSpan / 2;
+      // לא מובילים את השחקן אל הנתיב של המכשול הבא
+      const isBlockLane = (o, l) => o && o.kind === 'block' && o.lanes.includes(l);
+      let free = [...Array(lanes).keys()].filter((l) => !isBlockLane(next, l) && !isBlockLane(prev, l));
+      if (!free.length) free = [...Array(lanes).keys()].filter((l) => !isBlockLane(next, l));
       const lane = rnd.pick(free);
       for (let k = 0; k < I.trailLength; k++) {
-        items.push({ d: s + k * I.spacing, lane, h: I.height });
+        items.push({ d: start + k * I.spacing, lane, h: I.height });
       }
     }
   }
