@@ -1,0 +1,367 @@
+// המשחק: מכונת מצבים, לולאה, התנגשויות, לבבות, נקודת שמירה וסיום.
+// מצבים: start → running ⇄ paused / oops → finishing → ended
+import * as THREE from 'three';
+import { CONFIG } from '../config.js';
+import { Input } from './Input.js';
+import { Events } from './Events.js';
+import { Track } from '../run/Track.js';
+import { Runner } from '../run/Runner.js';
+import { World } from '../run/World.js';
+import { buildLevel } from '../run/LevelBuilder.js';
+import { Audio } from '../audio/Audio.js';
+import { Hud } from '../ui/Hud.js';
+import * as Screens from '../ui/Screens.js';
+
+const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "דילוג" דרך מכשולים בפריים איטי
+
+export class Game {
+  constructor({ app, canvas, ui, level }) {
+    this.app = app;
+    this.canvas = canvas;
+    this.ui = ui;
+    this.level = level;
+    this.debug = location.hash.includes('debug');
+    this.events = new Events();
+    this.audio = new Audio();
+    this.input = new Input(app);
+    this.track = new Track();
+    this.plan = buildLevel(level);
+    this.levelCfg = CONFIG.levels[level.id];
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: window.devicePixelRatio < 2,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
+
+    this.world = new World(level, this.plan, this.track, this.debug);
+    this.runner = new Runner(this.track);
+    this.hud = new Hud(ui, { onPause: () => this.pause() });
+    this.hud.show(false);
+
+    this.wireEvents();
+    this.resetRun(0, true);
+    this.state = 'start';
+    this.rotateOverlay = null;
+    this.rotatePaused = false;
+
+    this.layout();
+    window.addEventListener('resize', () => this.layout());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.layout(), 120));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); });
+    window.addEventListener('blur', () => this.autoPause());
+
+    if (this.debug) {
+      this.debugEl = document.createElement('div');
+      this.debugEl.className = 'debug';
+      ui.appendChild(this.debugEl);
+    }
+    this.frameAvg = 16.7;
+    this.qualityCooldown = 3;
+
+    Screens.showStart(ui, () => {
+      this.audio.unlock();
+      this.audio.play('ui');
+      this.begin();
+    });
+
+    this.last = performance.now();
+    this.renderer.setAnimationLoop(() => this.frame());
+    window.__tlv = this; // לבדיקות אוטומטיות ולמצב בדיקה
+  }
+
+  wireEvents() {
+    const e = this.events;
+    for (const name of ['jump', 'slide', 'drop', 'lane', 'edge']) {
+      e.on(name, () => this.audio.play(name));
+    }
+    this.input.onCommand((cmd) => {
+      if (cmd !== 'pause') return;
+      if (this.state === 'running') this.pause();
+      else if (this.state === 'paused' && this.pauseEl) {
+        this.pauseEl.remove();
+        this.resume();
+      }
+    });
+  }
+
+  // ---------- פריסה ותצוגה ----------
+  layout() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const aspect = CONFIG.render.desktopAspect;
+    let w = W;
+    let h = H;
+    // במחשב (או כשהחלון רחב): מסגרת אנכית במרכז
+    if (!touch && W / H > aspect * 1.15) {
+      h = Math.min(H - 40, 1000);
+      w = Math.round(h * aspect);
+      this.app.classList.add('framed');
+    } else {
+      this.app.classList.remove('framed');
+    }
+    this.app.style.width = `${w}px`;
+    this.app.style.height = `${h}px`;
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(w, h, false);
+    this.world.setAspect(w / h);
+
+    // טלפון בתצוגה רוחבית: מסך "סובבו" והשהיה
+    const landscape = touch && W > H;
+    if (landscape && !this.rotateOverlay) {
+      this.rotateOverlay = Screens.showRotate(this.ui);
+      if (this.state === 'running') {
+        this.state = 'paused';
+        this.rotatePaused = true;
+        this.input.clear();
+      }
+    } else if (!landscape && this.rotateOverlay) {
+      this.rotateOverlay.remove();
+      this.rotateOverlay = null;
+      if (this.rotatePaused) {
+        this.rotatePaused = false;
+        this.countdownThenRun();
+      }
+    }
+  }
+
+  // ---------- זרימת ריצה ----------
+  resetRun(distance, full) {
+    if (full) {
+      for (const it of this.plan.items) it.collected = false;
+      for (const o of this.plan.obstacles) o.hit = false;
+      this.cpReached = false;
+      this.cpCount = 0;
+      this.count = 0;
+    } else {
+      // חזרה לנקודת שמירה: פריטים שנאספו אחריה נאבדים ויופיעו שוב
+      for (const it of this.plan.items) if (it.d > distance) it.collected = false;
+      this.count = this.cpReached ? this.cpCount : 0;
+    }
+    this.hearts = CONFIG.hit.hearts;
+    this.runner.reset(distance);
+    this.world.resetFrom(distance);
+    this.finishTimer = 0;
+    this.input.clear();
+    this.hud.setHearts(this.hearts, CONFIG.hit.hearts);
+    this.hud.setCount(this.count);
+  }
+
+  begin() {
+    this.hud.show(true);
+    this.state = 'running';
+    this.input.clear();
+  }
+
+  pause() {
+    if (this.state !== 'running') return;
+    this.state = 'paused';
+    this.audio.play('ui');
+    this.input.clear();
+    this.pauseEl = Screens.showPause(this.ui, {
+      onResume: () => this.resume(),
+      onRestart: () => {
+        this.pauseEl = null;
+        this.resetRun(0, true);
+        this.state = 'running';
+      },
+    });
+  }
+
+  resume() {
+    this.pauseEl = null;
+    this.audio.play('ui');
+    if (this.rotateOverlay) { this.rotatePaused = true; return; }
+    this.state = 'running';
+    this.input.clear();
+  }
+
+  // השהיה אוטומטית ביציאה מהמשחק (לשונית אחרת, נעילת מסך, שיחה)
+  autoPause() {
+    if (this.state === 'running') this.pause();
+  }
+
+  countdownThenRun() {
+    if (this.state !== 'paused' || this.pauseEl) return;
+    Screens.showCountdown(this.ui, CONFIG.ui.resumeCountdownSeconds, () => this.audio.play('tick'), () => {
+      if (!this.rotateOverlay && this.state === 'paused' && !this.pauseEl) {
+        this.state = 'running';
+        this.input.clear();
+      }
+    });
+  }
+
+  // ---------- פגיעה ----------
+  hit(active, side) {
+    this.hearts--;
+    active.data.hit = true;
+    const last = this.hearts <= 0;
+    this.audio.play('hit', { last });
+    this.hud.setHearts(this.hearts);
+    const dir = side ? Math.sign(this.track.laneX(this.runner.lane) - this.track.laneX(this.runner.fromLane)) : 0;
+    this.world.knockObstacle(active, dir);
+    this.runner.trip(this.levelCfg.tripSeconds);
+    if (side) this.runner.bumpBack(this.runner.fromLane);
+    if (last) this.startOops();
+  }
+
+  startOops() {
+    this.state = 'oops';
+    this.input.clear();
+    this.audio.play('oops');
+    const o = Screens.showOops(this.ui);
+    const T = CONFIG.hit.oopsSeconds;
+    setTimeout(() => o.fadeOut(), T * 450);
+    setTimeout(() => {
+      const respawnAt = this.cpReached ? this.plan.checkpoint : 0;
+      this.resetRun(respawnAt, false);
+      this.runner.graceTimer = CONFIG.hit.respawnGraceSeconds;
+      o.remove();
+      this.state = this.state === 'oops' ? 'running' : this.state;
+    }, T * 1000);
+  }
+
+  // ---------- לוגיקה ----------
+  step(dt) {
+    const r = this.runner;
+    let speed = CONFIG.run.baseSpeed * r.speedFactor();
+    if (this.state === 'finishing') {
+      this.finishTimer += dt;
+      speed *= Math.max(0, 1 - this.finishTimer / CONFIG.run.finishSlowdownSeconds);
+    }
+    r.step(dt, speed, this.events);
+    if (this.state === 'running') {
+      this.checkObstacles();
+      this.checkItems();
+      this.checkMarkers();
+    } else {
+      this.checkItems();
+    }
+  }
+
+  checkObstacles() {
+    const r = this.runner;
+    const hw = CONFIG.runner.halfWidth;
+    const hd = CONFIG.runner.halfDepth;
+    for (const a of this.world.activeObstacles) {
+      const o = a.data;
+      if (o.hit) continue;
+      const hb = o.def.hitbox;
+      const zMin = o.d - hb.depth / 2;
+      const zMax = o.d + hb.depth / 2;
+      if (r.d + hd < zMin || r.prevD - hd > zMax) continue;
+      // גבולות סלחניים: קצת צרים מהמודל
+      const halfW = (o.lanes.length * this.track.laneWidth) / 2 * 0.82;
+      const cx = this.world.obstacleCenterX(o);
+      if (Math.abs(r.x - cx) > halfW + hw) continue;
+      if (r.y >= hb.yMax || r.y + r.height <= hb.yMin) continue;
+      if (r.invulnerable) { o.hit = true; continue; } // חסינים: עוברים דרכו
+      // האם כבר היינו לצד המכשול לפני הצעד הזה? אם כן, נכנסנו אליו מהצד
+      const side = r.prevD + hd > zMin && r.changingLane;
+      this.hit(a, side);
+      if (this.state !== 'running') return;
+    }
+  }
+
+  checkItems() {
+    const r = this.runner;
+    const R = CONFIG.items.pickupRadius;
+    for (const a of this.world.activeItems) {
+      const it = a.data;
+      if (it.collected) continue;
+      if (it.d < r.prevD - R || it.d > r.d + R) continue;
+      if (Math.abs(this.track.laneX(it.lane) - r.x) > R) continue;
+      if (it.h < r.y - 0.35 || it.h > r.y + r.height + 0.25) continue;
+      it.collected = true;
+      this.count++;
+      this.world.collectItem(a);
+      this.audio.play('collect');
+      this.hud.setCount(this.count);
+    }
+  }
+
+  checkMarkers() {
+    const r = this.runner;
+    if (!this.cpReached && r.d >= this.plan.checkpoint) {
+      this.cpReached = true;
+      this.cpCount = this.count;
+      this.audio.play('checkpoint');
+    }
+    if (r.d >= this.plan.length) {
+      this.state = 'finishing';
+      this.finishTimer = 0;
+      this.input.clear();
+      this.audio.play('finish');
+    }
+  }
+
+  // ---------- פריים ----------
+  frame() {
+    const now = performance.now();
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    dt = Math.min(dt, 0.1);
+
+    if (this.state === 'running' || this.state === 'finishing') {
+      if (this.state === 'running') this.runner.handleInput(this.input, this.events);
+      let left = dt;
+      while (left > 1e-6) {
+        const s = Math.min(MAX_STEP, left);
+        this.step(s);
+        left -= s;
+      }
+      if (this.state === 'finishing' && this.finishTimer >= CONFIG.run.finishSlowdownSeconds && !this.endEl) {
+        this.state = 'ended';
+        this.hud.show(false);
+        this.endEl = Screens.showEnd(this.ui, {
+          count: this.count,
+          total: this.plan.totalItems,
+          itemPlural: this.level.item.plural,
+          onAgain: () => {
+            this.endEl = null;
+            this.resetRun(0, true);
+            this.hud.show(true);
+            this.state = 'running';
+          },
+        });
+      }
+    }
+
+    const animDt = this.state === 'paused' ? 0 : dt;
+    this.world.update(animDt, this.runner, 1);
+    this.renderer.render(this.world.scene, this.world.camera);
+    this.adaptQuality(dt);
+    if (this.debugEl) this.updateDebug(dt);
+  }
+
+  // אם הפריימים איטיים, מורידים רזולוציה בהדרגה
+  adaptQuality(dt) {
+    if (!CONFIG.render.autoQuality || this.state !== 'running') return;
+    this.frameAvg += (dt * 1000 - this.frameAvg) * 0.05;
+    this.qualityCooldown -= dt;
+    if (this.qualityCooldown > 0) return;
+    if (this.frameAvg > CONFIG.render.slowFrameMs && this.pixelRatio > CONFIG.render.minPixelRatio) {
+      this.pixelRatio = Math.max(CONFIG.render.minPixelRatio, this.pixelRatio - 0.25);
+      this.layout();
+      this.qualityCooldown = 3;
+    }
+  }
+
+  updateDebug(dt) {
+    this.dbgT = (this.dbgT || 0) + dt;
+    this.dbgFrames = (this.dbgFrames || 0) + 1;
+    if (this.dbgT < 0.5) return;
+    const fps = Math.round(this.dbgFrames / this.dbgT);
+    this.dbgT = 0;
+    this.dbgFrames = 0;
+    const info = this.renderer.info.render;
+    const r = this.runner;
+    this.debugEl.textContent =
+      `FPS ${fps}  pr ${this.pixelRatio}\ndraws ${info.calls}  tris ${info.triangles}\n` +
+      `d ${r.d.toFixed(1)} / ${this.plan.length.toFixed(0)}  t ${(r.d / CONFIG.run.baseSpeed).toFixed(1)}s\n` +
+      `items ${this.count}/${this.plan.totalItems}  obstacles ${this.plan.obstacles.length}\nstate ${this.state}`;
+  }
+}
