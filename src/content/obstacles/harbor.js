@@ -1,8 +1,8 @@
 // מכשולי הנמל (גרסה זמנית לשלב 1, צורות פשוטות).
 // כל מכשול: סוג (low = קופצים, high = גולשים, block = עוברים נתיב), גבולות פגיעה ומודל.
 // הוספת מכשול חדש = אובייקט חדש כזה, בלי לגעת במנוע.
-import { box, cyl, ball, cone, rod, ring, merge, moved } from '../../art/kit.js';
-import { boatLift, hammock } from './harborAlt.js';
+import * as THREE from 'three';
+import { box, cyl, ball, rod, ring, merge, moved, paint } from '../../art/kit.js';
 
 const WOOD = '#B9824F';
 const WOOD_DARK = '#8A5A33';
@@ -33,73 +33,76 @@ export const plank = {
   },
 };
 
-// חוט דיג מתוח: גולשים מתחתיו.
-// שני דייגים הניחו חכות במחזיקים משני צידי הדרך, והחוטים שלהם הסתבכו זה בזה באמצע,
-// עם דג קטן שתלוי על הקשר. החכות כפופות מהמתח, והחוט צבוע בצהוב-ניאון (כמו חוט דיג אמיתי) כדי שייראה מרחוק.
-const LINE = '#D9F23A';
+// שמשייה של בית קפה: גולשים מתחתיה.
+// שמשייה "תלויה" (עמוד בצד וזרוע מעל), כמו בבתי הקפה של הנמל. החופה נמוכה, בגובה הראש.
+// במכשול על כל הנתיבים: 3 שמשיות צמודות, אחת לכל נתיב.
+const PARASOL_COLORS = [
+  ['#FF6B35', '#FFF4E2'],
+  ['#12A4B4', '#FFF4E2'],
+  ['#FFC93C', '#FFFFFF'],
+];
 
-function bentRod(x0, dir) {
-  // החכה: ידית שעם, סליל, ומוט שמתכופף לכיוון מרכז הדרך
-  const parts = [];
-  const pts = [];
-  const P0 = [x0, 1.05];
-  const P1 = [x0 + dir * 0.05, 2.75];
-  const P2 = [x0 + dir * 0.75, 1.55];
-  for (let i = 0; i <= 7; i++) {
-    const t = i / 7;
-    const x = (1 - t) * (1 - t) * P0[0] + 2 * (1 - t) * t * P1[0] + t * t * P2[0];
-    const y = (1 - t) * (1 - t) * P0[1] + 2 * (1 - t) * t * P1[1] + t * t * P2[1];
-    pts.push([x, y, 0]);
+// חופה מפוספסת: חרוט נמוך עם 8 פאות בשני צבעים לסירוגין, ושוליים משתלשלים
+function canopy(radius, height, colors) {
+  const g = new THREE.ConeGeometry(radius, height, 8, 1, true).toNonIndexed();
+  g.computeVertexNormals();
+  const pos = g.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const c0 = new THREE.Color(colors[0]);
+  const c1 = new THREE.Color(colors[1]);
+  for (let i = 0; i < pos.count; i += 3) {
+    const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3;
+    const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+    const seg = Math.floor(((Math.atan2(cz, cx) + Math.PI) / (Math.PI * 2)) * 8);
+    const c = seg % 2 ? c0 : c1;
+    for (let k = 0; k < 3; k++) col.set([c.r, c.g, c.b], (i + k) * 3);
   }
-  for (let i = 0; i < pts.length - 1; i++) {
-    const r = 0.035 - i * 0.0035;
-    parts.push(rod(pts[i], pts[i + 1], r, i < 2 ? '#8B5E3C' : '#22303F', 5));
-  }
-  // סליל
-  parts.push(cyl(0.07, 0.07, 0.07, '#C9D1D9', 7, x0 + dir * 0.09, 1.2, 0));
-  parts.push(box(0.04, 0.04, 0.14, '#5B6573', x0 + dir * 0.05, 1.22, 0));
-  // מחזיק חכות: צינור לבן על חצובה
-  parts.push(cyl(0.055, 0.055, 0.5, '#F2F2F2', 6, x0, 0.6, 0));
-  for (const a of [0, 2.1, 4.2]) {
-    parts.push(rod([x0, 0.65, 0], [x0 + Math.cos(a) * 0.32, 0, Math.sin(a) * 0.32], 0.025, '#9AA5B1', 4));
-  }
-  return { parts, tip: pts[pts.length - 1] };
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (g.attributes.uv) g.deleteAttribute('uv');
+  const parts = [g];
+  // שוליים: פס קצר שמשתלשל מקצה החופה
+  const rim = new THREE.CylinderGeometry(radius, radius, 0.12, 8, 1, true);
+  rim.translate(0, -height / 2 - 0.06, 0);
+  parts.push(paint(rim, colors[0]));
+  return parts;
 }
 
-export const fishingLine = {
-  id: 'fishingLine',
+function parasol(cx, laneW, colors, poleSide) {
+  const parts = [];
+  const r = laneW / 2 - 0.08; // החופה מכסה את רוחב הנתיב
+  const rimY = 1.12; // גובה שולי החופה: מעל דמות גולשת, מתחת לדמות עומדת
+  const h = 0.45;
+  const topY = rimY + 0.12 + h;
+  for (const g of canopy(r, h, colors)) {
+    g.translate(cx, rimY + 0.12 + h / 2, 0);
+    parts.push(g);
+  }
+  parts.push(ball(0.07, '#FFFFFF', cx, topY + 0.03, 0));
+  // עמוד בצד הנתיב, וזרוע שמחזיקה את החופה מלמעלה
+  const px = cx + poleSide * (laneW / 2 - 0.1);
+  parts.push(cyl(0.05, 0.06, topY + 0.25, '#3A4556', 6, px, 0, 0.45));
+  parts.push(rod([px, topY + 0.25, 0.45], [cx, topY + 0.2, 0], 0.04, '#3A4556', 5));
+  parts.push(rod([cx, topY + 0.2, 0], [cx, topY + 0.02, 0], 0.03, '#3A4556', 4));
+  // בסיס כבד בצורת צלב
+  parts.push(box(0.7, 0.08, 0.12, '#2A2F38', px, 0, 0.45));
+  parts.push(box(0.12, 0.08, 0.7, '#2A2F38', px, 0, 0.45));
+  return parts;
+}
+
+export const umbrella = {
+  id: 'umbrella',
   kind: 'high',
-  hitbox: { yMin: 1.0, yMax: 3.2, depth: 0.35 },
+  hitbox: { yMin: 1.0, yMax: 2.6, depth: 1.2 },
   build(width) {
-    const half = width / 2 - 0.12;
-    const L = bentRod(-half, 1);
-    const R = bentRod(half, -1);
-    const parts = [...L.parts, ...R.parts];
-    const knot = [0, 1.28, 0];
-    // החוטים המתוחים, עם מצופים אדומים-לבנים
-    for (const tip of [L.tip, R.tip]) {
-      parts.push(rod(tip, knot, 0.03, LINE, 4));
-      for (const t of [0.35, 0.7]) {
-        const x = tip[0] + (knot[0] - tip[0]) * t;
-        const y = tip[1] + (knot[1] - tip[1]) * t;
-        parts.push(ball(0.075, '#E63946', x, y + 0.02, 0));
-        parts.push(ball(0.05, '#FFFFFF', x, y + 0.09, 0));
-      }
+    const laneW = 2.3;
+    const n = Math.max(1, Math.round(width / laneW));
+    const parts = [];
+    for (let i = 0; i < n; i++) {
+      const cx = -width / 2 + laneW * (i + 0.5);
+      // העמודים בצדדים החיצוניים / בין הנתיבים, לא באמצע נתיב
+      const side = n === 1 ? -1 : i === 0 ? -1 : 1;
+      parts.push(...parasol(cx, laneW, PARASOL_COLORS[(i + (n === 1 ? 0 : 1)) % 3], side));
     }
-    // הקשר ודג קטן שתלוי עליו
-    parts.push(ball(0.07, LINE, 0, 1.28, 0));
-    parts.push(rod([0, 1.28, 0], [0, 1.12, 0], 0.012, LINE, 3));
-    const fish = ball(0.13, '#8FC1D4');
-    fish.scale(0.55, 1.25, 0.35);
-    fish.translate(0, 0.97, 0);
-    parts.push(fish);
-    const tail = cone(0.09, 0.13, '#6FA8BE', 3);
-    tail.scale(1, 1, 0.3);
-    tail.translate(0, 0.7, 0);
-    parts.push(tail);
-    // דלי של דייג ליד החכה השמאלית
-    parts.push(cyl(0.17, 0.14, 0.34, '#12A4B4', 7, -half + 0.4, 0, 0.35));
-    parts.push(cyl(0.175, 0.175, 0.03, '#0E8C9C', 7, -half + 0.4, 0.31, 0.35));
     return merge(parts);
   },
 };
@@ -170,88 +173,4 @@ export const bikes = {
   },
 };
 
-// גרסה ב' לחוט הדיג (להשוואה): דייג עומד בצד אחד של הדרך ומושך בחכה כפופה,
-// והחוט שלו נתפס בעמוד קשירה בצד השני, מתוח לרוחב הדרך.
-function fisherman(x) {
-  const p = [];
-  const SKIN = '#C98E66';
-  // רגליים, נשען לאחור
-  p.push(rod([x - 0.08, 0, 0.1], [x - 0.02, 0.8, 0.05], 0.075, '#4A5A6A', 5));
-  p.push(rod([x + 0.1, 0, -0.1], [x - 0.02, 0.8, -0.05], 0.075, '#4A5A6A', 5));
-  p.push(box(0.22, 0.1, 0.16, '#2A2F38', x - 0.05, 0, 0.12));
-  p.push(box(0.22, 0.1, 0.16, '#2A2F38', x + 0.12, 0, -0.12));
-  // גוף עם אפוד דייגים
-  const torso = box(0.36, 0.55, 0.26, '#E9E4D6', 0, 0, 0);
-  torso.rotateZ(0.25);
-  torso.translate(x - 0.06, 0.78, 0);
-  p.push(torso);
-  const vest = box(0.38, 0.4, 0.28, '#7C8B5A', 0, 0, 0);
-  vest.rotateZ(0.25);
-  vest.translate(x - 0.07, 0.9, 0);
-  p.push(vest);
-  // ראש וכובע טמבל
-  p.push(ball(0.15, SKIN, x - 0.2, 1.48, 0, 1));
-  p.push(cyl(0.2, 0.2, 0.03, '#F2EBD9', 8, x - 0.2, 1.56, 0));
-  p.push(cyl(0.12, 0.14, 0.12, '#F2EBD9', 8, x - 0.2, 1.58, 0));
-  // ידיים קדימה אל החכה
-  p.push(rod([x - 0.05, 1.2, 0.12], [x + 0.28, 1.08, 0.06], 0.05, SKIN, 4));
-  p.push(rod([x - 0.05, 1.2, -0.12], [x + 0.22, 1.0, -0.04], 0.05, SKIN, 4));
-  return p;
-}
-
-export const fishingLineB = {
-  id: 'fishingLineB',
-  kind: 'high',
-  hitbox: { yMin: 1.0, yMax: 3.2, depth: 0.35 },
-  build(width) {
-    const half = width / 2;
-    const fx = -half + 0.3;
-    const parts = fisherman(fx);
-    // החכה: ידית, סליל, ומוט כפוף חזק מהמתח
-    const P0 = [fx + 0.25, 1.02];
-    const P1 = [fx + 0.9, 2.7];
-    const P2 = [fx + 1.35, 1.9];
-    const pts = [];
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8;
-      pts.push([
-        (1 - t) * (1 - t) * P0[0] + 2 * (1 - t) * t * P1[0] + t * t * P2[0],
-        (1 - t) * (1 - t) * P0[1] + 2 * (1 - t) * t * P1[1] + t * t * P2[1],
-        0,
-      ]);
-    }
-    for (let i = 0; i < pts.length - 1; i++) {
-      parts.push(rod(pts[i], pts[i + 1], 0.04 - i * 0.0035, i < 2 ? '#8B5E3C' : '#22303F', 5));
-    }
-    parts.push(cyl(0.08, 0.08, 0.08, '#C9D1D9', 7, fx + 0.38, 1.12, 0));
-    // עמוד הקשירה שבו החוט נתפס
-    const bx = half - 0.25;
-    parts.push(cyl(0.16, 0.2, 1.05, '#2D3440', 7, bx, 0, 0));
-    parts.push(cyl(0.22, 0.22, 0.08, '#2D3440', 7, bx, 1.05, 0));
-    const hook = [bx - 0.12, 1.1, 0];
-    // החוט המתוח, צהוב-ניאון ועבה מספיק כדי שייראה
-    const tip = pts[pts.length - 1];
-    parts.push(rod(tip, hook, 0.035, LINE, 4));
-    // מצופים על החוט
-    for (const t of [0.3, 0.55, 0.8]) {
-      const x = tip[0] + (hook[0] - tip[0]) * t;
-      const y = tip[1] + (hook[1] - tip[1]) * t;
-      parts.push(ball(0.08, '#E63946', x, y, 0));
-      parts.push(ball(0.055, '#FFFFFF', x, y + 0.08, 0));
-    }
-    // ליפוף החוט סביב העמוד
-    parts.push(ring(0.21, 0.025, LINE, bx, 0.98, 0, 4, 10, 'y'));
-    // דלי ליד הדייג
-    parts.push(cyl(0.17, 0.14, 0.34, '#12A4B4', 7, fx + 0.1, 0, 0.45));
-    return merge(parts);
-  },
-};
-
-// זמני, להשוואה בין שתי גרסאות חוט הדיג: הוספת #fish-b לכתובת מציגה את גרסה ב'
-// וחלופות נוספות: #slide-boat (סירה במנוף), #slide-hammock (ערסל)
-const hash = typeof location !== 'undefined' ? location.hash : '';
-const high = hash.includes('fish-b') ? fishingLineB
-  : hash.includes('slide-boat') ? boatLift
-  : hash.includes('slide-hammock') ? hammock
-  : fishingLine;
-export const harborObstacles = { low: plank, high, block: bikes };
+export const harborObstacles = { low: plank, high: umbrella, block: bikes };
