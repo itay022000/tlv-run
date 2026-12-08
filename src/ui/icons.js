@@ -24,6 +24,33 @@ export const phoneSvg = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <circle cx="60" cy="97" r="3.5" fill="#FF6B35"/>
 </svg>`;
 
+// סמלי הבונוסים (לתצוגה בזמן ריצה)
+export const bonusSvgs = {
+  shield: `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M16 3 L27 7.5 V15 C27 22 22 27 16 29.5 C10 27 5 22 5 15 V7.5 Z" fill="#12A4B4" stroke="#1B2333" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M16 7 V25 M10 14 H22" stroke="#FFF4E2" stroke-width="3" stroke-linecap="round"/>
+  </svg>`,
+  skate: `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M3 13 Q4 18 8 18 H24 Q28 18 29 13" fill="none" stroke="#1B2333" stroke-width="6" stroke-linecap="round"/>
+    <path d="M3 13 Q4 18 8 18 H24 Q28 18 29 13" fill="none" stroke="#FF6B35" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="10" cy="23" r="3.2" fill="#FFF4E2" stroke="#1B2333" stroke-width="2"/>
+    <circle cx="22" cy="23" r="3.2" fill="#FFF4E2" stroke="#1B2333" stroke-width="2"/>
+  </svg>`,
+  magnet: `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M6 5 H13 V16 A3 3 0 0 0 19 16 V5 H26 V16 A10 10 0 0 1 6 16 Z" fill="#E63946" stroke="#1B2333" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="6" y="5" width="7" height="5" fill="#DDE3E8" stroke="#1B2333" stroke-width="2"/>
+    <rect x="19" y="5" width="7" height="5" fill="#DDE3E8" stroke="#1B2333" stroke-width="2"/>
+  </svg>`,
+};
+
+export function starSvg(filled) {
+  return `<svg class="star ${filled ? 'on' : 'off'}" viewBox="0 0 40 38" aria-hidden="true">
+    <path d="M20 2.5 L25.2 13.4 L37 14.8 L28.3 22.9 L30.6 34.6 L20 28.8 L9.4 34.6 L11.7 22.9 L3 14.8 L14.8 13.4 Z"
+      fill="${filled ? '#FFC93C' : '#3A4556'}" stroke="#1B2333" stroke-width="2.6" stroke-linejoin="round"/>
+    ${filled ? '<path d="M14 15 L17 14.5" stroke="#FFF4E2" stroke-width="2" stroke-linecap="round"/>' : ''}
+  </svg>`;
+}
+
 // לוגו זמני: TLV מעל RUN, אותיות עבות ונטויות שצוירו כצורות (לא גופן). העיצוב הסופי בשלב 3.
 const LETTERS = {
   T: 'M0 0 H3 V1 H2 V5 H1 V1 H0 Z',
