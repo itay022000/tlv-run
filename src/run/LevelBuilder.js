@@ -148,11 +148,10 @@ export function buildLevel(level) {
     if (!options.length) return false;
     const L1 = rnd.pick(options);
     const front = o.d - o.def.hitbox.depth / 2;
-    const lead = I.switchTrailLeadMeters;
-    // השובל נגמר lead מטרים לפני המכשול: שני פריטים בנתיב המכשול, והשאר בנתיב הפנוי
-    const last = front - lead;
+    // שני פריטים בנתיב המכשול, רווח של יחידה אחת (מקום ריק) ואז המכשול. שאר השובל ממשיך בנתיב הפנוי, לצד המכשול
+    const lastInLane = front - (I.switchTrailGapUnits + 1) * I.spacing;
     for (let k = 0; k < I.trailLength; k++) {
-      const dd = last - (I.trailLength - 1 - k) * I.spacing;
+      const dd = lastInLane + (k - 1) * I.spacing;
       items.push({ d: dd, lane: k < 2 ? L0 : L1, h: I.height });
     }
     return true;
