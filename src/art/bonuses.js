@@ -85,7 +85,9 @@ export function buildShieldBubble() {
 
 // קונפטי: מאגר אחד של ריבועים קטנים, לנקודת השמירה ולקו הסיום
 export class Confetti {
-  constructor(scene, count = 140) {
+  // minY: פיסה שיורדת מתחת לגובה הזה נעלמת, כדי שהקונפטי לא יסתיר מכשולים
+  constructor(scene, count = 140, minY = 2.5) {
+    this.minY = minY;
     const geo = new THREE.PlaneGeometry(0.24, 0.15);
     this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), count);
     this.mesh.frustumCulled = false;
@@ -127,6 +129,8 @@ export class Confetti {
       q.r.y += q.s * 0.7 * dt;
       d.position.copy(q.p);
       d.rotation.copy(q.r);
+      // נעלם בהדרגה כשמתקרב לגובה המכשולים
+      d.scale.setScalar(Math.max(0, Math.min(1, (q.p.y - this.minY) / 0.6)));
       d.updateMatrix();
       this.mesh.setMatrixAt(i, d.matrix);
     });

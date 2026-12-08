@@ -37,7 +37,7 @@ export class World {
     this.buildMarkers();
     this.buildChallengeProp();
     this.buildRunnerView();
-    this.confetti = new Confetti(this.scene);
+    this.confetti = new Confetti(this.scene, 140, CONFIG.fx.confettiMinHeight);
 
     // מאגרי אובייקטים
     this.pools = new Map(); // key -> [mesh]
