@@ -81,6 +81,7 @@ export function rod(a, b, r, color, seg = 5) {
 export function ring(radius, tube, color, x = 0, y = 0, z = 0, radial = 5, tubular = 14, axis = 'x') {
   const g = new THREE.TorusGeometry(radius, tube, radial, tubular);
   if (axis === 'x') g.rotateY(Math.PI / 2);
+  if (axis === 'y') g.rotateX(Math.PI / 2);
   g.translate(x, y, z);
   return paint(g, color);
 }

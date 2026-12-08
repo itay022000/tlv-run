@@ -169,4 +169,83 @@ export const bikes = {
   },
 };
 
-export const harborObstacles = { low: plank, high: fishingLine, block: bikes };
+// גרסה ב' לחוט הדיג (להשוואה): דייג עומד בצד אחד של הדרך ומושך בחכה כפופה,
+// והחוט שלו נתפס בעמוד קשירה בצד השני, מתוח לרוחב הדרך.
+function fisherman(x) {
+  const p = [];
+  const SKIN = '#C98E66';
+  // רגליים, נשען לאחור
+  p.push(rod([x - 0.08, 0, 0.1], [x - 0.02, 0.8, 0.05], 0.075, '#4A5A6A', 5));
+  p.push(rod([x + 0.1, 0, -0.1], [x - 0.02, 0.8, -0.05], 0.075, '#4A5A6A', 5));
+  p.push(box(0.22, 0.1, 0.16, '#2A2F38', x - 0.05, 0, 0.12));
+  p.push(box(0.22, 0.1, 0.16, '#2A2F38', x + 0.12, 0, -0.12));
+  // גוף עם אפוד דייגים
+  const torso = box(0.36, 0.55, 0.26, '#E9E4D6', 0, 0, 0);
+  torso.rotateZ(0.25);
+  torso.translate(x - 0.06, 0.78, 0);
+  p.push(torso);
+  const vest = box(0.38, 0.4, 0.28, '#7C8B5A', 0, 0, 0);
+  vest.rotateZ(0.25);
+  vest.translate(x - 0.07, 0.9, 0);
+  p.push(vest);
+  // ראש וכובע טמבל
+  p.push(ball(0.15, SKIN, x - 0.2, 1.48, 0, 1));
+  p.push(cyl(0.2, 0.2, 0.03, '#F2EBD9', 8, x - 0.2, 1.56, 0));
+  p.push(cyl(0.12, 0.14, 0.12, '#F2EBD9', 8, x - 0.2, 1.58, 0));
+  // ידיים קדימה אל החכה
+  p.push(rod([x - 0.05, 1.2, 0.12], [x + 0.28, 1.08, 0.06], 0.05, SKIN, 4));
+  p.push(rod([x - 0.05, 1.2, -0.12], [x + 0.22, 1.0, -0.04], 0.05, SKIN, 4));
+  return p;
+}
+
+export const fishingLineB = {
+  id: 'fishingLineB',
+  kind: 'high',
+  hitbox: { yMin: 1.0, yMax: 3.2, depth: 0.35 },
+  build(width) {
+    const half = width / 2;
+    const fx = -half + 0.3;
+    const parts = fisherman(fx);
+    // החכה: ידית, סליל, ומוט כפוף חזק מהמתח
+    const P0 = [fx + 0.25, 1.02];
+    const P1 = [fx + 0.9, 2.7];
+    const P2 = [fx + 1.35, 1.9];
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      pts.push([
+        (1 - t) * (1 - t) * P0[0] + 2 * (1 - t) * t * P1[0] + t * t * P2[0],
+        (1 - t) * (1 - t) * P0[1] + 2 * (1 - t) * t * P1[1] + t * t * P2[1],
+        0,
+      ]);
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      parts.push(rod(pts[i], pts[i + 1], 0.04 - i * 0.0035, i < 2 ? '#8B5E3C' : '#22303F', 5));
+    }
+    parts.push(cyl(0.08, 0.08, 0.08, '#C9D1D9', 7, fx + 0.38, 1.12, 0));
+    // עמוד הקשירה שבו החוט נתפס
+    const bx = half - 0.25;
+    parts.push(cyl(0.16, 0.2, 1.05, '#2D3440', 7, bx, 0, 0));
+    parts.push(cyl(0.22, 0.22, 0.08, '#2D3440', 7, bx, 1.05, 0));
+    const hook = [bx - 0.12, 1.1, 0];
+    // החוט המתוח, צהוב-ניאון ועבה מספיק כדי שייראה
+    const tip = pts[pts.length - 1];
+    parts.push(rod(tip, hook, 0.035, LINE, 4));
+    // מצופים על החוט
+    for (const t of [0.3, 0.55, 0.8]) {
+      const x = tip[0] + (hook[0] - tip[0]) * t;
+      const y = tip[1] + (hook[1] - tip[1]) * t;
+      parts.push(ball(0.08, '#E63946', x, y, 0));
+      parts.push(ball(0.055, '#FFFFFF', x, y + 0.08, 0));
+    }
+    // ליפוף החוט סביב העמוד
+    parts.push(ring(0.21, 0.025, LINE, bx, 0.98, 0, 4, 10, 'y'));
+    // דלי ליד הדייג
+    parts.push(cyl(0.17, 0.14, 0.34, '#12A4B4', 7, fx + 0.1, 0, 0.45));
+    return merge(parts);
+  },
+};
+
+// זמני, להשוואה בין שתי גרסאות חוט הדיג: הוספת #fish-b לכתובת מציגה את גרסה ב'
+const useB = typeof location !== 'undefined' && location.hash.includes('fish-b');
+export const harborObstacles = { low: plank, high: useB ? fishingLineB : fishingLine, block: bikes };
