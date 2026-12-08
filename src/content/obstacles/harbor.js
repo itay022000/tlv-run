@@ -149,8 +149,8 @@ function bicycle(z, flip) {
   return parts;
 }
 
-// בדיקת השוואה זמנית: #pile = ערימת אופניים, אחרת = אופניים מול קיר תחנה
-const PILE = typeof location !== 'undefined' && location.hash.includes('pile');
+// בדיקת השוואה זמנית: ברירת מחדל = ערימת אופניים, #wall = אופניים מול קיר תחנה
+const PILE = !(typeof location !== 'undefined' && location.hash.includes('wall'));
 
 // אפשרות א: שני אופניים עגונים מול לוח תחנה ירוק גבוה ברוחב הנתיב (קיר, בלי רווח מתחת)
 function stationWall(width) {
