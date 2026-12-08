@@ -2,6 +2,7 @@
 // כל מכשול: סוג (low = קופצים, high = גולשים, block = עוברים נתיב), גבולות פגיעה ומודל.
 // הוספת מכשול חדש = אובייקט חדש כזה, בלי לגעת במנוע.
 import { box, cyl, ball, cone, rod, ring, merge, moved } from '../../art/kit.js';
+import { boatLift, hammock } from './harborAlt.js';
 
 const WOOD = '#B9824F';
 const WOOD_DARK = '#8A5A33';
@@ -247,5 +248,10 @@ export const fishingLineB = {
 };
 
 // זמני, להשוואה בין שתי גרסאות חוט הדיג: הוספת #fish-b לכתובת מציגה את גרסה ב'
-const useB = typeof location !== 'undefined' && location.hash.includes('fish-b');
-export const harborObstacles = { low: plank, high: useB ? fishingLineB : fishingLine, block: bikes };
+// וחלופות נוספות: #slide-boat (סירה במנוף), #slide-hammock (ערסל)
+const hash = typeof location !== 'undefined' ? location.hash : '';
+const high = hash.includes('fish-b') ? fishingLineB
+  : hash.includes('slide-boat') ? boatLift
+  : hash.includes('slide-hammock') ? hammock
+  : fishingLine;
+export const harborObstacles = { low: plank, high, block: bikes };
