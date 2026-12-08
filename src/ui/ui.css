@@ -84,7 +84,7 @@ html, body {
   right: 12px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start; /* בעמוד מימין לשמאל: צמוד לימין המסך, בקו אחד עם הלבבות */
   gap: 8px;
 }
 .panel {
