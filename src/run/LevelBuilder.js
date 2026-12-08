@@ -69,7 +69,7 @@ export function buildLevel(level) {
       // שובל נמוך מתחת למכשול גבוה: נאסף בגלישה
       const lane = rnd.pick(near.lanes);
       for (let k = 0; k < I.trailLength; k++) {
-        items.push({ d: near.d + (k - (I.trailLength - 1) / 2) * I.spacing * 0.7, lane, h: I.lowHeight });
+        items.push({ d: near.d + (k - (I.trailLength - 1) / 2) * I.spacing, lane, h: I.lowHeight });
       }
     } else {
       // קו ישר בנתיב שלא חסום בטווח השובל
