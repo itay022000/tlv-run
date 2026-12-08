@@ -107,8 +107,8 @@ export const umbrella = {
   },
 };
 
-// אופני השכרה ירוקים בתחנת עגינה (גנריים, בלי שם ובלי לוגו): חוסמים נתיב.
-// האופניים עומדים לרוחב הדרך, כך שרואים אותם מהצד: שני גלגלים עגולים, שלדה, סל ומושב.
+// אופני השכרה ירוקים (גנריים, בלי שם ובלי לוגו), בערימה גבוהה: חוסמים נתיב.
+// כל אופניים בנויים לרוחב הדרך, כך שרואים אותם מהצד: שני גלגלים עגולים, שלדה, סל ומושב.
 const GREEN = '#2E9E5B';
 const TIRE = '#262B33';
 const SPOKE = '#C9D1D9';
@@ -149,44 +149,7 @@ function bicycle(z, flip) {
   return parts;
 }
 
-// בדיקת השוואה זמנית: ברירת מחדל = ערימת אופניים, #wall = אופניים מול קיר תחנה
-const PILE = !(typeof location !== 'undefined' && location.hash.includes('wall'));
-
-// אפשרות א: שני אופניים עגונים מול לוח תחנה ירוק גבוה ברוחב הנתיב (קיר, בלי רווח מתחת)
-function stationWall(width) {
-  const parts = [];
-  const w = width - 0.2;
-  const zw = -0.62; // הקיר מאחורי האופניים
-  // הלוח עצמו: מהקרקע ועד מעל הראש
-  parts.push(box(w, 2.45, 0.16, GREEN, 0, 0, zw));
-  parts.push(box(w + 0.12, 0.14, 0.24, '#1F7A45', 0, 2.45, zw)); // כרכוב עליון
-  parts.push(box(w + 0.08, 0.22, 0.22, '#2A2F38', 0, 0, zw)); // בסיס כהה
-  // מפה מופשטת (בלי טקסט ובלי לוגו): רקע בהיר, ים, רחובות ונקודות תחנה
-  const mz = zw + 0.09;
-  parts.push(box(w * 0.78, 1.15, 0.03, '#E8F3E0', 0, 0.95, mz));
-  parts.push(box(w * 0.2, 1.15, 0.035, '#12A4B4', w * 0.29, 0.95, mz)); // הים (בצד הים, +X)
-  parts.push(box(w * 0.55, 0.05, 0.04, '#FFFFFF', -0.1, 1.3, mz));
-  parts.push(box(w * 0.55, 0.05, 0.04, '#FFFFFF', -0.1, 1.7, mz));
-  parts.push(box(0.05, 1.0, 0.04, '#FFFFFF', -0.35, 1.0, mz));
-  parts.push(box(0.05, 1.0, 0.04, '#FFFFFF', 0.25, 1.0, mz));
-  for (const [x, y] of [[-0.35, 1.3], [0.25, 1.7], [-0.6, 1.7]]) {
-    parts.push(ball(0.07, '#FF6B35', x, y + 0.03, mz + 0.03));
-  }
-  // סמל אופניים מופשט מעל המפה: שני עיגולים לבנים
-  parts.push(ring(0.17, 0.035, '#FFFFFF', -0.22, 2.2 - 0.05, mz, 4, 12, 'z'));
-  parts.push(ring(0.17, 0.035, '#FFFFFF', 0.22, 2.2 - 0.05, mz, 4, 12, 'z'));
-  // שני אופניים עגונים לפני הלוח
-  parts.push(...bicycle(-0.15, false));
-  parts.push(...bicycle(0.4, false));
-  for (const z of [-0.15, 0.4]) {
-    parts.push(box(0.14, 0.75, 0.14, '#C9D1D9', 0.95, 0, z));
-    parts.push(box(0.16, 0.12, 0.16, GREEN, 0.95, 0.75, z));
-  }
-  parts.push(box(0.1, 0.1, 0.9, '#8D99A6', 0.95, 0.12, 0.12));
-  return parts;
-}
-
-// אפשרות ב: ערימה מצחיקה של אופני השכרה, גבוהה מהדמות
+// ערימה מצחיקה של אופני השכרה, גבוהה מהדמות: ברור שאי אפשר לקפוץ או לגלוש, רק לעבור נתיב
 function bikeOnPile(x, y, z, rx, ry, rz, flip) {
   const g = merge(bicycle(0, flip));
   moved(g, x, y, z, rx, ry, rz);
@@ -206,8 +169,8 @@ export const bikes = {
   id: 'bikes',
   kind: 'block',
   hitbox: { yMin: 0, yMax: 2.6, depth: 1.5 },
-  build(width) {
-    return merge(PILE ? bikePile() : stationWall(width));
+  build() {
+    return merge(bikePile());
   },
 };
 
