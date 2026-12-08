@@ -320,33 +320,41 @@ export function buildFinish() {
   return merge(parts);
 }
 
-// עגלת גלידה בצד הדק: מתהפכת בתחילת אתגר הדקה ה-90 (ציר ההתהפכות בקצה התחתון השמאלי)
+// עגלת גלידה גדולה בצד הדק, עם גלידת ענק על הגג: מתהפכת בתחילת אתגר הדקה ה-90.
+// ציר ההתהפכות בקצה התחתון השמאלי (x = 0), והעגלה בנויה מימין לו.
+export const CART_WIDTH = 1.5;
 export function buildCart() {
   const parts = [];
-  const w = 0.95; // רוחב (X)
-  const L = 1.7; // אורך (Z)
-  // הציר בקצה השמאלי: הכל בנוי מימין לו
+  const w = CART_WIDTH; // רוחב (X)
+  const L = 2.8; // אורך (Z)
   const cx = w / 2;
-  parts.push(box(w, 0.8, L, '#FFF4E2', cx, 0.35, 0));
-  for (let i = 0; i < 4; i++) parts.push(box(w + 0.02, 0.12, L + 0.02, i % 2 ? '#12A4B4' : '#FF9EB5', cx, 0.45 + i * 0.16, 0));
-  parts.push(box(w + 0.06, 0.08, L + 0.06, '#E9E1D2', cx, 1.15, 0));
-  // מכסים עגולים של מיכלי הגלידה
-  for (const z of [-0.5, 0, 0.5]) parts.push(ball(0.22, '#DDE3E8', cx, 1.23, z));
-  // גלגלים, ידית ושמשייה
-  for (const z of [-0.55, 0.55]) parts.push(ring(0.32, 0.07, '#262B33', w + 0.04, 0.33, z, 4, 12, 'x'));
-  parts.push(box(0.06, 0.06, 0.5, '#3A4556', cx, 1.0, L / 2 + 0.25));
-  parts.push(cyl(0.03, 0.03, 1.6, '#FFFFFF', 4, cx, 1.2, 0));
-  const c = new THREE.ConeGeometry(1.0, 0.45, 8);
-  c.translate(cx, 2.95, 0);
-  parts.push(paint(c, '#FF6B35'));
-  parts.push(ball(0.07, '#FFF4E2', cx, 3.2, 0));
+  // גוף על גלגלים, פסים ורודים ותכלת
+  parts.push(box(w, 1.25, L, '#FFFFFF', cx, 0.45, 0));
+  for (let i = 0; i < 3; i++) parts.push(box(w + 0.03, 0.2, L + 0.03, i % 2 ? '#12A4B4' : '#FF5C8A', cx, 0.6 + i * 0.34, 0));
+  parts.push(box(w + 0.12, 0.1, L + 0.12, '#FFC93C', cx, 1.7, 0)); // דלפק
+  for (const z of [-0.8, 0, 0.8]) parts.push(ball(0.28, '#DDE3E8', cx, 1.8, z)); // מכסי המיכלים
+  for (const z of [-0.95, 0.95]) parts.push(ring(0.42, 0.1, '#262B33', w + 0.05, 0.42, z, 4, 12, 'x'));
+  parts.push(box(0.08, 0.08, 0.7, '#3A4556', cx, 1.3, L / 2 + 0.35)); // ידית
+  // עמודים וגגון מפוספס
+  for (const z of [-1.2, 1.2]) parts.push(cyl(0.05, 0.05, 1.2, '#FFFFFF', 5, cx, 1.8, z));
+  for (let i = 0; i < 6; i++) {
+    parts.push(box(w + 0.5, 0.12, (L + 0.4) / 6, i % 2 ? '#FFFFFF' : '#FF5C8A', cx, 3.0, -L / 2 - 0.2 + (i + 0.5) * ((L + 0.4) / 6)));
+  }
+  // גלידת ענק על הגג: גביע וכדורים
+  const cone3 = cone(0.55, 1.4, '#E2A65C', 8, 0, 0, 0);
+  cone3.rotateX(Math.PI);
+  cone3.translate(cx, 3.12 + 1.4, 0);
+  parts.push(cone3);
+  parts.push(ball(0.6, '#FF9EB5', cx, 4.75, 0, 1));
+  parts.push(ball(0.5, '#FFF4E2', cx + 0.05, 5.35, 0.05, 1));
+  parts.push(ball(0.15, '#E63946', cx, 5.9, 0.05));
   return merge(parts);
 }
 
 // כדורי גלידה שנשפכים מהעגלה
 export function buildScoop(i) {
-  const cols = ['#FF9EB5', '#FFF4E2', '#8B5A3C', '#B5E3A1'];
-  return ball(0.18, cols[i % cols.length], 0, 0, 0, 1);
+  const cols = ['#FF9EB5', '#FFF4E2', '#8B5A3C', '#B5E3A1', '#FFC93C'];
+  return ball(0.26, cols[i % cols.length], 0, 0, 0, 1);
 }
 
 // צל עגול מתחת לדמות (במקום צללים אמיתיים, בשביל ביצועים)

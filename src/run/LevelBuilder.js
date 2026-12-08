@@ -48,10 +48,11 @@ export function buildLevel(level) {
 
   // ---------- אתגר הדקה ה-90 ----------
   const C = L.challenge;
-  const cart = { d: challengeAt };
+  // העגלה מעט אחרי תחילת האתגר, במקום פנוי מפנסים ודקלים בצד הדק
+  const cart = { d: challengeAt + (C ? C.cartOffsetMeters : 0) };
   if (C && level.challenge) {
     const ch = level.challenge;
-    const cStart = challengeAt + C.leadInSeconds * speed;
+    const cStart = cart.d + C.leadInSeconds * speed;
     let g = cStart;
     let lastLane = -1;
     let diveIntroduced = false;
@@ -150,9 +151,10 @@ export function buildLevel(level) {
     const L1 = rnd.pick(options);
     const front = o.d - o.def.hitbox.depth / 2;
     const lead = I.switchTrailLeadMeters;
-    const first = front - lead;
+    // השובל נגמר lead מטרים לפני המכשול: שני פריטים בנתיב המכשול, והשאר בנתיב הפנוי
+    const last = front - lead;
     for (let k = 0; k < I.trailLength; k++) {
-      const dd = first + (k - 2) * I.spacing;
+      const dd = last - (I.trailLength - 1 - k) * I.spacing;
       items.push({ d: dd, lane: k < 2 ? L0 : L1, h: I.height });
     }
     return true;
@@ -194,9 +196,9 @@ export function buildLevel(level) {
   for (let s = speed * 1.2; s < challengeAt - trailSpan; s += I.trailEverySeconds * speed) trailFor(s, true);
   // האתגר: פחות שובלים, ורק כאלה שקשורים לשחפים (גלישה מתחת לצוללים, זיגזג בין הנוחתים)
   if (C) {
-    const cStart = challengeAt + C.leadInSeconds * speed;
+    const cStart = cart.d + C.leadInSeconds * speed;
     const gulls = obstacles.filter((o) => o.challenge);
-    for (let s = cStart + speed; s < end - trailSpan; s += C.trailEverySeconds * speed) {
+    for (let s = cStart; s < end - trailSpan; s += C.trailEverySeconds * speed) {
       // השחף הקרוב ביותר לנקודה (שעוד אין לו שובל)
       const g = gulls.filter((o) => !usedObstacles.has(o) && o.d - trailSpan > s - speed)
         .sort((a, b) => Math.abs(a.d - s) - Math.abs(b.d - s))[0];

@@ -249,6 +249,12 @@ export class Audio {
     this.noise({ dur: 0.3, peak: 0.03, f: 700, q: 0.7, delay: 0.1 }); // משק כנפיים
   }
 
+  sfx_flock() { // מקהלת שחפים שמגיעים לעגלה
+    if (!this.begin(1.4, 2)) return;
+    [[0.35, 950, -0.6], [0.55, 820, 0.2], [0.8, 1050, -0.3], [1.05, 900, 0.5]].forEach(([dl, f, pan]) =>
+      this.squawk(f, f * 0.7, 0.14, dl, pan, 0.03));
+  }
+
   sfx_cart() { // רעש עגלה מתהפכת
     if (!this.begin(0.9, 2)) return;
     this.noise({ dur: 0.35, peak: 0.14, f: 300, type: 'lowpass', q: 0.6 });

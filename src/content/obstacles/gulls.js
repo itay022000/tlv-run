@@ -85,6 +85,37 @@ function flap(bird, base, amp, speed, time, phase = 0) {
 
 const smooth = (u) => u * u * (3 - 2 * u);
 
+// להקת שחפים שצוללת אל העגלה ההפוכה (קישוט שמסמן את תחילת האתגר, לא מכשול).
+// מיקום יחסית לעגלה: X שלילי = הרחק מהמסלול
+const FLOCK = [[-1.2, -1.2], [-2.4, 0.4], [-0.9, 1.6], [-3.3, -0.8], [-2.0, 2.4], [-3.6, 1.6]];
+export function buildFlock() {
+  const g = new THREE.Group();
+  g.userData.birds = FLOCK.map(([x, z], i) => {
+    const b = buildBird(true);
+    b.userData.home = [x, z];
+    b.userData.from = [6 + i * 1.5, 7 + (i % 3) * 1.5, -10 - i * 2];
+    g.add(b);
+    return b;
+  });
+  return g;
+}
+// t = שניות מאז שהעגלה התהפכה
+export function animateFlock(g, t, time) {
+  g.userData.birds.forEach((b, i) => {
+    const u = smooth(Math.min(1, Math.max(0, (t - i * 0.12) / 1.1)));
+    const [hx, hz] = b.userData.home;
+    const [fx, fy, fz] = b.userData.from;
+    b.scale.setScalar(1.15);
+    b.position.set(fx + (hx - fx) * u, 0.85 + fy * (1 - u) * (1 - u), fz + (hz - fz) * u);
+    b.rotation.set(0, u < 1 ? -0.6 : Math.sin(time * 2 + i) * 0.8, 0);
+    if (u < 1) flap(b, 0.4, 0.8, 17, time, i);
+    else {
+      flap(b, 1.1, 0.25, 9, time, i);
+      b.rotation.x = Math.max(0, Math.sin(time * 8 + i * 1.7)) * 0.5; // מנקרים גלידה
+    }
+  });
+}
+
 // שחף נוחת: חוסם נתיב
 export const gullLand = {
   id: 'gullLand',

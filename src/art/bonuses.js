@@ -85,8 +85,8 @@ export function buildShieldBubble() {
 
 // קונפטי: מאגר אחד של ריבועים קטנים, לנקודת השמירה ולקו הסיום
 export class Confetti {
-  constructor(scene, count = 70) {
-    const geo = new THREE.PlaneGeometry(0.16, 0.1);
+  constructor(scene, count = 140) {
+    const geo = new THREE.PlaneGeometry(0.24, 0.15);
     this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), count);
     this.mesh.frustumCulled = false;
     this.count = count;
@@ -102,12 +102,13 @@ export class Confetti {
     scene.add(this.mesh);
   }
 
-  burst(x, y, z) {
+  // z = נקודת הפיצוץ, vz = מהירות קדימה (כדי שהקונפטי "ירוץ" יחד עם הדמות ויישאר מול המצלמה)
+  burst(x, y, z, vz = 0) {
     this.t = 0;
     this.mesh.visible = true;
     for (const q of this.parts) {
-      q.p.set(x + (Math.random() - 0.5) * 8, y + Math.random() * 0.6, z + (Math.random() - 0.5) * 0.6);
-      q.v.set((Math.random() - 0.5) * 4, 2 + Math.random() * 4, 1 + Math.random() * 3);
+      q.p.set(x + (Math.random() - 0.5) * 7, y + Math.random() * 2.5, z + (Math.random() - 0.5) * 4);
+      q.v.set((Math.random() - 0.5) * 5, 1 + Math.random() * 3.5, vz * (0.85 + Math.random() * 0.3));
       q.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
     }
   }
@@ -115,11 +116,12 @@ export class Confetti {
   update(dt) {
     if (!this.mesh.visible) return;
     this.t += dt;
-    if (this.t > 2.2) { this.mesh.visible = false; return; }
+    if (this.t > 2.6) { this.mesh.visible = false; return; }
     const d = this.dummy;
     this.parts.forEach((q, i) => {
-      q.v.y -= 6 * dt;
-      q.v.multiplyScalar(1 - 1.2 * dt);
+      q.v.y = Math.max(-1.6, q.v.y - 4 * dt); // מרחף למטה לאט, כמו נייר
+      q.v.x *= 1 - 1.5 * dt;
+      q.v.z *= 1 - 0.35 * dt;
       q.p.addScaledVector(q.v, dt);
       q.r.x += q.s * dt;
       q.r.y += q.s * 0.7 * dt;

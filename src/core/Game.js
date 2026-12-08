@@ -134,11 +134,15 @@ export class Game {
     if (full) {
       for (const it of this.plan.items) it.collected = false;
       for (const o of this.plan.obstacles) o.hit = false;
-      // סוג כל בונוס מוגרל מחדש בכל ריצה (המיקום קבוע), בסיכוי שווה
-      for (const b of this.plan.bonuses) {
+      // סוג כל בונוס מוגרל מחדש בכל ריצה (המיקום קבוע). אסור שכל הבונוסים בשלב יהיו זהים:
+      // אם השניים הראשונים זהים, השלישי חייב להיות שונה
+      const pick = (list) => list[Math.floor(Math.random() * list.length)];
+      this.plan.bonuses.forEach((b, i, all) => {
         b.collected = false;
-        b.type = BONUS_TYPES[Math.floor(Math.random() * BONUS_TYPES.length)];
-      }
+        const prev = all.slice(0, i).map((x) => x.type);
+        const allSame = i === all.length - 1 && i >= 2 && prev.every((t) => t === prev[0]);
+        b.type = allSame ? pick(BONUS_TYPES.filter((t) => t !== prev[0])) : pick(BONUS_TYPES);
+      });
       this.cpReached = false;
       this.cpCount = 0;
       this.count = 0;
@@ -382,7 +386,8 @@ export class Game {
     if (!this.cartFlipped && r.d >= this.plan.cart.d - C.cartFlipSeconds * CONFIG.run.baseSpeed) {
       this.cartFlipped = true;
       this.world.flipCart();
-      this.audio.play('cart');
+      this.audio.play(this.level.challenge.sound || 'cart');
+      this.audio.play('flock');
     }
     for (const a of this.world.activeObstacles) {
       const o = a.data;
@@ -401,7 +406,7 @@ export class Game {
       this.cpCount = this.count;
       this.cpBonusCount = this.bonusCount;
       this.audio.play('checkpoint');
-      this.world.burstConfetti(this.plan.checkpoint);
+      this.world.burstConfetti(r.d, CONFIG.run.baseSpeed);
     }
     if (r.d >= this.plan.length) {
       this.state = 'finishing';
@@ -409,7 +414,7 @@ export class Game {
       this.input.clear();
       this.endBonus(true);
       this.audio.play('finish');
-      this.world.burstConfetti(this.plan.length);
+      this.world.burstConfetti(r.d, CONFIG.run.baseSpeed * 0.3); // בסיום הדמות מאטה
     }
   }
 
@@ -428,7 +433,7 @@ export class Game {
         this.step(s);
         left -= s;
       }
-      if (this.state === 'finishing' && this.finishTimer >= CONFIG.run.finishSlowdownSeconds && !this.endEl) {
+      if (this.state === 'finishing' && this.finishTimer >= CONFIG.run.finishSlowdownSeconds + CONFIG.fx.endScreenDelaySeconds && !this.endEl) {
         this.state = 'ended';
         this.hud.show(false);
         const frac = this.plan.totalItems ? this.count / this.plan.totalItems : 0;

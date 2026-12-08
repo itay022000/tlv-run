@@ -94,13 +94,21 @@ export class World {
   buildChallengeProp() {
     const ch = this.level.challenge;
     if (!ch || !ch.buildProp) return;
-    this.cartX = -4.3 - 0.95; // הקצה השמאלי של העגלה (ציר ההתהפכות), בין המסלול לפנסים
+    // הקצה הימני של העגלה צמוד לשפת המסלול, והיא נופלת שמאלה (הרחק מהמסלול)
+    const laneEdge = this.track.laneX(0) - this.track.laneWidth / 2;
+    this.cartX = laneEdge - 0.35 - (ch.propWidth || 1);
     this.cartPivot = new THREE.Group();
     this.cartPivot.add(mesh(ch.buildProp()));
     this.cartPivot.position.set(this.cartX, 0, -this.plan.cart.d);
     this.scene.add(this.cartPivot);
+    if (ch.buildFlock) {
+      this.flock = ch.buildFlock();
+      this.flock.position.set(this.cartX, 0, -this.plan.cart.d);
+      this.flock.visible = false;
+      this.scene.add(this.flock);
+    }
     this.scoops = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < (ch.debrisCount || 6); i++) {
       const m = mesh(ch.buildDebris(i));
       m.visible = false;
       this.scene.add(m);
@@ -113,28 +121,38 @@ export class World {
     if (!this.cartPivot || this.cartT >= 0) return;
     this.cartT = 0;
     const z = -this.plan.cart.d;
+    const n = this.scoops.length;
     this.scoops.forEach((sc, i) => {
       sc.mesh.visible = true;
-      sc.mesh.position.set(this.cartX + 0.5, 1.3, z + (i - 2.5) * 0.25);
-      sc.v.set(-1.5 - Math.random() * 2.5, 3 + Math.random() * 2, (Math.random() - 0.5) * 2);
+      sc.mesh.scale.set(1, 1, 1);
+      sc.mesh.position.set(this.cartX + 0.8, 2.0, z + (i - n / 2) * 0.3);
+      sc.v.set(-1 - Math.random() * 3.5, 4 + Math.random() * 3.5, (Math.random() - 0.5) * 3);
     });
+    this.shake(CONFIG.fx.shakeSeconds);
   }
+
+  shake(seconds) { this.shakeT = seconds; this.shakeDur = seconds; }
 
   updateCart(dt) {
     if (!this.cartPivot) return;
     if (this.cartT < 0) {
       this.cartPivot.rotation.z = 0;
       for (const sc of this.scoops) sc.mesh.visible = false;
+      if (this.flock) this.flock.visible = false;
       return;
     }
     this.cartT += dt;
+    if (this.flock) {
+      this.flock.visible = true;
+      this.level.challenge.animateFlock(this.flock, this.cartT, this.time);
+    }
     // נופלת שמאלה (הרחק מהמסלול), עם קפיצה קטנה בסוף
     const t = Math.min(1, this.cartT / 0.45);
     const fall = t * t * (Math.PI / 2);
     const bounce = this.cartT > 0.45 ? Math.sin(Math.min(1, (this.cartT - 0.45) / 0.25) * Math.PI) * 0.08 : 0;
     this.cartPivot.rotation.z = fall - bounce;
     for (const sc of this.scoops) {
-      if (sc.mesh.position.y <= 0.18) { sc.mesh.position.y = 0.18; continue; }
+      if (sc.mesh.position.y <= 0.14) { sc.mesh.position.y = 0.14; sc.mesh.scale.set(1.3, 0.55, 1.3); continue; } // נמרח על הדק
       sc.v.y -= 14 * dt;
       sc.mesh.position.addScaledVector(sc.v, dt);
     }
@@ -419,6 +437,13 @@ export class World {
     this.camY += (targetY - this.camY) * k;
     const z = -runner.d + C.back;
     this.camera.position.set(this.camX, this.camY, z);
+    if (this.shakeT > 0) {
+      // רעידה קצרה שדועכת
+      this.shakeT = Math.max(0, this.shakeT - dt);
+      const a = CONFIG.fx.shakeAmount * (this.shakeT / this.shakeDur);
+      this.camera.position.x += (Math.random() - 0.5) * 2 * a;
+      this.camera.position.y += (Math.random() - 0.5) * 2 * a;
+    }
     this.camera.lookAt(this.camX * 0.85, C.lookHeight, -runner.d - C.lookAhead);
     this.sky.position.copy(this.camera.position);
     // השמש זזה עם הדמות כדי שהתאורה תהיה זהה לאורך כל השלב
@@ -466,7 +491,9 @@ export class World {
     }
   }
 
-  burstConfetti(d) {
-    this.confetti.burst(0, 4.2, -d);
+  // קונפטי מעט לפני הדמות, שנע קדימה יחד איתה, כדי שיישאר בתמונה
+  burstConfetti(d, speed) {
+    const ahead = CONFIG.fx.confettiAheadMeters;
+    this.confetti.burst(0, 3.2, -(d + ahead), -speed);
   }
 }
