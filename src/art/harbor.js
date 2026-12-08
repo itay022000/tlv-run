@@ -38,6 +38,19 @@ export function buildHarborChunk(length, variant, rnd) {
   parts.push(box(0.35, 0.25, length, '#8A5A33', deckRight - 0.1, -0.05, -length / 2));
   parts.push(box(0.5, 2.2, length, '#6B4A2E', deckRight + 0.1, -2.3, -length / 2));
 
+  // הדק הגלי של הנמל: רצועת עץ שמתרוממת ויורדת בגלים בצד הים, בין המסלול לעמודי הקשירה.
+  // קישוט בלבד (מחוץ לנתיבים). אורך הגל מתחלק בדיוק באורך המקטע, כך שהגלים רציפים בין מקטעים
+  const waveLen = length / 5;
+  const wx0 = 3.75; // הקצה הפנימי, מעט מחוץ לנתיב הימני
+  const ww = 1.15; // רוחב הרצועה
+  for (let z = 0; z < length; z += 0.5) {
+    const zc = z + 0.25;
+    const h = 0.12 + 0.75 * (0.5 - 0.5 * Math.cos((2 * Math.PI * zc) / waveLen));
+    const c = Math.floor(z / 0.5) % 2 === 0 ? '#D2A06D' : '#C8955F';
+    parts.push(box(ww, 0.07, 0.44, c, wx0 + ww / 2, h, -zc));
+    parts.push(box(ww - 0.06, h, 0.5, '#8A5A33', wx0 + ww / 2, 0, -zc)); // הצד המוצל של הגל
+  }
+
   // עמודי קשירה וחבל לאורך שפת הים
   for (let z = 3; z < length; z += 8) {
     parts.push(cyl(0.18, 0.22, 0.55, '#2D3440', 7, deckRight - 0.45, 0, -z));
