@@ -122,11 +122,10 @@ export function buildLevel(level) {
 
   // קשת מעל מכשול נמוך: נאספת בקפיצה בזמן
   const arcTrail = (o) => {
-    const lane = o.bonus ? bonuses.find((b) => b.over === o).lane : rnd.pick(o.lanes);
+    const lane = rnd.pick(o.lanes);
     const n = I.trailLength;
     const arcSpacing = (jumpRange * 0.8) / (n - 1);
     for (let k = 0; k < n; k++) {
-      if (o.bonus && k === (n - 1) / 2) continue; // הבונוס תופס את ראש הקשת
       const off = (k - (n - 1) / 2) * arcSpacing;
       const x = (off + jumpRange / 2) / jumpRange; // 0..1 לאורך הקפיצה
       const h = I.height + 4 * CONFIG.jump.height * x * (1 - x) * 0.85;
@@ -135,9 +134,8 @@ export function buildLevel(level) {
   };
   // שובל נמוך מתחת למכשול גבוה: נאסף בגלישה
   const lowTrail = (o) => {
-    const lane = o.bonus ? bonuses.find((b) => b.over === o).lane : rnd.pick(o.lanes);
+    const lane = rnd.pick(o.lanes);
     for (let k = 0; k < I.trailLength; k++) {
-      if (o.bonus && k === (I.trailLength - 1) / 2) continue; // הבונוס תופס את האמצע
       items.push({ d: o.d + (k - (I.trailLength - 1) / 2) * I.spacing, lane, h: I.lowHeight });
     }
   };
@@ -186,6 +184,12 @@ export function buildLevel(level) {
   const trailFor = (s, allowStraight) => {
     const near = nearOf(s);
     if (near && usedObstacles.has(near)) return;
+    if (near && near.bonus) {
+      // מכשול עם בונוס: השובל לא מתקצר ולא נצמד לבונוס. שובל רגיל באורך מלא, ברווח שלפני המכשול
+      if (allowStraight) straightTrail(near.d - trailSpan - 2 * I.obstacleClearSeconds * speed);
+      usedObstacles.add(near);
+      return;
+    }
     if (near && near.kind === 'low') { arcTrail(near); usedObstacles.add(near); return; }
     if (near && near.kind === 'high') { lowTrail(near); usedObstacles.add(near); return; }
     if (near && near.kind === 'block' && !near.bonus && switchTrail(near)) { usedObstacles.add(near); return; }
