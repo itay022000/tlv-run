@@ -58,7 +58,7 @@ export function showPause(root, { muted, onResume, onRestart, onSettings, onExit
 export function showLevelName(root, meta) {
   const el = overlay(root, 'clear level-name', `
     <div class="level-name-tag">
-      <span class="level-num">שלב ${meta.number}</span>
+      <span class="level-num">${meta.kicker || `שלב ${meta.number}`}</span>
       <span class="level-title">${meta.name}</span>
     </div>
   `);
@@ -163,4 +163,49 @@ export function showToast(root, text) {
   root.appendChild(el);
   setTimeout(() => el.remove(), 1700);
   return el;
+}
+
+// בועת הסבר (הדרכה, והסברים בריצה הראשונה). seconds = 0: נשארת עד שמסירים אותה
+export function showBubble(root, text, { seconds = 2.5, tone = '' } = {}) {
+  const el = document.createElement('div');
+  el.className = `tut-bubble ${tone}`;
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  root.appendChild(el);
+  if (seconds > 0) {
+    setTimeout(() => el.classList.add('out'), seconds * 1000);
+    setTimeout(() => el.remove(), seconds * 1000 + 250);
+  }
+  return el;
+}
+
+// הדגמת התנועה: בטלפון יד שמחליקה, במחשב מקש חץ שמהבהב.
+// dir: left / right / jump / slide / lane (ימינה או שמאלה)
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const HAND = `<svg class="hand" viewBox="0 0 48 56" aria-hidden="true">
+  <path d="M19 30V9a4 4 0 0 1 8 0v15l2-.5a4 4 0 0 1 4.6 2.4l.4 1 1.6-.3a4 4 0 0 1 4.6 3.1l.3 1.4c.6 3 .7 6.1.2 9.1l-.9 5.3A9 9 0 0 1 31 53H24a10 10 0 0 1-8-4l-7.6-10.3a3.6 3.6 0 0 1 5.1-5L19 37z"
+    fill="#FFF4E2" stroke="#1B2333" stroke-width="3" stroke-linejoin="round"/>
+</svg>`;
+export function showGestureHint(root, dir, keys) {
+  const el = document.createElement('div');
+  const dirs = dir === 'lane' ? ['left', 'right'] : [dir];
+  el.className = `gesture-hint ${keys ? 'keys' : 'touch'} ${dirs.map((d) => `g-${d}`).join(' ')}`;
+  el.setAttribute('aria-hidden', 'true');
+  if (keys) {
+    el.innerHTML = dirs.map((d) => `<span class="keycap k-${d}">${ARROW}</span>`).join('');
+  } else {
+    el.innerHTML = `<span class="hand-track">${HAND}</span>`;
+  }
+  root.appendChild(el);
+  return el;
+}
+
+// כפתור "דלג" בהדרכה
+export function showSkip(root, onSkip) {
+  const b = document.createElement('button');
+  b.className = 'btn tut-skip';
+  b.textContent = 'דלג';
+  b.addEventListener('click', (e) => { e.stopPropagation(); b.disabled = true; onSkip(); });
+  root.appendChild(b);
+  return b;
 }

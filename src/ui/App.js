@@ -25,6 +25,7 @@ export class App {
         openSettings: () => this.openSettings(true),
         isMuted: () => this.save.data.settings.muted,
         toggleMute: () => this.toggleMute(false),
+        hint: (id) => this.save.takeHint(id),
       },
     });
     this.applySettings();
@@ -151,7 +152,32 @@ export class App {
     this.save.setCharacter(charId);
     this.currentLevel = meta;
     this.ensureGuard();
+    // לפני הריצה הראשונה בשלב 1: הדרכה "חימום על המזח", ומיד אחריה הריצה האמיתית
+    if (meta.id === 'harbor' && !this.save.data.tutorialDone) {
+      this.game.startTutorial({
+        onEnd: () => {
+          this.save.setTutorialDone();
+          this.game.startLevel(meta.def, charId);
+        },
+      });
+      return;
+    }
     this.game.startLevel(meta.def, charId);
+  }
+
+  // כפתור "תרגול" בהגדרות: הדמו שוב, ובסופו חזרה למפה
+  practice() {
+    this.click();
+    if (this.screen) { this.leave(this.screen); this.screen = null; }
+    this.ensureGuard();
+    this.game.startTutorial({
+      practice: true,
+      onEnd: () => {
+        this.save.setTutorialDone();
+        this.game.toMenu();
+        this.go('map');
+      },
+    });
   }
 
   onFinish(result) {
@@ -178,7 +204,7 @@ export class App {
       fromPause,
       onChange: (patch) => { this.save.setSettings(patch); this.applySettings(); },
       onBack: () => (fromPause ? close() : this.back()),
-      onHowTo: () => { this.click(); this.howTo(); },
+      onPractice: () => this.practice(),
       onDelete: () => { this.click(); this.confirmDelete(); },
     });
   }
@@ -216,10 +242,6 @@ export class App {
     const ov = {};
     const el = Menus.dialog({ ...opts, onPick: (v) => { ov.close(); opts.onPick?.(v); } });
     return this.pushOverlay(ov, el);
-  }
-
-  howTo() {
-    this.dialog({ title: 'איך משחקים', text: Menus.howToHtml(), buttons: [{ label: 'הבנתי', value: 'ok' }] });
   }
 
   // מחיקת ההתקדמות: אישור כפול

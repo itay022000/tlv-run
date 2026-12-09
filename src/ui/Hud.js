@@ -38,6 +38,9 @@ export class Hud {
     this.count = -1;
   }
 
+  // בהדרכה אין פריטים, אז המונה מוסתר
+  setTutorial(on) { this.el.classList.toggle('tutorial', on); }
+
   setHearts(n, max = this.maxHearts) {
     if (n === this.hearts && max === this.maxHearts) return;
     const lost = n < this.hearts;
