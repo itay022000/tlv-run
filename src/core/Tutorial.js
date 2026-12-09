@@ -129,7 +129,14 @@ export class Tutorial {
   }
 
   // פגיעה בדמו: הלב מתרוקן כמו בריצה אמיתית (הוא לא חוזר). הלב האחרון לא יורד, כך שאין כישלון (ב-Game)
-  onHit() {
+  // saved: הפגיעה הייתה מורידה את הלב האחרון, והוא נשמר (הודעה פעם אחת בכל דמו)
+  onHit(saved) {
+    if (saved) {
+      if (this.savedShown) return;
+      this.savedShown = true;
+      this.bubble('אופס! בדמו הלב האחרון נשמר :)', CONFIG.tutorial.bubbleSeconds);
+      return;
+    }
     if (this.ballHit) return;
     this.ballHit = true;
     this.bubble('נשארו 2 לבבות', CONFIG.tutorial.bubbleSeconds);

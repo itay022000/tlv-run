@@ -356,8 +356,9 @@ export class Game {
     active.data.hit = true;
     if (this.tutorial) {
       // בדמו אין כישלון: הלב האחרון לא יורד
+      const saved = this.hearts < 1;
       this.hearts = Math.max(1, this.hearts);
-      this.tutorial.onHit();
+      this.tutorial.onHit(saved);
     } else if (this.hearts === CONFIG.hit.hearts - 1) {
       this.firstRunHint('firstHit', 'נשארו 2 לבבות');
     }
