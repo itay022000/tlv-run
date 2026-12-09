@@ -166,11 +166,16 @@ export function showToast(root, text) {
 }
 
 // בועת הסבר (הדרכה, והסברים בריצה הראשונה). seconds = 0: נשארת עד שמסירים אותה
-export function showBubble(root, text, { seconds = 2.5, tone = '' } = {}) {
+export function showBubble(root, text, { seconds = 2.5, tone = '', sub = '' } = {}) {
   const el = document.createElement('div');
   el.className = `tut-bubble ${tone}`;
   el.setAttribute('role', 'status');
   el.textContent = text;
+  if (sub) {
+    const s = document.createElement('small');
+    s.textContent = sub;
+    el.appendChild(s);
+  }
   root.appendChild(el);
   if (seconds > 0) {
     setTimeout(() => el.classList.add('out'), seconds * 1000);

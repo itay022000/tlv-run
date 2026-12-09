@@ -46,6 +46,22 @@ function steps(plan) {
   ].map((s) => ({ ...s, freeze: T.freezeMeters[s.action] }));
 }
 
+// טווח המרחקים מהמכשול (מטרים, ממרכזו) שבו קפיצה או גלישה שמתחילות עכשיו עוברות אותו בשלום.
+// מחושב מהמספרים של config.js, כך שכיוונון של הקפיצה או הגלישה מתעדכן כאן לבד
+function clearWindow(action, o) {
+  const speed = CONFIG.run.baseSpeed;
+  const reach = o.def.hitbox.depth / 2 + CONFIG.runner.halfDepth; // מאיפה עד איפה הגוף חופף למכשול
+  if (action === 'jump') {
+    // החלק של הקפיצה שבו הרגליים מעל המכשול: u(1-u) > yMax / 4H
+    const k = o.def.hitbox.yMax / (4 * CONFIG.jump.height);
+    const u0 = (1 - Math.sqrt(1 - 4 * k)) / 2;
+    const run = CONFIG.jump.duration * speed;
+    return [reach + u0 * run, (1 - u0) * run - reach];
+  }
+  if (action === 'slide') return [reach, CONFIG.slide.duration * speed - reach];
+  return [0, Infinity];
+}
+
 // אילו פקודות מותרות: בהתחלה אף אחת (הכדור חייב לפגוע), ואז כל תנועה שכבר נלמדה.
 // בזמן המתנה מול מכשול נחשבת רק הפעולה שמלמדים, ותנועה אחרת פשוט לא קורית
 const CMDS = { lane: ['left', 'right'], jump: ['jump'], slide: ['slide'], bonus: ['left', 'right'] };
@@ -92,9 +108,11 @@ export class Tutorial {
   onAction(action) {
     const w = this.waiting;
     if (!w || w.action === 'bonus' || w.action !== action) return;
-    // קפיצה או גלישה מוקדמות מדי נגמרות לפני המכשול: הן קורות, אבל לא נחשבות, וממשיכים לחכות
-    const early = { jump: CONFIG.jump.duration, slide: CONFIG.slide.duration }[action];
-    if (early && w.obstacle.d - this.game.runner.d > early * CONFIG.run.baseSpeed * 0.8) return;
+    // נחשבת רק פעולה שבאמת עוברת את המכשול. קפיצה או גלישה מוקדמות מדי קורות, אבל לא נחשבות,
+    // והדמו ממשיך לחכות (ולא נעצר בזמן שהדמות באוויר או גולשת, ראו update)
+    const dist = w.obstacle.d - this.game.runner.d;
+    const [min, max] = clearWindow(w.action, w.obstacle);
+    if (dist < min || dist > max) return;
     this.release();
   }
 
@@ -155,11 +173,23 @@ export class Tutorial {
     const w = this.waiting;
     if (w && w.action === 'bonus' && r.lane === w.lane) this.release();
 
+    // עברנו את המכשול בלי שהפעולה נחשבה (למשל קפיצה מוקדמת שנחתה עליו): ממשיכים הלאה
+    const ob = this.waiting?.obstacle;
+    if (ob && r.d > ob.d + ob.def.hitbox.depth / 2 + CONFIG.runner.halfDepth + 0.5) {
+      this.learned.add(this.waiting.action);
+      this.waiting = null;
+      this.hintEl?.remove();
+      this.hintEl = null;
+      this.bubbleEl?.remove();
+    }
+
     let target = 1;
     let frozen = false;
     if (this.waiting) {
       target = T.slowFactor;
-      frozen = r.d >= this.waiting.at - this.waiting.freeze;
+      // עוצרים רק כשהדמות על הקרקע, אחרת היא "תיתקע" באוויר בלי יכולת לקפוץ שוב
+      const busy = r.airborne || r.sliding || r.changingLane;
+      frozen = !busy && r.d >= this.waiting.at - this.waiting.freeze;
     }
     if (frozen) this.timeScale = 0;
     else {
@@ -170,8 +200,12 @@ export class Tutorial {
 
     if (!this.ending && r.d >= T.endAt) {
       this.ending = true;
-      this.bubble(this.practice ? 'כל הכבוד! חוזרים למפה' : 'מוכנים? רצים לנמל!', T.endSeconds, 'praise');
-      this.later(() => this.finish(false), T.endSeconds);
+      // במחשב: גם המקשים שהדמו לא מלמד (השהיה והשתקה)
+      const sub = this.keys ? 'Esc או P: השהיה · M: השתקה' : '';
+      this.bubbleEl?.remove();
+      this.bubbleEl = Screens.showBubble(g.ui, this.practice ? 'כל הכבוד! חוזרים למפה' : 'מוכנים? רצים לנמל!',
+        { seconds: T.endSeconds + (sub ? 0.8 : 0), tone: 'praise', sub });
+      this.later(() => this.finish(false), T.endSeconds + (this.keys ? 0.8 : 0));
     }
     return this.timeScale;
   }

@@ -576,6 +576,7 @@ html, body {
   animation: bubble-in 0.22s ease-out both;
 }
 .tut-bubble.praise { background: var(--gold); color: var(--night); font-size: 24px; font-weight: 900; }
+.tut-bubble small { display: block; margin-top: 6px; font-size: 14px; font-weight: 800; opacity: 0.8; direction: rtl; }
 .tut-bubble.out { opacity: 0; transform: translate(-50%, -8px); transition: opacity 0.22s, transform 0.22s; }
 @keyframes bubble-in { from { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } }
 
