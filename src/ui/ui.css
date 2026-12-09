@@ -217,26 +217,6 @@ html, body {
 }
 @keyframes slideup { from { transform: translateY(110%); } }
 
-.howto {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 12px;
-  text-align: right;
-  font-size: 15px;
-}
-.howto b { color: var(--gold); white-space: nowrap; }
-.kbd {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 800;
-  background: var(--sand);
-  color: var(--night);
-  border-radius: 5px;
-  padding: 0 5px;
-  margin: 0 1px;
-  border-bottom: 2px solid #b9ab92;
-  unicode-bidi: isolate;
-}
 .tag-temp {
   font-size: 12px;
   opacity: 0.75;
@@ -468,11 +448,14 @@ html, body {
 .screen-foot .main-btn { box-shadow: inset 0 -7px 0 #D94F1E, inset 0 3px 0 #FF9A6B, 0 5px 0 var(--night); }
 .screen-foot .main-btn:disabled { box-shadow: inset 0 -7px 0 #7E8896, inset 0 3px 0 #B5BCC6, 0 5px 0 var(--night); }
 .map-toast {
-  position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 108px); transform: translate(-50%, 10px);
-  background: var(--night); color: var(--sand); font-weight: 800; font-size: 15px;
-  padding: 8px 14px; border-radius: 14px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 4;
+  /* ההודעה מכסה לרגע את הפס התחתון (ולא את המפה, כדי שלא תסתיר שלבים) */
+  position: absolute; left: 14px; right: 14px; bottom: calc(var(--safe-bottom) + 18px); height: 70px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 26px;
+  font-weight: 900; font-size: 17px; padding: 0 14px;
+  opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity 0.2s, transform 0.2s; z-index: 4;
 }
-.map-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.map-toast.on { opacity: 1; transform: translateY(0); }
 .save-warn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 104px); margin: 0; font-size: 12px; font-weight: 700; background: rgba(27,35,51,0.85); color: var(--sand); padding: 4px 10px; border-radius: 10px; white-space: nowrap; z-index: 3; }
 .save-warn.inline { position: static; transform: none; text-align: center; align-self: center; }
 
@@ -539,7 +522,6 @@ html, body {
 .dialog { text-align: center; color: var(--sand); }
 .dialog h2 { margin: 0 0 8px; font-size: 24px; font-weight: 900; color: #fff; }
 .dialog p { margin: 0 0 16px; font-size: 16px; line-height: 1.5; }
-.dialog .howto { margin: 0 0 16px; }
 
 /* ---------- השהיה, כניסה לשלב וסיום ---------- */
 .pause-screen .card { max-width: 300px; }
@@ -580,7 +562,87 @@ html, body {
 .pause-mute[aria-pressed=true] { background: var(--heart); }
 /* הודעת השתקה: בתחתית המסך, כדי לא להסתיר את שם השלב, מכשולים או את כותרת ההשהיה */
 .mini-toast { top: auto; bottom: calc(var(--safe-bottom) + 7%); font-size: 18px; z-index: 35; }
-/* בשמות שלבים ארוכים ("רוץ לדיזנגוף סנטר") הכפתור לא דוחק את שם הדמות */
-.map-bar .main-btn { padding: 0 14px; font-size: 19px; }
+/* כרטיס הדמות בפס התחתון */
 .chip-text small { white-space: nowrap; }
 .char-chip { min-width: 112px; }
+
+/* ---------- הדרכה: חימום על המזח ---------- */
+.hud.tutorial .counter { display: none; }
+.tut-bubble {
+  position: absolute; left: 50%; top: calc(var(--safe-top) + 19%); transform: translateX(-50%);
+  width: max-content; max-width: 82%; padding: 12px 18px; border-radius: 18px;
+  background: var(--night); color: #fff; border: 3px solid #0E1420;
+  font-size: 19px; font-weight: 800; line-height: 1.3; text-align: center;
+  box-shadow: 0 5px 0 rgba(14,20,32,0.6);
+  pointer-events: none !important;
+  animation: bubble-in 0.22s ease-out both;
+}
+.tut-bubble.praise { background: var(--gold); color: var(--night); font-size: 24px; font-weight: 900; }
+.tut-bubble small { display: block; margin-top: 6px; font-size: 14px; font-weight: 800; opacity: 0.8; direction: rtl; }
+.tut-bubble.out { opacity: 0; transform: translate(-50%, -8px); transition: opacity 0.22s, transform 0.22s; }
+@keyframes bubble-in { from { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } }
+
+.gesture-hint {
+  position: absolute; left: 50%; top: calc(var(--safe-top) + 44%); transform: translate(-50%, -50%);
+  direction: ltr; /* חץ שמאלה משמאל, חץ ימינה מימין, גם בממשק מימין לשמאל */
+  display: flex; gap: 18px; align-items: center; justify-content: center;
+  pointer-events: none !important;
+}
+.keycap {
+  width: 62px; height: 62px; border-radius: 14px; background: #fff; color: var(--night);
+  border: 4px solid var(--night); box-shadow: 0 6px 0 var(--night);
+  display: flex; align-items: center; justify-content: center;
+  animation: key-press 0.9s ease-in-out infinite;
+}
+.keycap svg { width: 34px; height: 34px; }
+.k-right svg { transform: rotate(90deg); }
+.k-left svg { transform: rotate(-90deg); }
+.k-slide svg { transform: rotate(180deg); }
+.k-right { animation-delay: 0.45s; }
+@keyframes key-press { 0%, 60%, 100% { transform: translateY(0); box-shadow: 0 6px 0 var(--night); background: #fff; }
+  30% { transform: translateY(5px); box-shadow: 0 1px 0 var(--night); background: var(--gold); } }
+.hand-track { display: block; width: 64px; height: 74px; }
+.hand { width: 64px; height: 74px; filter: drop-shadow(0 4px 0 rgba(14,20,32,0.45)); }
+.g-jump .hand { animation: swipe-up 1.1s ease-in-out infinite; }
+.g-slide .hand { animation: swipe-down 1.1s ease-in-out infinite; }
+.g-left .hand { animation: swipe-left 1.1s ease-in-out infinite; }
+.g-right .hand { animation: swipe-right 1.1s ease-in-out infinite; }
+.g-left.g-right .hand { animation: swipe-both 2.2s ease-in-out infinite; }
+@keyframes swipe-up { 0% { transform: translateY(40px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateY(-40px); opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+@keyframes swipe-down { 0% { transform: translateY(-40px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateY(40px); opacity: 1; } 100% { transform: translateY(40px); opacity: 0; } }
+@keyframes swipe-left { 0% { transform: translateX(50px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateX(-50px); opacity: 1; } 100% { transform: translateX(-50px); opacity: 0; } }
+@keyframes swipe-right { 0% { transform: translateX(-50px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateX(50px); opacity: 1; } 100% { transform: translateX(50px); opacity: 0; } }
+@keyframes swipe-both { 0% { transform: translateX(-50px); opacity: 0; } 10% { opacity: 1; } 40% { transform: translateX(50px); opacity: 1; } 50% { transform: translateX(50px); opacity: 0; }
+  51% { transform: translateX(50px); opacity: 0; } 60% { opacity: 1; } 90% { transform: translateX(-50px); opacity: 1; } 100% { transform: translateX(-50px); opacity: 0; } }
+
+.tut-skip {
+  position: absolute; left: 14px; bottom: calc(var(--safe-bottom) + 16px);
+  padding: 8px 18px; font-size: 17px; border-radius: 16px;
+  background: rgba(27,35,51,0.82); color: #fff; border: 3px solid #0E1420; box-shadow: 0 4px 0 #0E1420;
+}
+.tut-skip:active { transform: translateY(3px); box-shadow: 0 1px 0 #0E1420; }
+@media (prefers-reduced-motion: reduce) {
+  .tut-bubble { animation-duration: 0.01s; }
+  .hand, .keycap { animation: none !important; }
+}
+
+/* כפתור "אימון" במפה: בתחילת המסלול, ליד הנמל */
+.training-btn {
+  position: absolute; left: 86%; top: 5%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: 0; padding: 0; font-family: var(--font); cursor: pointer;
+}
+.training-ico {
+  width: min(46px, 11cqh); height: min(46px, 11cqh); border-radius: 50%;
+  background: var(--gold); color: var(--night); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night);
+  display: flex; align-items: center; justify-content: center;
+}
+.training-ico svg { width: 60%; height: 60%; }
+.training-label { background: #fff; border: 3px solid var(--night); border-radius: 12px; padding: 0 8px; font-size: 12px; font-weight: 800; color: var(--night); }
+.training-btn:active .training-ico { transform: translateY(3px); box-shadow: 0 1px 0 var(--night); }
+.training-btn:focus-visible .training-ico { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* הפס התחתון במפה: רק כרטיס הדמות (לחיצה = החלפת דמות) */
+.map-bar .char-chip { padding: 2px 4px; }
+.chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; }
+.char-chip:active .chip-change { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }

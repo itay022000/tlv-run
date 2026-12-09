@@ -25,6 +25,7 @@ export class App {
         openSettings: () => this.openSettings(true),
         isMuted: () => this.save.data.settings.muted,
         toggleMute: () => this.toggleMute(false),
+        hint: (id) => this.save.takeHint(id),
       },
     });
     this.applySettings();
@@ -73,11 +74,12 @@ export class App {
       }),
       map: () => Menus.mapScreen({
         save: this.save,
-        onSelect: (l) => { this.click(); this.save.setSelectedLevel(l.id); this.go('map', { quiet: true }); },
-        onPlay: (l) => { this.click(); this.go('chars', { level: l }); },
+        // ישר לשלב (או לדמו, בפעם הראשונה) עם הדמות שבכרטיס. הכרטיס עצמו פותח את בחירת הדמות
+        onPlay: (l) => { this.click(); this.startGame(l, this.save.data.character); },
         onCharacters: (l) => { this.click(); this.go('chars', { level: l.def ? l : levelMeta('harbor') }); },
         onAchievements: () => { this.click(); this.go('achievements'); },
         onSettings: () => { this.click(); this.go('settings'); },
+        onTraining: () => this.practice(),
       }),
       chars: () => Menus.charactersScreen({
         save: this.save,
@@ -151,7 +153,32 @@ export class App {
     this.save.setCharacter(charId);
     this.currentLevel = meta;
     this.ensureGuard();
+    // לפני הריצה הראשונה בשלב 1: הדרכה "חימום על המזח", ומיד אחריה הריצה האמיתית
+    if (meta.id === 'harbor' && !this.save.data.tutorialDone) {
+      this.game.startTutorial({
+        onEnd: () => {
+          this.save.setTutorialDone();
+          this.game.startLevel(meta.def, charId);
+        },
+      });
+      return;
+    }
     this.game.startLevel(meta.def, charId);
+  }
+
+  // כפתור "אימון" במפה (ליד הנמל): הדמו שוב, ובסופו חזרה למפה
+  practice() {
+    this.click();
+    if (this.screen) { this.leave(this.screen); this.screen = null; }
+    this.ensureGuard();
+    this.game.startTutorial({
+      practice: true,
+      onEnd: () => {
+        this.save.setTutorialDone();
+        this.game.toMenu();
+        this.go('map');
+      },
+    });
   }
 
   onFinish(result) {
@@ -164,7 +191,7 @@ export class App {
       result, meta, record, next,
       nextReady: !!next?.def,
       character: this.game.character,
-      onNext: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: next }); },
+      onNext: () => { this.click(); this.game.endEl = null; this.startGame(next, this.game.character); },
       onAgain: () => { this.click(); this.game.endEl = null; this.startGame(meta, this.game.character); },
       onChange: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: meta }); },
       onMap: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('map'); },
@@ -178,7 +205,6 @@ export class App {
       fromPause,
       onChange: (patch) => { this.save.setSettings(patch); this.applySettings(); },
       onBack: () => (fromPause ? close() : this.back()),
-      onHowTo: () => { this.click(); this.howTo(); },
       onDelete: () => { this.click(); this.confirmDelete(); },
     });
   }
@@ -218,28 +244,16 @@ export class App {
     return this.pushOverlay(ov, el);
   }
 
-  howTo() {
-    this.dialog({ title: 'איך משחקים', text: Menus.howToHtml(), buttons: [{ label: 'הבנתי', value: 'ok' }] });
-  }
-
-  // מחיקת ההתקדמות: אישור כפול
+  // מחיקת ההתקדמות: שתי לחיצות בסך הכל (הכפתור, ואישור אחד)
   confirmDelete() {
     this.dialog({
-      title: 'מחיקת ההתקדמות',
-      text: 'כל השלבים, הכוכבים, הקופה והדמויות יימחקו, והמשחק יתחיל מההתחלה.',
-      buttons: [{ label: 'מחיקה', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
+      title: 'למחוק את ההתקדמות?',
+      text: 'כל השלבים, הכוכבים, הקופה והדמויות יימחקו, ואי אפשר לבטל את זה.',
+      buttons: [{ label: 'כן, למחוק הכל', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
       onPick: (v) => {
         if (v !== 'yes') return;
-        this.dialog({
-          title: 'בטוחים?',
-          text: 'אי אפשר לבטל את המחיקה.',
-          buttons: [{ label: 'כן, למחוק הכל', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
-          onPick: (v2) => {
-            if (v2 !== 'yes') return;
-            this.save.reset();
-            this.go('map');
-          },
-        });
+        this.save.reset();
+        this.go('map');
       },
     });
   }

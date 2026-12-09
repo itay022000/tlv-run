@@ -59,7 +59,8 @@ function smoothPath(pts) {
   return d;
 }
 
-export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements, onSettings }) {
+// לחיצה על שלב מתחילה אותו מיד. השלב האחרון ששוחק מודגש ("אתם כאן"). הפס התחתון: כרטיס הדמות בלבד
+export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettings, onTraining }) {
   const data = save.data;
   const selected = levelMeta(data.selectedLevel) || LEVEL_CATALOG[0];
   const ch = characterById(data.character);
@@ -89,7 +90,6 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
   }).join('');
 
   const total = data.levels ? save.totalStars() : 0;
-  const mainLabel = selected.def ? `רוץ ${selected.to}` : `${selected.short}: בקרוב`;
   const s = el('screen map-screen', `
     <div class="map-bg" aria-hidden="true">
       <div class="map-sea"></div><div class="map-sea deep"></div>
@@ -106,6 +106,10 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
         <path class="road-dash" d="${pathD}"/>
       </svg>
       ${nodes}
+      ${data.tutorialDone ? `<button class="training-btn" data-act="training" aria-label="אימון: ריצת ההדרכה שוב">
+        <span class="training-ico">${ICONS.runner}</span>
+        <span class="training-label">אימון</span>
+      </button>` : ''}
     </div>
     <header class="map-top">
       ${logoSvg('logo mini')}
@@ -121,8 +125,8 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
       <button class="char-chip" data-act="chars" aria-label="בחירת דמות: ${ch.name}">
         <span class="portrait sm">${portraitSvg(ch.id)}</span>
         <span class="chip-text"><small>הדמות שלך</small><b>${ch.name}</b></span>
+        <span class="chip-change">החלפה</span>
       </button>
-      <button class="btn main-btn" data-act="play" ${selected.def ? '' : 'disabled'}>${mainLabel}</button>
     </footer>
   `);
 
@@ -141,14 +145,14 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
     const l = levelMeta(b.dataset.id);
     const i = LEVEL_CATALOG.indexOf(l);
     if (!save.isOpen(l.id)) { say(`סיימו את ${LEVEL_CATALOG[i - 1].name} כדי לפתוח`); return; }
-    if (l.id === selected.id && l.def) { onPlay(l); return; } // לחיצה שנייה על שלב שנבחר: רצים
-    onSelect(l);
+    if (!l.def) { say(`${l.name}: בקרוב`); return; }
+    onPlay(l); // לחיצה אחת: רצים
   }));
-  s.querySelector('[data-act=play]').addEventListener('click', () => onPlay(selected));
   s.querySelector('[data-act=chars]').addEventListener('click', () => onCharacters(selected));
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
-  s.primary = s.querySelector('[data-act=play]:not([disabled])') || s.querySelector('[data-act=chars]');
+  s.querySelector('[data-act=training]')?.addEventListener('click', onTraining); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
+  s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');
   return s;
 }
 
@@ -280,7 +284,7 @@ export function achievementsScreen({ save, onBack }) {
 
 // ---------- הגדרות ----------
 // fromPause: נפתח מתוך ההשהיה (בלי מחיקת התקדמות)
-export function settingsScreen({ save, fromPause, onChange, onBack, onHowTo, onDelete }) {
+export function settingsScreen({ save, fromPause, onChange, onBack, onDelete }) {
   const st = save.data.settings;
   const pct = (v) => Math.round(v * 100);
   const s = el(`screen settings-screen${fromPause ? ' over-game' : ''}`, `
@@ -304,10 +308,9 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onHowTo, onD
           <span class="switch"><span></span></span>
         </button>
       </section>
-      <section class="card menu-col">
-        <button class="btn secondary" data-act="howto">איך משחקים</button>
-        ${fromPause ? '' : '<button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>'}
-      </section>
+      ${fromPause ? '' : `<section class="card menu-col">
+        <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>
+      </section>`}
       ${save.available ? '' : '<p class="save-warn inline">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
     </div>
   `);
@@ -329,7 +332,6 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onHowTo, onD
     syncMute();
   });
   mute.addEventListener('sync', syncMute); // מקש M שינה את ההשתקה בזמן שהמסך פתוח
-  s.querySelector('[data-act=howto]').addEventListener('click', onHowTo);
   s.querySelector('[data-act=delete]')?.addEventListener('click', onDelete);
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
   return s;
@@ -349,21 +351,4 @@ export function dialog({ title, text, buttons, onPick }) {
   `);
   d.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => onPick(buttons[Number(b.dataset.i)].value)));
   return d;
-}
-
-export function howToHtml() {
-  const touch = window.matchMedia('(pointer: coarse)').matches;
-  return touch
-    ? `<div class="howto">
-        <b>החלקה ימינה / שמאלה</b><span>מעבר נתיב</span>
-        <b>החלקה למעלה</b><span>קפיצה</span>
-        <b>החלקה למטה</b><span>גלישה (באוויר: נחיתה מהירה)</span>
-      </div>`
-    : `<div class="howto">
-        <b><span class="kbd">→</span><span class="kbd">←</span> או <span class="kbd">A</span><span class="kbd">D</span></b><span>מעבר נתיב</span>
-        <b><span class="kbd">↑</span> / <span class="kbd">רווח</span> / <span class="kbd">W</span></b><span>קפיצה</span>
-        <b><span class="kbd">↓</span> או <span class="kbd">S</span></b><span>גלישה (באוויר: נחיתה מהירה)</span>
-        <b><span class="kbd">Esc</span> או <span class="kbd">P</span></b><span>השהיה</span>
-        <b><span class="kbd">M</span></b><span>השתקה / החזרת הצליל</span>
-      </div>`;
 }

@@ -14,12 +14,14 @@ import { Hud } from '../ui/Hud.js';
 import * as Screens from '../ui/Screens.js';
 import { BONUS_TYPES } from '../art/bonuses.js';
 import { levelMeta } from '../content/catalog.js';
+import { harbor } from '../content/levels/harbor.js';
+import { Tutorial, buildTutorialPlan } from './Tutorial.js';
 
 const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "דילוג" דרך מכשולים בפריים איטי
 const PLAY_STATES = ['intro', 'running', 'oops', 'finishing']; // מצבים שבהם המקלדת שולטת בדמות
 
 export class Game {
-  // hooks: onFinish(result), onExitToMap(), openSettings(), isMuted(), toggleMute() — מגיעים מ-App
+  // hooks: onFinish(result), onExitToMap(), openSettings(), isMuted(), toggleMute(), hint(id) — מגיעים מ-App
   constructor({ app, canvas, ui, level, hooks }) {
     this.app = app;
     this.canvas = canvas;
@@ -43,6 +45,9 @@ export class Game {
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
 
     this.world = new World(level, this.plan, this.track, this.debug);
+    this.main = { world: this.world, plan: this.plan }; // העולם של השלב (ההדרכה מחליפה אותו זמנית)
+    this.tutorial = null;
+    this.timeScale = 1; // הילוך איטי בהדרכה
     this.runner = new Runner(this.track);
     this.hud = new Hud(ui, { onPause: () => this.pause() });
     this.hud.show(false);
@@ -165,9 +170,12 @@ export class Game {
 
   // כניסה לשלב: הדמות רצה לתוך המסך מאחורי המצלמה, ושם השלב מופיע לרגע
   startLevel(level, characterId) {
+    this.endTutorial();
+    this.useWorld(this.main.world, this.main.plan);
     if (level !== this.level) this.loadLevel(level);
     this.character = characterId;
     this.clearOverlays();
+    this.hud.setTutorial(false);
     this.resetRun(0, true);
     this.runner.reset(-CONFIG.ui.introMeters);
     this.world.update(0, this.runner, 1, CONFIG.run.baseSpeed);
@@ -183,11 +191,58 @@ export class Game {
     this.plan = buildLevel(level);
     this.levelCfg = CONFIG.levels[level.id];
     this.world = new World(level, this.plan, this.track, this.debug);
+    this.main = { world: this.world, plan: this.plan };
     this.layout();
+  }
+
+  useWorld(world, plan) {
+    if (this.world === world) return;
+    this.world = world;
+    this.plan = plan;
+    this.layout();
+  }
+
+  // הדרכה "חימום על המזח": תמיד עם הרץ, על מסלול קצר משלה בתפאורת הנמל.
+  // practice: נפתחה מכפתור "אימון" במפה. onEnd(exited): בסוף הדמו, או ביציאה מהאימון
+  startTutorial(opts) {
+    this.endTutorial();
+    this.tutorialOpts = opts;
+    if (!this.tutWorld) {
+      this.tutPlan = buildTutorialPlan();
+      this.tutWorld = new World(harbor, this.tutPlan, this.track, this.debug);
+    }
+    if (this.level !== harbor) this.loadLevel(harbor);
+    this.useWorld(this.tutWorld, this.tutPlan);
+    this.character = 'runner';
+    this.clearOverlays();
+    this.resetRun(0, true);
+    this.plan.bonuses.forEach((b) => { b.type = 'shield'; }); // בדמו תמיד המגן
+    this.runner.reset(-CONFIG.ui.introMeters);
+    this.world.update(0, this.runner, 1, CONFIG.run.baseSpeed);
+    this.hud.show(true);
+    this.hud.setTutorial(true);
+    this.state = 'intro';
+    this.input.clear();
+    this.levelNameEl = Screens.showLevelName(this.ui, { kicker: 'הדרכה', name: 'חימום על המזח' });
+    this.tutorial = new Tutorial(this, {
+      practice: !!opts.practice,
+      onEnd: (skipped) => {
+        this.tutorial = null;
+        this.timeScale = 1;
+        opts.onEnd(skipped);
+      },
+    });
+  }
+
+  endTutorial() {
+    this.tutorial?.dispose();
+    this.tutorial = null;
+    this.timeScale = 1;
   }
 
   // חזרה לתפריטים: מפסיקים לצייר ומנקים את כל השכבות של המשחק
   toMenu() {
+    this.endTutorial();
     this.clearOverlays();
     this.endBonus(true);
     this.hud.show(false);
@@ -196,7 +251,7 @@ export class Game {
   }
 
   clearOverlays() {
-    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl']) {
+    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl', 'hintEl']) {
       this[k]?.remove();
       this[k] = null;
     }
@@ -219,7 +274,8 @@ export class Game {
       onRestart: () => {
         this.pauseEl = null;
         this.audio.play('ui');
-        this.startLevel(this.level, this.character);
+        if (this.tutorial) this.startTutorial(this.tutorialOpts);
+        else this.startLevel(this.level, this.character);
       },
       onSettings: () => this.hooks.openSettings(),
       onExit: () => {
@@ -298,6 +354,14 @@ export class Game {
     this.heartLost = true;
     if (this.runner.d >= this.plan.challengeAt) this.challengeHit = true;
     active.data.hit = true;
+    if (this.tutorial) {
+      // בדמו אין כישלון: הלב האחרון לא יורד
+      const saved = this.hearts < 1;
+      this.hearts = Math.max(1, this.hearts);
+      this.tutorial.onHit(saved);
+    } else if (this.hearts === CONFIG.hit.hearts - 1) {
+      this.firstRunHint('firstHit', 'נשארו 2 לבבות');
+    }
     const last = this.hearts <= 0;
     this.audio.play('hit', { last });
     this.hud.setHearts(this.hearts);
@@ -426,6 +490,7 @@ export class Game {
       this.bonusCount++;
       this.world.collectBonus(a);
       this.startBonus(b.type); // בונוס חדש מחליף את הפעיל
+      this.tutorial?.onBonus();
     }
   }
 
@@ -458,6 +523,7 @@ export class Game {
       this.cpBonusCount = this.bonusCount;
       this.audio.play('checkpoint');
       this.world.burstConfetti(r.d, CONFIG.run.baseSpeed);
+      this.firstRunHint('checkpoint', 'מכאן ממשיכים אם נגמרים הלבבות');
     }
     if (r.d >= this.plan.length) {
       this.state = 'finishing';
@@ -467,6 +533,13 @@ export class Game {
       this.audio.play('finish');
       this.world.burstConfetti(r.d, CONFIG.run.baseSpeed * 0.3); // בסיום הדמות מאטה
     }
+  }
+
+  // הסברים קצרים בריצה הראשונה בשלב 1 (כל אחד מוצג פעם אחת בלבד), בלי לעצור את המשחק
+  firstRunHint(id, text) {
+    if (this.tutorial || this.level.id !== 'harbor' || !this.hooks.hint?.(id)) return;
+    this.hintEl?.remove();
+    this.hintEl = Screens.showBubble(this.ui, text, { seconds: CONFIG.tutorial.hintSeconds });
   }
 
   // ---------- פריים ----------
@@ -480,8 +553,12 @@ export class Game {
     if (this.state === 'menu') return; // בתפריטים לא מציירים
 
     if (this.state === 'running' || this.state === 'finishing' || this.state === 'intro') {
-      if (this.state === 'running') this.runner.handleInput(this.input, this.events);
-      let left = dt;
+      if (this.tutorial) this.timeScale = this.tutorial.update(dt);
+      if (this.state === 'running') {
+        if (this.tutorial) this.tutorial.filterInput(this.input);
+        this.runner.handleInput(this.input, this.events);
+      }
+      let left = dt * this.timeScale;
       while (left > 1e-6) {
         const s = Math.min(MAX_STEP, left);
         this.step(s);
@@ -508,7 +585,7 @@ export class Game {
       }
     }
 
-    const animDt = this.state === 'paused' ? 0 : dt;
+    const animDt = this.state === 'paused' ? 0 : dt * this.timeScale;
     const view = this.bonusType === 'skate' ? CONFIG.bonus.skateViewFactor : 1;
     this.world.update(animDt, this.runner, view, this.speed || CONFIG.run.baseSpeed);
     this.renderer.render(this.world.scene, this.world.camera);
