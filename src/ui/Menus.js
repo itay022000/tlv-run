@@ -42,7 +42,7 @@ export function startScreen({ onPlay }) {
 
 // ---------- מפת שלבים ----------
 // מיקומי השלבים על המפה (אחוזים מהשטח שבין הפס העליון לתחתון): שביל מתפתל מהנמל למעלה עד פלורנטין למטה
-const NODE_POS = [[36, 5], [62, 20], [30, 35], [62, 50], [30, 65], [62, 80], [36, 95]];
+const NODE_POS = [[62, 5], [36, 20], [70, 35], [36, 50], [70, 65], [36, 80], [62, 95]];
 
 // עקומה חלקה שעוברת דרך כל הנקודות (Catmull-Rom)
 function smoothPath(pts) {
@@ -94,9 +94,9 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
     <div class="map-bg" aria-hidden="true">
       <div class="map-sea"></div><div class="map-sea deep"></div>
       <svg class="map-waves" viewBox="0 0 100 100" preserveAspectRatio="none">
-        ${[12, 30, 47, 63, 81].map((y) => `<path d="M88 ${y} q2 -1.5 4 0 t4 0" />`).join('')}
+        ${[12, 30, 47, 63, 81].map((y) => `<path d="M2 ${y} q2 -1.5 4 0 t4 0" />`).join('')}
       </svg>
-      ${[[8, 16, 11, 7], [78, 33, 8, 6], [6, 48, 9, 8], [80, 63, 7, 7], [10, 76, 10, 6], [52, 90, 9, 5], [70, 8, 8, 5]].map(([x, y, w, h]) =>
+      ${[[81, 16, 11, 7], [14, 33, 8, 6], [85, 48, 9, 8], [13, 63, 7, 7], [80, 76, 10, 6], [39, 90, 9, 5], [22, 8, 8, 5]].map(([x, y, w, h]) =>
         `<span class="block" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></span>`).join('')}
     </div>
     <div class="map-field">

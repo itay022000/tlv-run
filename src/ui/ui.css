@@ -399,9 +399,10 @@ html, body {
 /* ---------- מפת שלבים ---------- */
 .map-screen { background: #FFE7C2; overflow: hidden; }
 .map-bg { position: absolute; inset: 0; }
-.map-sea { position: absolute; top: 0; bottom: 0; right: 0; width: 19%; background: var(--sea);
-  clip-path: polygon(22% 0%, 0% 6%, 18% 13%, 2% 21%, 20% 29%, 0% 37%, 18% 45%, 2% 53%, 20% 61%, 0% 69%, 18% 77%, 2% 85%, 20% 93%, 6% 100%, 100% 100%, 100% 0%); }
-.map-sea.deep { width: 9%; background: #0E8391; clip-path: none; }
+.map-sea { position: absolute; top: 0; bottom: 0; left: 0; width: 13%; background: var(--sea);
+  clip-path: polygon(78% 0%, 100% 6%, 82% 13%, 98% 21%, 80% 29%, 100% 37%, 82% 45%, 98% 53%, 80% 61%, 100% 69%, 82% 77%, 98% 85%, 80% 93%, 94% 100%, 0% 100%, 0% 0%); }
+/* הים בצד שמאל: מערב, כמו במפה אמיתית שבה הצפון למעלה */
+.map-sea.deep { width: 6%; background: #0E8391; clip-path: none; }
 .map-waves { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-waves path { fill: none; stroke: rgba(255,255,255,0.7); stroke-width: 0.8; vector-effect: non-scaling-stroke; stroke-width: 2.5px; stroke-linecap: round; }
 .block { position: absolute; background: #F2D7AE; border: 3px solid #E3C597; border-radius: 6px; }
@@ -579,3 +580,7 @@ html, body {
 .pause-mute[aria-pressed=true] { background: var(--heart); }
 /* הודעת השתקה: בתחתית המסך, כדי לא להסתיר את שם השלב, מכשולים או את כותרת ההשהיה */
 .mini-toast { top: auto; bottom: calc(var(--safe-bottom) + 7%); font-size: 18px; z-index: 35; }
+/* בשמות שלבים ארוכים ("רוץ לדיזנגוף סנטר") הכפתור לא דוחק את שם הדמות */
+.map-bar .main-btn { padding: 0 14px; font-size: 19px; }
+.chip-text small { white-space: nowrap; }
+.char-chip { min-width: 112px; }
