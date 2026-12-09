@@ -86,8 +86,9 @@ export function showCountdown(root, seconds, onTick, onDone) {
   return { cancel() { clearTimeout(el._t); el.remove(); } };
 }
 
-// סיום שלב: כוכבים, פריטים שנאספו, דמות שנפתחה (אם יש), וכפתורים: הבא, שוב, מפה
-export function showEnd(root, { result, meta, record, next, nextReady, onNext, onAgain, onMap }) {
+// סיום שלב: כוכבים, פריטים שנאספו, דמות שנפתחה (אם יש), וכפתורים: הבא, שוב, מפה,
+// ודיוקן הדמות: החלפת דמות לפני ריצה חוזרת
+export function showEnd(root, { result, meta, record, next, nextReady, character, onNext, onAgain, onChange, onMap }) {
   const { items, total, stars, bonuses } = result;
   const pct = total ? Math.round((items / total) * 100) : 0;
   const starsHtml = [0, 1, 2].map((i) => `<span class="star-wrap" style="animation-delay:${0.25 + i * 0.22}s">${starSvg(i < stars)}</span>`).join('');
@@ -118,6 +119,9 @@ export function showEnd(root, { result, meta, record, next, nextReady, onNext, o
         <div class="btn-row">
           <button class="btn secondary" data-act="again">שוב</button>
           <button class="btn ghost" data-act="map">מפה</button>
+          <button class="char-swap" data-act="change" aria-label="החלפת דמות לפני ריצה חוזרת" title="החלפת דמות">
+            <span class="portrait sm">${portraitSvg(character)}</span>
+          </button>
         </div>
       </div>
     </div>
@@ -127,6 +131,7 @@ export function showEnd(root, { result, meta, record, next, nextReady, onNext, o
   el.querySelector('[data-act=next]')?.addEventListener('click', () => { el.remove(); onNext(); });
   el.querySelector('[data-act=again]').addEventListener('click', () => { el.remove(); onAgain(); });
   el.querySelector('[data-act=map]').addEventListener('click', () => { el.remove(); onMap(); });
+  el.querySelector('[data-act=change]').addEventListener('click', () => { el.remove(); onChange(); });
   focusFirst(el);
   return el;
 }

@@ -552,7 +552,7 @@ html, body {
 .end-buttons { display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: 100%; margin-top: 6px; }
 .end-buttons > .btn { width: 100%; }
 .end-buttons .btn-row { flex-wrap: nowrap; }
-.end-buttons .btn-row .btn { flex: 1; min-width: 0; }
+.end-buttons .btn-row .btn { flex: 1; min-width: 0; padding: 12px 8px; }
 .unlocked { display: flex; gap: 10px; align-items: center; background: rgba(255,201,60,0.15); border: 2px solid var(--gold); border-radius: 14px; padding: 8px 12px; text-align: right; }
 .unlocked div { display: flex; flex-direction: column; }
 .unlocked b { color: var(--gold); }
@@ -564,3 +564,9 @@ html, body {
 
 /* כרטיסים במסכי התפריט ובדיאלוגים: רקע מלא (לא שקוף), כי מתחתם אין משחק */
 .screen .card, .dialog.card { background: var(--night); }
+
+/* סיום שלב: דיוקן הדמות, להחלפת דמות לפני ריצה חוזרת */
+.char-swap { flex: none; width: 56px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 16px; }
+.char-swap .portrait { width: 56px; height: 56px; border-color: var(--night); box-shadow: 0 5px 0 var(--night); }
+.char-swap:active { transform: translateY(4px); }
+.char-swap:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }

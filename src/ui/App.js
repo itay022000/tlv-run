@@ -145,8 +145,10 @@ export class App {
     this.game.endEl = Screens.showEnd(this.ui, {
       result, meta, record, next,
       nextReady: !!next?.def,
+      character: this.game.character,
       onNext: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: next }); },
       onAgain: () => { this.click(); this.game.endEl = null; this.startGame(meta, this.game.character); },
+      onChange: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: meta }); },
       onMap: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('map'); },
     });
   }
