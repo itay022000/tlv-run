@@ -86,7 +86,8 @@ export class Tutorial {
     this.timers = [];
     this.offs = ['lane', 'jump', 'slide', 'drop'].map((ev) =>
       game.events.on(ev, () => this.onAction(ev === 'drop' ? 'slide' : ev)));
-    this.skipEl = Screens.showSkip(game.ui, () => this.finish(true));
+    // בפעם הראשונה מדלגים על ההדרכה וממשיכים לריצה; בתרגול רק יוצאים ממנו, חזרה למפה
+    this.skipEl = Screens.showSkip(game.ui, practice ? 'יציאה' : 'דלג', () => this.finish(true));
   }
 
   later(fn, s) { this.timers.push(setTimeout(fn, s * 1000)); }
