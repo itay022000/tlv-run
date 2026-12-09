@@ -355,7 +355,7 @@ export class Game {
     if (this.runner.d >= this.plan.challengeAt) this.challengeHit = true;
     active.data.hit = true;
     if (this.tutorial) {
-      // בדמו הלבבות לא נגמרים: הלב מתמלא מיד בחזרה
+      // בדמו אין כישלון: הלב האחרון לא יורד
       this.hearts = Math.max(1, this.hearts);
       this.tutorial.onHit();
     } else if (this.hearts === CONFIG.hit.hearts - 1) {

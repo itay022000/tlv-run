@@ -126,19 +126,11 @@ export class Tutorial {
     this.game.audio.play('ui');
   }
 
-  // פגיעה בדמו: הלב מתרוקן, ואחרי רגע מתמלא בחזרה
+  // פגיעה בדמו: הלב מתרוקן כמו בריצה אמיתית (הוא לא חוזר). הלב האחרון לא יורד, כך שאין כישלון (ב-Game)
   onHit() {
-    const T = CONFIG.tutorial;
-    if (!this.ballHit) {
-      this.ballHit = true;
-      this.later(() => this.bubble('הלב חזר! בדמו הלבבות לא נגמרים', T.bubbleSeconds), T.heartRefillSeconds);
-    }
-    this.later(() => {
-      const g = this.game;
-      if (g.tutorial !== this) return;
-      g.hearts = CONFIG.hit.hearts;
-      g.hud.setHearts(g.hearts);
-    }, T.heartRefillSeconds);
+    if (this.ballHit) return;
+    this.ballHit = true;
+    this.bubble('נשארו 2 לבבות', CONFIG.tutorial.bubbleSeconds);
   }
 
   onBonus() {
