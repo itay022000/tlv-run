@@ -76,7 +76,7 @@ const line = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="cu
 export const ICONS = {
   back: line('<path d="M9 5l7 7-7 7"/>'), // RTL: "חזרה" מצביע ימינה
   trophy: line('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
-  gear: line('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  gear: line('<path d="M19.07 9.81 L21.80 10.01 L21.80 13.99 L19.07 14.19 L18.55 15.45 L20.33 17.53 L17.53 20.33 L15.45 18.55 L14.19 19.07 L13.99 21.80 L10.01 21.80 L9.81 19.07 L8.55 18.55 L6.47 20.33 L3.67 17.53 L5.45 15.45 L4.93 14.19 L2.20 13.99 L2.20 10.01 L4.93 9.81 L5.45 8.55 L3.67 6.47 L6.47 3.67 L8.55 5.45 L9.81 4.93 L10.01 2.20 L13.99 2.20 L14.19 4.93 L15.45 5.45 L17.53 3.67 L20.33 6.47 L18.55 8.55Z"/><circle cx="12" cy="12" r="3"/>'), // גלגל שיניים
   lock: line('<rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" stroke="none"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   check: line('<path d="M5 12.5l4.5 4.5L19 7"/>'),
   sound: line('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
