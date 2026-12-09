@@ -99,23 +99,8 @@ export class Tutorial {
 
   // מסננים את תור הפקודות לפני שהדמות מקבלת אותו
   filterInput(input) {
-    const r = this.game.runner;
     for (const q of [...input.pending()]) {
-      const w = this.waiting;
-      // לחיצה על הכפתור המבוקש מפסיקה את ההילוך האיטי מיד. אם היא מוקדמת מדי (קפיצה או גלישה
-      // שהיו נגמרות לפני המכשול), הדמות מבצעת אותה בדיוק ברגע הנכון, כדי שלא תיפגע
-      if (w && w.obstacle && CMDS[w.action].includes(q.cmd)) {
-        const [, max] = clearWindow(w.action, w.obstacle);
-        if (w.obstacle.d - r.d > max) {
-          input.consume(q);
-          this.armed = { cmd: q.cmd, at: w.obstacle.d - w.freeze };
-          this.release();
-        }
-        continue;
-      }
-      // פעולה שמחכה לרגע הנכון: לחיצות נוספות מאותו סוג לא נחשבות
-      if (this.armed && q.cmd === this.armed.cmd) { input.consume(q); continue; }
-      const ok = w ? CMDS[w.action].includes(q.cmd)
+      const ok = this.waiting ? CMDS[this.waiting.action].includes(q.cmd)
         : [...this.learned].some((a) => CMDS[a].includes(q.cmd));
       if (!ok) input.consume(q);
     }
@@ -169,7 +154,12 @@ export class Tutorial {
     }
     // הצעד הבא: כשמתקרבים אליו מתחילים להאט ומציגים את ההדגמה
     const next = this.steps[this.stepIndex];
-    if (!this.waiting && next && r.d >= next.at - T.slowMeters) {
+    // קפיצה וגלישה: ההדגמה מתחילה רק כשהמכשול כבר בטווח שבו לחיצה מיידית עוברת אותו,
+    // כך שהלחיצה הראשונה על הכפתור המבוקש מבצעת את הפעולה מיד, ותמיד בהצלחה
+    const startDist = next && next.obstacle && next.action !== 'lane'
+      ? Math.min(T.slowMeters, clearWindow(next.action, next.obstacle)[1] - T.windowMarginMeters)
+      : T.slowMeters;
+    if (!this.waiting && next && r.d >= next.at - startDist) {
       this.stepIndex++;
       const already = next.action === 'bonus' && r.lane === next.lane && !r.changingLane;
       if (!already) {
@@ -181,10 +171,6 @@ export class Tutorial {
     }
     const w = this.waiting;
     if (w && w.action === 'bonus' && r.lane === w.lane) this.release();
-    if (this.armed && r.d >= this.armed.at) {
-      r.tryCommand(this.armed.cmd, g.events);
-      this.armed = null;
-    }
 
     // עברנו את המכשול בלי שהפעולה נחשבה (למשל קפיצה מוקדמת שנחתה עליו): ממשיכים הלאה
     const ob = this.waiting?.obstacle;
