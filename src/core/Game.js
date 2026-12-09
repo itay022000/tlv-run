@@ -203,7 +203,7 @@ export class Game {
   }
 
   // הדרכה "חימום על המזח": תמיד עם הרץ, על מסלול קצר משלה בתפאורת הנמל.
-  // practice: נפתחה מכפתור "אימון" במפה. onEnd(skipped): בסוף הדמו או בדילוג
+  // practice: נפתחה מכפתור "אימון" במפה. onEnd(exited): בסוף הדמו, או ביציאה מהאימון
   startTutorial(opts) {
     this.endTutorial();
     this.tutorialOpts = opts;

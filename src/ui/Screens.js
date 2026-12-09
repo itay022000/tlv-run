@@ -205,12 +205,12 @@ export function showGestureHint(root, dir, keys) {
   return el;
 }
 
-// כפתור "דלג" (או "יציאה" באימון) בהדרכה
-export function showSkip(root, label, onSkip) {
+// כפתור "יציאה" באימון (בדמו הראשון אין כפתור כזה)
+export function showExit(root, label, onExit) {
   const b = document.createElement('button');
   b.className = 'btn tut-skip';
   b.textContent = label;
-  b.addEventListener('click', (e) => { e.stopPropagation(); b.disabled = true; onSkip(); });
+  b.addEventListener('click', (e) => { e.stopPropagation(); b.disabled = true; onExit(); });
   root.appendChild(b);
   return b;
 }

@@ -67,7 +67,7 @@ function clearWindow(action, o) {
 const CMDS = { lane: ['left', 'right'], jump: ['jump'], slide: ['slide'], bonus: ['left', 'right'] };
 
 export class Tutorial {
-  // game: המשחק. onEnd(skipped): נקרא בסוף הדמו או בדילוג. practice: נפתח מכפתור "אימון" במפה
+  // game: המשחק. onEnd(exited): נקרא בסוף הדמו, או ביציאה מהאימון. practice: נפתח מכפתור "אימון" במפה
   constructor(game, { onEnd, practice }) {
     this.game = game;
     this.onEnd = onEnd;
@@ -86,8 +86,8 @@ export class Tutorial {
     this.timers = [];
     this.offs = ['lane', 'jump', 'slide', 'drop'].map((ev) =>
       game.events.on(ev, () => this.onAction(ev === 'drop' ? 'slide' : ev)));
-    // בפעם הראשונה מדלגים על ההדרכה וממשיכים לריצה; באימון רק יוצאים ממנו, חזרה למפה
-    this.skipEl = Screens.showSkip(game.ui, practice ? 'יציאה' : 'דלג', () => this.finish(true));
+    // בדמו הראשון אין דילוג: כל שחקן לומד את השליטה. באימון אפשר לצאת, חזרה למפה
+    if (practice) this.skipEl = Screens.showExit(game.ui, 'יציאה', () => this.finish(true));
   }
 
   later(fn, s) { this.timers.push(setTimeout(fn, s * 1000)); }
