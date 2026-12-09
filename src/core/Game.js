@@ -19,7 +19,7 @@ const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "די�
 const PLAY_STATES = ['intro', 'running', 'oops', 'finishing']; // מצבים שבהם המקלדת שולטת בדמות
 
 export class Game {
-  // hooks: onFinish(result), onExitToMap(), openSettings() — מגיעים מ-App
+  // hooks: onFinish(result), onExitToMap(), openSettings(), isMuted(), toggleMute() — מגיעים מ-App
   constructor({ app, canvas, ui, level, hooks }) {
     this.app = app;
     this.canvas = canvas;
@@ -213,6 +213,8 @@ export class Game {
     this.audio.play('ui');
     this.input.clear();
     this.pauseEl = Screens.showPause(this.ui, {
+      muted: this.hooks.isMuted(),
+      onMute: () => this.hooks.toggleMute(),
       onResume: () => this.resume(),
       onRestart: () => {
         this.pauseEl = null;

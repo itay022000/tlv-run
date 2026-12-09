@@ -1,7 +1,7 @@
 // שכבות מעל המשחק עצמו: השהיה, שם השלב בכניסה, אופס, ספירה לאחור, סיום שלב, "סובבו את הטלפון".
 // מסכי התפריטים (פתיחה, מפה, בחירת דמות, הישגים, הגדרות) נמצאים ב-Menus.js.
 import { CONFIG } from '../config.js';
-import { phoneSvg, starSvg } from './icons.js';
+import { phoneSvg, starSvg, ICONS } from './icons.js';
 import { portraitSvg } from './portraits.js';
 import { pushKeys, isBack } from './keys.js';
 
@@ -19,8 +19,9 @@ function overlay(root, cls, html) {
   return el;
 }
 
-export function showPause(root, { onResume, onRestart, onSettings, onExit }) {
+export function showPause(root, { muted, onResume, onRestart, onSettings, onExit, onMute }) {
   const el = overlay(root, 'pause-screen', `
+    <button class="icon-btn pause-mute" data-act="mute"></button>
     <h2>הפסקה</h2>
     <div class="card menu-col">
       <button class="btn" data-act="resume">המשך</button>
@@ -40,7 +41,16 @@ export function showPause(root, { onResume, onRestart, onSettings, onExit }) {
   el.querySelector('[data-act=restart]').addEventListener('click', () => { close(); onRestart(); });
   el.querySelector('[data-act=settings]').addEventListener('click', () => onSettings());
   el.querySelector('[data-act=exit]').addEventListener('click', () => { close(); onExit(); });
-  focusFirst(el);
+  // השתקה מהירה: לחיצה אחת, בלי להיכנס להגדרות
+  const muteBtn = el.querySelector('[data-act=mute]');
+  el.setMuted = (m) => {
+    muteBtn.innerHTML = m ? ICONS.muted : ICONS.sound;
+    muteBtn.setAttribute('aria-label', m ? 'ביטול השתקה' : 'השתקה');
+    muteBtn.setAttribute('aria-pressed', String(m));
+  };
+  el.setMuted(muted);
+  muteBtn.addEventListener('click', () => onMute());
+  focusFirst(el.querySelector('.card'));
   return el;
 }
 
@@ -142,4 +152,15 @@ export function showRotate(root) {
     <h2>סובבו את הטלפון</h2>
     <p>המשחק עובד במצב אנכי.<br/>טיפ: אפשר לנעול סיבוב מסך בהגדרות הטלפון.</p>
   `);
+}
+
+// הודעה קצרה באמצע המסך (למשל "הצליל מושתק" אחרי מקש M)
+export function showToast(root, text) {
+  root.querySelector('.mini-toast')?.remove();
+  const el = document.createElement('div');
+  el.className = 'toast panel mini-toast';
+  el.textContent = text;
+  root.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
+  return el;
 }

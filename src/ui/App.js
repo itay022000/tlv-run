@@ -23,6 +23,8 @@ export class App {
         onFinish: (r) => this.onFinish(r),
         onExitToMap: () => this.go('map'),
         openSettings: () => this.openSettings(true),
+        isMuted: () => this.save.data.settings.muted,
+        toggleMute: () => this.toggleMute(false),
       },
     });
     this.applySettings();
@@ -31,9 +33,25 @@ export class App {
     this.overlays = []; // חלונות מעל המסך (דיאלוג, הגדרות מתוך ההשהיה)
     this.guard = false;
     window.addEventListener('popstate', () => this.onHistoryBack());
+    // מקש M במחשב: משתיק ומחזיר את הצליל בכל רגע, גם באמצע ריצה
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      this.toggleMute(true);
+    });
     window.__app = this; // לבדיקות אוטומטיות
 
     this.go('start');
+  }
+
+  // השתקה מהירה (כפתור הרמקול בהשהיה, או מקש M). מעדכן כל מקום שמציג את מצב ההשתקה
+  toggleMute(withToast) {
+    const m = !this.save.data.settings.muted;
+    this.save.setSettings({ muted: m });
+    this.applySettings();
+    this.game.pauseEl?.setMuted?.(m);
+    document.querySelectorAll('.toggle[data-act=mute]').forEach((t) => t.dispatchEvent(new CustomEvent('sync')));
+    if (!m) this.click();
+    if (withToast) Screens.showToast(this.ui, m ? 'הצליל מושתק' : 'הצליל חזר');
   }
 
   applySettings() {

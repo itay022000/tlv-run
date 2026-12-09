@@ -320,12 +320,16 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onHowTo, onD
     });
   });
   const mute = s.querySelector('[data-act=mute]');
-  mute.addEventListener('click', () => {
-    const m = !save.data.settings.muted;
+  const syncMute = () => {
+    const m = save.data.settings.muted;
     mute.setAttribute('aria-pressed', String(m));
     mute.querySelector('.toggle-ico').innerHTML = m ? ICONS.muted : ICONS.sound;
-    onChange({ muted: m });
+  };
+  mute.addEventListener('click', () => {
+    onChange({ muted: !save.data.settings.muted });
+    syncMute();
   });
+  mute.addEventListener('sync', syncMute); // מקש M שינה את ההשתקה בזמן שהמסך פתוח
   s.querySelector('[data-act=howto]').addEventListener('click', onHowTo);
   s.querySelector('[data-act=delete]')?.addEventListener('click', onDelete);
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
@@ -361,5 +365,6 @@ export function howToHtml() {
         <b><span class="kbd">↑</span> / <span class="kbd">רווח</span> / <span class="kbd">W</span></b><span>קפיצה</span>
         <b><span class="kbd">↓</span> או <span class="kbd">S</span></b><span>גלישה (באוויר: נחיתה מהירה)</span>
         <b><span class="kbd">Esc</span> או <span class="kbd">P</span></b><span>השהיה</span>
+        <b><span class="kbd">M</span></b><span>השתקה / החזרת הצליל</span>
       </div>`;
 }

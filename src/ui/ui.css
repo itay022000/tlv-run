@@ -570,3 +570,10 @@ html, body {
 .char-swap .portrait { width: 56px; height: 56px; border-color: var(--night); box-shadow: 0 5px 0 var(--night); }
 .char-swap:active { transform: translateY(4px); }
 .char-swap:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* השהיה: כפתור השתקה מהיר בפינה (במקום שבו היה כפתור ההשהיה) */
+.pause-mute { position: absolute; top: calc(var(--safe-top) + 12px); left: 12px; width: 52px; height: 52px; }
+.pause-mute svg { width: 26px; height: 26px; }
+.pause-mute[aria-pressed=true] { background: var(--heart); }
+/* הודעת השתקה: בתחתית המסך, כדי לא להסתיר את שם השלב, מכשולים או את כותרת ההשהיה */
+.mini-toast { top: auto; bottom: calc(var(--safe-bottom) + 7%); font-size: 18px; z-index: 35; }
