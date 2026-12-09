@@ -1,6 +1,15 @@
-// שכבות מעל המשחק (זמניות עד שלב 3): פתיחה, השהיה, אופס, ספירה לאחור, סיום שלב, "סובבו את הטלפון".
-// המסכים המלאים (מפת שלבים, בחירת דמות וכו') ייבנו בשלב 3.
-import { logoSvg, phoneSvg, starSvg } from './icons.js';
+// שכבות מעל המשחק עצמו: השהיה, שם השלב בכניסה, אופס, ספירה לאחור, סיום שלב, "סובבו את הטלפון".
+// מסכי התפריטים (פתיחה, מפה, בחירת דמות, הישגים, הגדרות) נמצאים ב-Menus.js.
+import { CONFIG } from '../config.js';
+import { phoneSvg, starSvg } from './icons.js';
+import { portraitSvg } from './portraits.js';
+import { pushKeys, isBack } from './keys.js';
+
+// במחשב: הפוקוס על הכפתור הראשון, כדי ש-Enter ורווח יעבדו מיד. בטלפון לא צריך
+export function focusFirst(el) {
+  if (window.matchMedia('(pointer: coarse)').matches) return;
+  requestAnimationFrame(() => el.querySelector('button:not([disabled])')?.focus({ preventScroll: true }));
+}
 
 function overlay(root, cls, html) {
   const el = document.createElement('div');
@@ -10,44 +19,41 @@ function overlay(root, cls, html) {
   return el;
 }
 
-const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
-
-export function showStart(root, onStart) {
-  const touch = isTouch();
-  const howto = touch
-    ? `<b>החלקה ימינה / שמאלה</b><span>מעבר נתיב</span>
-       <b>החלקה למעלה</b><span>קפיצה</span>
-       <b>החלקה למטה</b><span>גלישה (באוויר: נחיתה מהירה)</span>`
-    : `<b><span class="kbd">→</span><span class="kbd">←</span> או <span class="kbd">A</span><span class="kbd">D</span></b><span>מעבר נתיב</span>
-       <b><span class="kbd">↑</span> / <span class="kbd">רווח</span> / <span class="kbd">W</span></b><span>קפיצה</span>
-       <b><span class="kbd">↓</span> או <span class="kbd">S</span></b><span>גלישה (באוויר: נחיתה מהירה)</span>
-       <b><span class="kbd">Esc</span> או <span class="kbd">P</span></b><span>השהיה</span>`;
-  const el = overlay(root, 'start', `
-    ${logoSvg()}
-    <div class="card">
-      <div class="howto">${howto}</div>
+export function showPause(root, { onResume, onRestart, onSettings, onExit }) {
+  const el = overlay(root, 'pause-screen', `
+    <h2>הפסקה</h2>
+    <div class="card menu-col">
+      <button class="btn" data-act="resume">המשך</button>
+      <button class="btn secondary" data-act="restart">התחלה מחדש</button>
+      <button class="btn ghost" data-act="settings">הגדרות</button>
+      <button class="btn ghost" data-act="exit">יציאה למפה</button>
     </div>
-    <button class="btn" data-act="start">שחק</button>
-    <p class="tag-temp">שלב 2: הנמל המלא (מסכים ושמירה יגיעו בשלב 3)</p>
   `);
-  el.querySelector('[data-act=start]').addEventListener('click', () => {
-    el.remove();
-    onStart();
+  const close = () => { popKeys(); el.remove(); };
+  // Esc או P ממשיכים את הריצה
+  const popKeys = pushKeys((e) => {
+    if (e.code === 'Escape' || e.code === 'KeyP') { close(); onResume(); return true; }
+    return false;
   });
+  el.remove = ((orig) => () => { popKeys(); orig.call(el); })(el.remove);
+  el.querySelector('[data-act=resume]').addEventListener('click', () => { close(); onResume(); });
+  el.querySelector('[data-act=restart]').addEventListener('click', () => { close(); onRestart(); });
+  el.querySelector('[data-act=settings]').addEventListener('click', () => onSettings());
+  el.querySelector('[data-act=exit]').addEventListener('click', () => { close(); onExit(); });
+  focusFirst(el);
   return el;
 }
 
-export function showPause(root, { onResume, onRestart }) {
-  const el = overlay(root, '', `
-    <h2>הפסקה</h2>
-    <div class="card" style="display:flex;flex-direction:column;gap:14px;align-items:center">
-      <button class="btn" data-act="resume">המשך</button>
-      <button class="btn secondary" data-act="restart">התחלה מחדש</button>
+// כניסה לשלב: שם השלב מופיע לרגע
+export function showLevelName(root, meta) {
+  const el = overlay(root, 'clear level-name', `
+    <div class="level-name-tag">
+      <span class="level-num">שלב ${meta.number}</span>
+      <span class="level-title">${meta.name}</span>
     </div>
-    <p class="tag-temp">הגדרות ויציאה למפה יגיעו בשלב 3</p>
   `);
-  el.querySelector('[data-act=resume]').addEventListener('click', () => { el.remove(); onResume(); });
-  el.querySelector('[data-act=restart]').addEventListener('click', () => { el.remove(); onRestart(); });
+  el.style.setProperty('--dur', `${CONFIG.ui.levelNameSeconds}s`);
+  setTimeout(() => el.remove(), CONFIG.ui.levelNameSeconds * 1000);
   return el;
 }
 
@@ -80,21 +86,48 @@ export function showCountdown(root, seconds, onTick, onDone) {
   return { cancel() { clearTimeout(el._t); el.remove(); } };
 }
 
-export function showEnd(root, { count, total, stars, bonuses, itemPlural, onAgain }) {
-  const pct = total ? Math.round((count / total) * 100) : 0;
+// סיום שלב: כוכבים, פריטים שנאספו, דמות שנפתחה (אם יש), וכפתורים: הבא, שוב, מפה
+export function showEnd(root, { result, meta, record, next, nextReady, onNext, onAgain, onMap }) {
+  const { items, total, stars, bonuses } = result;
+  const pct = total ? Math.round((items / total) * 100) : 0;
   const starsHtml = [0, 1, 2].map((i) => `<span class="star-wrap" style="animation-delay:${0.25 + i * 0.22}s">${starSvg(i < stars)}</span>`).join('');
-  const el = overlay(root, '', `
-    <div class="card sheet" style="display:flex;flex-direction:column;gap:12px;align-items:center">
-      <h2>הגעת לסוף הנמל!</h2>
-      <div class="stars" aria-label="${stars} כוכבים">${starsHtml}</div>
-      <div class="result-num">${count}</div>
-      <p>${itemPlural} נאספו, <span style="unicode-bidi:isolate">${pct}%</span> מהפריטים בשלב</p>
+  const notes = [];
+  if (record.newBest) notes.push('<p class="note gold">שיא כוכבים חדש!</p>');
+  if (record.nextOpened && next) notes.push(`<p class="note">נפתח שלב חדש: ${next.name}</p>`);
+  const unlocked = record.unlockedNow.map((ch) => `
+    <div class="unlocked">
+      <span class="portrait sm">${portraitSvg(ch.id)}</span>
+      <div><b>דמות חדשה נפתחה!</b><span>${ch.name}</span></div>
+    </div>`).join('');
+  const nextBtn = next
+    ? (nextReady
+      ? '<button class="btn" data-act="next">הבא</button>'
+      : `<button class="btn" disabled title="${next.name}: בקרוב">הבא: בקרוב</button>`)
+    : '';
+  const el = overlay(root, 'end-screen', `
+    <div class="card sheet end-card">
+      <h2>הגעת לסוף ${meta.name}!</h2>
+      <div class="stars" role="img" aria-label="${stars} מתוך 3 כוכבים">${starsHtml}</div>
+      <div class="result-num">${items}</div>
+      <p>${meta.item.plural} נאספו, <span style="unicode-bidi:isolate">${pct}%</span> מהפריטים בשלב</p>
       <p>בונוסים שנאספו: <span style="unicode-bidi:isolate">${bonuses}</span></p>
-      <p class="tag-temp">כפתורי "הבא" ו"מפה" ושמירת הכוכבים יגיעו בשלב 3</p>
-      <div class="btn-row"><button class="btn" data-act="again">שוב</button></div>
+      ${notes.join('')}
+      ${unlocked}
+      <div class="end-buttons">
+        ${nextBtn}
+        <div class="btn-row">
+          <button class="btn secondary" data-act="again">שוב</button>
+          <button class="btn ghost" data-act="map">מפה</button>
+        </div>
+      </div>
     </div>
   `);
+  const popKeys = pushKeys((e) => (isBack(e) ? (el.remove(), onMap(), true) : false));
+  el.remove = ((orig) => () => { popKeys(); orig.call(el); })(el.remove);
+  el.querySelector('[data-act=next]')?.addEventListener('click', () => { el.remove(); onNext(); });
   el.querySelector('[data-act=again]').addEventListener('click', () => { el.remove(); onAgain(); });
+  el.querySelector('[data-act=map]').addEventListener('click', () => { el.remove(); onMap(); });
+  focusFirst(el);
   return el;
 }
 

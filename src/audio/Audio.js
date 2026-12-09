@@ -1,5 +1,5 @@
 // אודיו: ⚠️ כל הצלילים כאן זמניים! נוצרים בקוד (Web Audio), בלי שום קובץ חיצוני.
-// יוחלפו בשלב 7 (סאונד), בכפוף לחוק זכויות היוצרים.
+// יוחלפו בשלב בנייה 12 (סאונד), בכפוף לחוק זכויות היוצרים.
 // חוקים מהאפיון שכבר מיושמים: לא יותר מ-3 צלילים בבת אחת, לכל צליל 3 וריאציות בלי חזרה ברצף,
 // צלילים רכים ושקטים, בלי קפיצות עוצמה.
 import { CONFIG } from '../config.js';
@@ -13,6 +13,19 @@ export class Audio {
     this.streak = 0;
     this.lastCollect = 0;
     this.noiseBuf = null;
+    this.sfxVolume = CONFIG.settings.sfxVolume;
+    this.muted = false;
+  }
+
+  // עוצמת האפקטים והשתקה, מתוך מסך ההגדרות
+  setVolume(sfxVolume, muted) {
+    this.sfxVolume = sfxVolume;
+    this.muted = muted;
+    if (this.master) this.master.gain.setTargetAtTime(this.gainValue(), this.ctx.currentTime, 0.03);
+  }
+
+  gainValue() {
+    return this.muted ? 0 : CONFIG.audio.masterVolume * this.sfxVolume;
   }
 
   // חייב להיקרא מתוך לחיצה של המשתמש (דרישה של הדפדפנים)
@@ -23,7 +36,7 @@ export class Audio {
         if (!Ctx) return;
         this.ctx = new Ctx();
         this.master = this.ctx.createGain();
-        this.master.gain.value = CONFIG.audio.masterVolume * CONFIG.audio.sfxVolume;
+        this.master.gain.value = this.gainValue();
         const comp = this.ctx.createDynamicsCompressor();
         this.master.connect(comp);
         comp.connect(this.ctx.destination);

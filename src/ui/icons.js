@@ -51,27 +51,38 @@ export function starSvg(filled) {
   </svg>`;
 }
 
-// לוגו זמני: TLV מעל RUN, אותיות עבות ונטויות שצוירו כצורות (לא גופן). העיצוב הסופי בשלב 3.
-const LETTERS = {
-  T: 'M0 0 H3 V1 H2 V5 H1 V1 H0 Z',
-  L: 'M0 0 H1 V4 H3 V5 H0 Z',
-  V: 'M0 0 H1 L1.5 3.3 L2 0 H3 L2.05 5 H0.95 Z',
-  R: 'M0 0 H2.3 Q3 0 3 0.8 V2 Q3 2.6 2.4 2.85 L3 5 H1.95 L1.45 3 H1 V5 H0 Z M1 1 V2 H2 V1 Z',
-  U: 'M0 0 H1 V4 H2 V0 H3 V4.3 Q3 5 2.3 5 H0.7 Q0 5 0 4.3 Z',
-  N: 'M0 0 H1 L2 2.7 V0 H3 V5 H2 L1 2.3 V5 H0 Z',
+// הלוגו: TLV מעל RUN, אותיות עבות ונטויות שצוירו כצורות (לא גופן), עם קו מתאר וצל קשיח.
+// TLV בלבן ו-RUN בכתום, לפי השפה העיצובית.
+const GLYPHS = {
+  T: 'M0 0H60V18H39V70H21V18H0Z',
+  L: 'M0 0H18V52H56V70H0Z',
+  V: 'M0 0H19L30 44L41 0H60L40 70H20Z',
+  R: 'M0 0H38L56 14V30L42 40L58 70H38L26 44H18V70H0ZM18 16V30H36L40 26V20L36 16Z',
+  U: 'M0 0H18V48L24 54H36L42 48V0H60V54L46 70H14L0 54Z',
+  N: 'M0 0H18L42 38V0H60V70H42L18 32V70H0Z',
 };
+const LOGO_LAYOUT = [['T', 18, 6], ['L', 82, 6], ['V', 142, 6], ['R', 12, 92], ['U', 80, 92], ['N', 148, 92]];
 
-function word(text, y, fill) {
-  return [...text].map((ch, i) =>
-    `<path fill-rule="evenodd" d="${LETTERS[ch]}" transform="translate(${i * 3.4} ${y})" fill="${fill}"/>`).join('');
+export function logoSvg(cls = 'logo') {
+  const shadow = LOGO_LAYOUT.map(([g, x, y]) =>
+    `<path transform="translate(${x + 7} ${y + 7})" d="${GLYPHS[g]}" fill="#1B2333" fill-rule="evenodd"/>`).join('');
+  const face = LOGO_LAYOUT.map(([g, x, y]) =>
+    `<path transform="translate(${x} ${y})" d="${GLYPHS[g]}" fill="${y < 50 ? '#FFFFFF' : '#FF6B35'}" stroke="#1B2333" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd"/>`).join('');
+  return `<svg class="${cls}" viewBox="0 0 224 172" role="img" aria-label="TLV RUN"><g transform="skewX(-9) translate(14 0)">${shadow}${face}</g></svg>`;
 }
 
-export function logoSvg() {
-  const body = word('TLV', 0, '#FFFFFF') + word('RUN', 5.8, '#FF6B35');
-  return `<svg class="logo" viewBox="-0.4 -0.6 13.4 12.4" role="img" aria-label="TLV RUN">
-    <g transform="skewX(-10) translate(1.4 0)">
-      <g transform="translate(0.28 0.32)" fill="#1B2333">${word('TLV', 0, '#1B2333') + word('RUN', 5.8, '#1B2333')}</g>
-      <g stroke="#1B2333" stroke-width="0.32" stroke-linejoin="round" paint-order="stroke">${body}</g>
-    </g>
-  </svg>`;
+// אייקונים קטנים לממשק (קו, בצבע הטקסט)
+const line = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+export const ICONS = {
+  back: line('<path d="M9 5l7 7-7 7"/>'), // RTL: "חזרה" מצביע ימינה
+  trophy: line('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
+  gear: line('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  lock: line('<rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" stroke="none"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  check: line('<path d="M5 12.5l4.5 4.5L19 7"/>'),
+  sound: line('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  muted: line('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
+};
+
+export function smallStar(filled) {
+  return `<svg class="sstar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.5 7.1.7-5.4 4.7 1.6 7L12 17.4 5.8 21.1l1.6-7L2 9.4l7.1-.7z" fill="${filled ? '#FFC93C' : '#FFFFFF'}" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/></svg>`;
 }

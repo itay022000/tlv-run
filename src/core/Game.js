@@ -1,5 +1,6 @@
 // המשחק: מכונת מצבים, לולאה, התנגשויות, לבבות, נקודת שמירה וסיום.
-// מצבים: start → running ⇄ paused / oops → finishing → ended
+// מצבים: menu → intro → running ⇄ paused / oops → finishing → ended → menu
+// המסכים (מפה, בחירת דמות וכו') מנוהלים ב-ui/App.js. בזמן שהם מוצגים (menu) לא מציירים תלת-ממד.
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { Input } from './Input.js';
@@ -12,15 +13,19 @@ import { Audio } from '../audio/Audio.js';
 import { Hud } from '../ui/Hud.js';
 import * as Screens from '../ui/Screens.js';
 import { BONUS_TYPES } from '../art/bonuses.js';
+import { levelMeta } from '../content/catalog.js';
 
 const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "דילוג" דרך מכשולים בפריים איטי
+const PLAY_STATES = ['intro', 'running', 'oops', 'finishing']; // מצבים שבהם המקלדת שולטת בדמות
 
 export class Game {
-  constructor({ app, canvas, ui, level }) {
+  // hooks: onFinish(result), onExitToMap(), openSettings() — מגיעים מ-App
+  constructor({ app, canvas, ui, level, hooks }) {
     this.app = app;
     this.canvas = canvas;
     this.ui = ui;
     this.level = level;
+    this.hooks = hooks;
     this.debug = location.hash.includes('debug');
     this.events = new Events();
     this.audio = new Audio();
@@ -44,7 +49,7 @@ export class Game {
 
     this.wireEvents();
     this.resetRun(0, true);
-    this.state = 'start';
+    this.state = 'menu';
     this.rotateOverlay = null;
     this.rotatePaused = false;
 
@@ -62,12 +67,6 @@ export class Game {
     this.frameAvg = 16.7;
     this.qualityCooldown = 3;
 
-    Screens.showStart(ui, () => {
-      this.audio.unlock();
-      this.audio.play('ui');
-      this.begin();
-    });
-
     this.last = performance.now();
     this.renderer.setAnimationLoop(() => this.frame());
     window.__tlv = this; // לבדיקות אוטומטיות ולמצב בדיקה
@@ -79,12 +78,7 @@ export class Game {
       e.on(name, () => this.audio.play(name));
     }
     this.input.onCommand((cmd) => {
-      if (cmd !== 'pause') return;
-      if (this.state === 'running') this.pause();
-      else if (this.state === 'paused' && this.pauseEl) {
-        this.pauseEl.remove();
-        this.resume();
-      }
+      if (cmd === 'pause') this.pause();
     });
   }
 
@@ -114,7 +108,8 @@ export class Game {
     const landscape = touch && W > H;
     if (landscape && !this.rotateOverlay) {
       this.rotateOverlay = Screens.showRotate(this.ui);
-      if (this.state === 'running') {
+      if (this.state === 'running' || this.state === 'intro') {
+        this.pausedFrom = this.state;
         this.state = 'paused';
         this.rotatePaused = true;
         this.input.clear();
@@ -148,6 +143,7 @@ export class Game {
       this.count = 0;
       this.bonusCount = 0;
       this.cpBonusCount = 0;
+      this.heartLost = false; // לסטטיסטיקה: האם איבדו לב בריצה הזו (ילדת הסנטר)
     } else {
       // חזרה לנקודת שמירה: פריטים ובונוסים שנאספו אחריה נאבדים ויופיעו שוב
       for (const it of this.plan.items) if (it.d > distance) it.collected = false;
@@ -156,6 +152,7 @@ export class Game {
       this.bonusCount = this.cpReached ? this.cpBonusCount : 0;
     }
     this.cartFlipped = distance >= this.plan.cart.d;
+    this.challengeHit = false; // לסטטיסטיקה: פגיעה בתוך אתגר הדקה ה-90 (ההיפסטר). נקודת השמירה תמיד לפני האתגר
     this.endBonus(true);
     this.hearts = CONFIG.hit.hearts;
     this.runner.reset(distance);
@@ -166,14 +163,52 @@ export class Game {
     this.hud.setCount(this.count);
   }
 
-  begin() {
+  // כניסה לשלב: הדמות רצה לתוך המסך מאחורי המצלמה, ושם השלב מופיע לרגע
+  startLevel(level, characterId) {
+    if (level !== this.level) this.loadLevel(level);
+    this.character = characterId;
+    this.clearOverlays();
+    this.resetRun(0, true);
+    this.runner.reset(-CONFIG.ui.introMeters);
+    this.world.update(0, this.runner, 1, CONFIG.run.baseSpeed);
     this.hud.show(true);
-    this.state = 'running';
+    this.state = 'intro';
+    this.input.clear();
+    this.levelNameEl = Screens.showLevelName(this.ui, levelMeta(level.id));
+  }
+
+  // שלב אחר: בונים מחדש את המסלול והעולם (כרגע יש רק את הנמל, כך שזה לא קורה עדיין)
+  loadLevel(level) {
+    this.level = level;
+    this.plan = buildLevel(level);
+    this.levelCfg = CONFIG.levels[level.id];
+    this.world = new World(level, this.plan, this.track, this.debug);
+    this.layout();
+  }
+
+  // חזרה לתפריטים: מפסיקים לצייר ומנקים את כל השכבות של המשחק
+  toMenu() {
+    this.clearOverlays();
+    this.endBonus(true);
+    this.hud.show(false);
+    this.state = 'menu';
     this.input.clear();
   }
 
+  clearOverlays() {
+    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl']) {
+      this[k]?.remove();
+      this[k] = null;
+    }
+    this.countdown?.cancel();
+    this.countdown = null;
+    clearTimeout(this.oopsT1);
+    clearTimeout(this.oopsT2);
+  }
+
   pause() {
-    if (this.state !== 'running') return;
+    if (this.state !== 'running' && this.state !== 'intro') return;
+    this.pausedFrom = this.state;
     this.state = 'paused';
     this.audio.play('ui');
     this.input.clear();
@@ -181,8 +216,15 @@ export class Game {
       onResume: () => this.resume(),
       onRestart: () => {
         this.pauseEl = null;
-        this.resetRun(0, true);
-        this.state = 'running';
+        this.audio.play('ui');
+        this.startLevel(this.level, this.character);
+      },
+      onSettings: () => this.hooks.openSettings(),
+      onExit: () => {
+        this.pauseEl = null;
+        this.audio.play('ui');
+        this.toMenu();
+        this.hooks.onExitToMap();
       },
     });
   }
@@ -191,20 +233,23 @@ export class Game {
     this.pauseEl = null;
     this.audio.play('ui');
     if (this.rotateOverlay) { this.rotatePaused = true; return; }
-    this.state = 'running';
+    this.state = this.pausedFrom || 'running';
     this.input.clear();
   }
 
   // השהיה אוטומטית ביציאה מהמשחק (לשונית אחרת, נעילת מסך, שיחה)
   autoPause() {
-    if (this.state === 'running') this.pause();
+    if (this.state === 'running' || this.state === 'intro') this.pause();
   }
+
+  get paused() { return this.state === 'paused'; }
 
   countdownThenRun() {
     if (this.state !== 'paused' || this.pauseEl) return;
-    Screens.showCountdown(this.ui, CONFIG.ui.resumeCountdownSeconds, () => this.audio.play('tick'), () => {
+    this.countdown = Screens.showCountdown(this.ui, CONFIG.ui.resumeCountdownSeconds, () => this.audio.play('tick'), () => {
+      this.countdown = null;
       if (!this.rotateOverlay && this.state === 'paused' && !this.pauseEl) {
-        this.state = 'running';
+        this.state = this.pausedFrom || 'running';
         this.input.clear();
       }
     });
@@ -248,6 +293,8 @@ export class Game {
   // ---------- פגיעה ----------
   hit(active, side) {
     this.hearts--;
+    this.heartLost = true;
+    if (this.runner.d >= this.plan.challengeAt) this.challengeHit = true;
     active.data.hit = true;
     const last = this.hearts <= 0;
     this.audio.play('hit', { last });
@@ -264,9 +311,11 @@ export class Game {
     this.input.clear();
     this.audio.play('oops');
     const o = Screens.showOops(this.ui);
+    this.oopsEl = o;
     const T = CONFIG.hit.oopsSeconds;
-    setTimeout(() => o.fadeOut(), T * 450);
-    setTimeout(() => {
+    this.oopsT1 = setTimeout(() => o.fadeOut(), T * 450);
+    this.oopsT2 = setTimeout(() => {
+      this.oopsEl = null;
       const respawnAt = this.cpReached ? this.plan.checkpoint : 0;
       this.resetRun(respawnAt, false);
       this.runner.graceTimer = CONFIG.hit.respawnGraceSeconds;
@@ -425,7 +474,10 @@ export class Game {
     this.last = now;
     dt = Math.min(dt, 0.1);
 
-    if (this.state === 'running' || this.state === 'finishing') {
+    this.input.active = PLAY_STATES.includes(this.state);
+    if (this.state === 'menu') return; // בתפריטים לא מציירים
+
+    if (this.state === 'running' || this.state === 'finishing' || this.state === 'intro') {
       if (this.state === 'running') this.runner.handleInput(this.input, this.events);
       let left = dt;
       while (left > 1e-6) {
@@ -433,22 +485,23 @@ export class Game {
         this.step(s);
         left -= s;
       }
-      if (this.state === 'finishing' && this.finishTimer >= CONFIG.run.finishSlowdownSeconds + CONFIG.fx.endScreenDelaySeconds && !this.endEl) {
+      // סוף הכניסה לשלב: הדמות הגיעה לנקודת ההתחלה, והשליטה עוברת לשחקן
+      if (this.state === 'intro' && this.runner.d >= 0) {
+        this.state = 'running';
+        this.input.clear();
+      }
+      if (this.state === 'finishing' && this.finishTimer >= CONFIG.run.finishSlowdownSeconds + CONFIG.fx.endScreenDelaySeconds) {
         this.state = 'ended';
         this.hud.show(false);
         const frac = this.plan.totalItems ? this.count / this.plan.totalItems : 0;
-        this.endEl = Screens.showEnd(this.ui, {
-          count: this.count,
+        this.hooks.onFinish({
+          levelId: this.level.id,
+          items: this.count,
           total: this.plan.totalItems,
           stars: CONFIG.stars.filter((s) => frac >= s - 1e-9).length,
           bonuses: this.bonusCount,
-          itemPlural: this.level.item.plural,
-          onAgain: () => {
-            this.endEl = null;
-            this.resetRun(0, true);
-            this.hud.show(true);
-            this.state = 'running';
-          },
+          flawless: !this.heartLost,
+          cleanChallenge: !this.challengeHit,
         });
       }
     }
