@@ -84,8 +84,7 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
     return `
       <button class="node ${state}${pulse} ${side}" style="left:${x}%;top:${y}%" data-id="${l.id}" aria-label="${label}">
         <span class="hex"><span class="hex-in">${inner}</span></span>
-        ${stars}
-        <span class="node-label">${l.short}${tag}</span>
+        <span class="node-label">${l.short}${stars}${tag}</span>
       </button>`;
   }).join('');
 

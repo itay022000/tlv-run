@@ -432,7 +432,9 @@ html, body {
 .node.locked .hex-in { background: #C9BFAE; color: #6B6F77; }
 .node.pulse .hex { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
-.node-stars { display: flex; gap: 1px; margin-top: 2px; }
+/* הכוכבים בתוך תווית השם, כדי שלא יבלטו מתחת למשושה ויסתירו את התווית של השלב הבא */
+.node-stars { display: flex; gap: 1px; }
+.node-stars svg { width: 13px; height: 13px; }
 .node-label {
   position: absolute; top: 50%; transform: translateY(-50%);
   height: 30px; padding: 0 12px; border-radius: 15px;
