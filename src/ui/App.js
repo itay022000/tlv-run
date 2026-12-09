@@ -74,7 +74,6 @@ export class App {
       }),
       map: () => Menus.mapScreen({
         save: this.save,
-        onSelect: (l) => { this.click(); this.save.setSelectedLevel(l.id); this.go('map', { quiet: true }); },
         // ישר לשלב (או לדמו, בפעם הראשונה) עם הדמות שבכרטיס. הכרטיס עצמו פותח את בחירת הדמות
         onPlay: (l) => { this.click(); this.startGame(l, this.save.data.character); },
         onCharacters: (l) => { this.click(); this.go('chars', { level: l.def ? l : levelMeta('harbor') }); },

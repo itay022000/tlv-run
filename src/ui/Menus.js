@@ -59,7 +59,8 @@ function smoothPath(pts) {
   return d;
 }
 
-export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements, onSettings, onTraining }) {
+// לחיצה על שלב מתחילה אותו מיד. השלב האחרון ששוחק מודגש ("אתם כאן"). הפס התחתון: כרטיס הדמות בלבד
+export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettings, onTraining }) {
   const data = save.data;
   const selected = levelMeta(data.selectedLevel) || LEVEL_CATALOG[0];
   const ch = characterById(data.character);
@@ -89,7 +90,6 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
   }).join('');
 
   const total = data.levels ? save.totalStars() : 0;
-  const mainLabel = selected.def ? `רוץ ${selected.to}` : `${selected.short}: בקרוב`;
   const s = el('screen map-screen', `
     <div class="map-bg" aria-hidden="true">
       <div class="map-sea"></div><div class="map-sea deep"></div>
@@ -125,8 +125,8 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
       <button class="char-chip" data-act="chars" aria-label="בחירת דמות: ${ch.name}">
         <span class="portrait sm">${portraitSvg(ch.id)}</span>
         <span class="chip-text"><small>הדמות שלך</small><b>${ch.name}</b></span>
+        <span class="chip-change">החלפה</span>
       </button>
-      <button class="btn main-btn" data-act="play" ${selected.def ? '' : 'disabled'}>${mainLabel}</button>
     </footer>
   `);
 
@@ -145,15 +145,14 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
     const l = levelMeta(b.dataset.id);
     const i = LEVEL_CATALOG.indexOf(l);
     if (!save.isOpen(l.id)) { say(`סיימו את ${LEVEL_CATALOG[i - 1].name} כדי לפתוח`); return; }
-    if (l.id === selected.id && l.def) { onPlay(l); return; } // לחיצה שנייה על שלב שנבחר: רצים
-    onSelect(l);
+    if (!l.def) { say(`${l.name}: בקרוב`); return; }
+    onPlay(l); // לחיצה אחת: רצים
   }));
-  s.querySelector('[data-act=play]').addEventListener('click', () => onPlay(selected));
   s.querySelector('[data-act=chars]').addEventListener('click', () => onCharacters(selected));
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
-  s.primary = s.querySelector('[data-act=play]:not([disabled])') || s.querySelector('[data-act=chars]');
+  s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');
   return s;
 }
 

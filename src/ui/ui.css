@@ -448,11 +448,14 @@ html, body {
 .screen-foot .main-btn { box-shadow: inset 0 -7px 0 #D94F1E, inset 0 3px 0 #FF9A6B, 0 5px 0 var(--night); }
 .screen-foot .main-btn:disabled { box-shadow: inset 0 -7px 0 #7E8896, inset 0 3px 0 #B5BCC6, 0 5px 0 var(--night); }
 .map-toast {
-  position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 108px); transform: translate(-50%, 10px);
-  background: var(--night); color: var(--sand); font-weight: 800; font-size: 15px;
-  padding: 8px 14px; border-radius: 14px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 4;
+  /* ההודעה מכסה לרגע את הפס התחתון (ולא את המפה, כדי שלא תסתיר שלבים) */
+  position: absolute; left: 14px; right: 14px; bottom: calc(var(--safe-bottom) + 18px); height: 70px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 26px;
+  font-weight: 900; font-size: 17px; padding: 0 14px;
+  opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity 0.2s, transform 0.2s; z-index: 4;
 }
-.map-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.map-toast.on { opacity: 1; transform: translateY(0); }
 .save-warn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 104px); margin: 0; font-size: 12px; font-weight: 700; background: rgba(27,35,51,0.85); color: var(--sand); padding: 4px 10px; border-radius: 10px; white-space: nowrap; z-index: 3; }
 .save-warn.inline { position: static; transform: none; text-align: center; align-self: center; }
 
@@ -559,8 +562,7 @@ html, body {
 .pause-mute[aria-pressed=true] { background: var(--heart); }
 /* הודעת השתקה: בתחתית המסך, כדי לא להסתיר את שם השלב, מכשולים או את כותרת ההשהיה */
 .mini-toast { top: auto; bottom: calc(var(--safe-bottom) + 7%); font-size: 18px; z-index: 35; }
-/* בשמות שלבים ארוכים ("רוץ לדיזנגוף סנטר") הכפתור לא דוחק את שם הדמות */
-.map-bar .main-btn { padding: 0 14px; font-size: 19px; }
+/* כרטיס הדמות בפס התחתון */
 .chip-text small { white-space: nowrap; }
 .char-chip { min-width: 112px; }
 
@@ -639,3 +641,8 @@ html, body {
 .training-label { background: #fff; border: 3px solid var(--night); border-radius: 12px; padding: 0 8px; font-size: 12px; font-weight: 800; color: var(--night); }
 .training-btn:active .training-ico { transform: translateY(3px); box-shadow: 0 1px 0 var(--night); }
 .training-btn:focus-visible .training-ico { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* הפס התחתון במפה: רק כרטיס הדמות (לחיצה = החלפת דמות) */
+.map-bar .char-chip { padding: 2px 4px; }
+.chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; }
+.char-chip:active .chip-change { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
