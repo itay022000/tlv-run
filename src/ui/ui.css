@@ -623,3 +623,19 @@ html, body {
   .tut-bubble { animation-duration: 0.01s; }
   .hand, .keycap { animation: none !important; }
 }
+
+/* כפתור "אימון" במפה: בתחילת המסלול, ליד הנמל */
+.training-btn {
+  position: absolute; left: 86%; top: 5%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: 0; padding: 0; font-family: var(--font); cursor: pointer;
+}
+.training-ico {
+  width: min(46px, 11cqh); height: min(46px, 11cqh); border-radius: 50%;
+  background: var(--gold); color: var(--night); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night);
+  display: flex; align-items: center; justify-content: center;
+}
+.training-ico svg { width: 60%; height: 60%; }
+.training-label { background: #fff; border: 3px solid var(--night); border-radius: 12px; padding: 0 8px; font-size: 12px; font-weight: 800; color: var(--night); }
+.training-btn:active .training-ico { transform: translateY(3px); box-shadow: 0 1px 0 var(--night); }
+.training-btn:focus-visible .training-ico { outline: 3px solid var(--gold); outline-offset: 3px; }

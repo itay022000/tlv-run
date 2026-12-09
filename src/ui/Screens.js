@@ -205,7 +205,7 @@ export function showGestureHint(root, dir, keys) {
   return el;
 }
 
-// כפתור "דלג" (או "יציאה" בתרגול) בהדרכה
+// כפתור "דלג" (או "יציאה" באימון) בהדרכה
 export function showSkip(root, label, onSkip) {
   const b = document.createElement('button');
   b.className = 'btn tut-skip';

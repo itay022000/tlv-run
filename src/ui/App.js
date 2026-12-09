@@ -79,6 +79,7 @@ export class App {
         onCharacters: (l) => { this.click(); this.go('chars', { level: l.def ? l : levelMeta('harbor') }); },
         onAchievements: () => { this.click(); this.go('achievements'); },
         onSettings: () => { this.click(); this.go('settings'); },
+        onTraining: () => this.practice(),
       }),
       chars: () => Menus.charactersScreen({
         save: this.save,
@@ -165,7 +166,7 @@ export class App {
     this.game.startLevel(meta.def, charId);
   }
 
-  // כפתור "תרגול" בהגדרות: הדמו שוב, ובסופו חזרה למפה
+  // כפתור "אימון" במפה (ליד הנמל): הדמו שוב, ובסופו חזרה למפה
   practice() {
     this.click();
     if (this.screen) { this.leave(this.screen); this.screen = null; }
@@ -204,7 +205,6 @@ export class App {
       fromPause,
       onChange: (patch) => { this.save.setSettings(patch); this.applySettings(); },
       onBack: () => (fromPause ? close() : this.back()),
-      onPractice: () => this.practice(),
       onDelete: () => { this.click(); this.confirmDelete(); },
     });
   }

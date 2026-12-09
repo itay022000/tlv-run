@@ -59,7 +59,7 @@ function smoothPath(pts) {
   return d;
 }
 
-export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements, onSettings }) {
+export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements, onSettings, onTraining }) {
   const data = save.data;
   const selected = levelMeta(data.selectedLevel) || LEVEL_CATALOG[0];
   const ch = characterById(data.character);
@@ -106,6 +106,10 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
         <path class="road-dash" d="${pathD}"/>
       </svg>
       ${nodes}
+      <button class="training-btn" data-act="training" aria-label="אימון: ריצת ההדרכה שוב">
+        <span class="training-ico">${ICONS.runner}</span>
+        <span class="training-label">אימון</span>
+      </button>
     </div>
     <header class="map-top">
       ${logoSvg('logo mini')}
@@ -148,6 +152,7 @@ export function mapScreen({ save, onSelect, onPlay, onCharacters, onAchievements
   s.querySelector('[data-act=chars]').addEventListener('click', () => onCharacters(selected));
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
+  s.querySelector('[data-act=training]').addEventListener('click', onTraining);
   s.primary = s.querySelector('[data-act=play]:not([disabled])') || s.querySelector('[data-act=chars]');
   return s;
 }
@@ -280,7 +285,7 @@ export function achievementsScreen({ save, onBack }) {
 
 // ---------- הגדרות ----------
 // fromPause: נפתח מתוך ההשהיה (בלי מחיקת התקדמות)
-export function settingsScreen({ save, fromPause, onChange, onBack, onPractice, onDelete }) {
+export function settingsScreen({ save, fromPause, onChange, onBack, onDelete }) {
   const st = save.data.settings;
   const pct = (v) => Math.round(v * 100);
   const s = el(`screen settings-screen${fromPause ? ' over-game' : ''}`, `
@@ -304,10 +309,9 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onPractice, 
           <span class="switch"><span></span></span>
         </button>
       </section>
-      <section class="card menu-col">
-        ${fromPause ? '' : `<button class="btn secondary" data-act="practice">תרגול</button>
-        <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>`}
-      </section>
+      ${fromPause ? '' : `<section class="card menu-col">
+        <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>
+      </section>`}
       ${save.available ? '' : '<p class="save-warn inline">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
     </div>
   `);
@@ -329,7 +333,6 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onPractice, 
     syncMute();
   });
   mute.addEventListener('sync', syncMute); // מקש M שינה את ההשתקה בזמן שהמסך פתוח
-  s.querySelector('[data-act=practice]')?.addEventListener('click', onPractice);
   s.querySelector('[data-act=delete]')?.addEventListener('click', onDelete);
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
   return s;
