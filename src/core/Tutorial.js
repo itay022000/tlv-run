@@ -98,8 +98,23 @@ export class Tutorial {
 
   // מסננים את תור הפקודות לפני שהדמות מקבלת אותו
   filterInput(input) {
+    const r = this.game.runner;
     for (const q of [...input.pending()]) {
-      const ok = this.waiting ? CMDS[this.waiting.action].includes(q.cmd)
+      const w = this.waiting;
+      // לחיצה על הכפתור המבוקש מפסיקה את ההילוך האיטי מיד. אם היא מוקדמת מדי (קפיצה או גלישה
+      // שהיו נגמרות לפני המכשול), הדמות מבצעת אותה בדיוק ברגע הנכון, כדי שלא תיפגע
+      if (w && w.obstacle && CMDS[w.action].includes(q.cmd)) {
+        const [, max] = clearWindow(w.action, w.obstacle);
+        if (w.obstacle.d - r.d > max) {
+          input.consume(q);
+          this.armed = { cmd: q.cmd, at: w.obstacle.d - w.freeze };
+          this.release();
+        }
+        continue;
+      }
+      // פעולה שמחכה לרגע הנכון: לחיצות נוספות מאותו סוג לא נחשבות
+      if (this.armed && q.cmd === this.armed.cmd) { input.consume(q); continue; }
+      const ok = w ? CMDS[w.action].includes(q.cmd)
         : [...this.learned].some((a) => CMDS[a].includes(q.cmd));
       if (!ok) input.consume(q);
     }
@@ -124,6 +139,7 @@ export class Tutorial {
     this.hintEl = null;
     this.bubble('יופי!', CONFIG.tutorial.praiseSeconds, 'praise');
     this.game.audio.play('ui');
+    this.timeScale = 1; // ההילוך האיטי נגמר מיד עם הלחיצה
   }
 
   // פגיעה בדמו: הלב מתרוקן כמו בריצה אמיתית (הוא לא חוזר). הלב האחרון לא יורד, כך שאין כישלון (ב-Game)
@@ -164,6 +180,10 @@ export class Tutorial {
     }
     const w = this.waiting;
     if (w && w.action === 'bonus' && r.lane === w.lane) this.release();
+    if (this.armed && r.d >= this.armed.at) {
+      r.tryCommand(this.armed.cmd, g.events);
+      this.armed = null;
+    }
 
     // עברנו את המכשול בלי שהפעולה נחשבה (למשל קפיצה מוקדמת שנחתה עליו): ממשיכים הלאה
     const ob = this.waiting?.obstacle;
