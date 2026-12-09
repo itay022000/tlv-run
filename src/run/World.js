@@ -70,7 +70,7 @@ export class World {
       const m = mesh(this.chunkGeos[0]);
       m.matrixAutoUpdate = false;
       this.scene.add(m);
-      this.chunks.push({ mesh: m, index: -1 });
+      this.chunks.push({ mesh: m, index: null }); // null: עוד לא מוקם (גם -1 הוא מקטע אמיתי, מאחורי נקודת ההתחלה)
     }
 
     this.sea = mesh(sc.buildSea());
@@ -435,7 +435,9 @@ export class World {
     this.camX += (runner.x * C.laneFollow - this.camX) * k;
     const targetY = C.height + runner.y * C.jumpFollow;
     this.camY += (targetY - this.camY) * k;
-    const z = -runner.d + C.back;
+    // בכניסה לשלב (d שלילי) המצלמה מחכה בנקודת ההתחלה, והדמות רצה לתוך המסך מאחוריה
+    const cd = Math.max(runner.d, 0);
+    const z = -cd + C.back;
     this.camera.position.set(this.camX, this.camY, z);
     if (this.shakeT > 0) {
       // רעידה קצרה שדועכת
@@ -444,7 +446,7 @@ export class World {
       this.camera.position.x += (Math.random() - 0.5) * 2 * a;
       this.camera.position.y += (Math.random() - 0.5) * 2 * a;
     }
-    this.camera.lookAt(this.camX * 0.85, C.lookHeight, -runner.d - C.lookAhead);
+    this.camera.lookAt(this.camX * 0.85, C.lookHeight, -cd - C.lookAhead);
     this.sky.position.copy(this.camera.position);
     // השמש זזה עם הדמות כדי שהתאורה תהיה זהה לאורך כל השלב
     this.sun.position.set(-6, 10, -runner.d + 4);

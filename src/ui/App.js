@@ -1,0 +1,246 @@
+// ניהול המסכים והזרימה: מסך פתיחה ← מפת שלבים ← בחירת דמות ← משחק ← סיום שלב.
+// מפת השלבים היא "הבית": כל המסכים חוזרים אליה. מהמשחק מגיעים להשהיה ובחזרה.
+// כפתור "חזרה" של הטלפון (או של הדפדפן) מחזיר מסך אחורה ולא יוצא מהמשחק.
+import { CONFIG } from '../config.js';
+import { Game } from '../core/Game.js';
+import { Save } from '../save/Save.js';
+import { LEVEL_CATALOG, levelMeta } from '../content/catalog.js';
+import * as Menus from './Menus.js';
+import * as Screens from './Screens.js';
+import { pushKeys, isBack } from './keys.js';
+
+export class App {
+  constructor({ app, canvas, ui }) {
+    this.ui = ui;
+    this.save = new Save();
+    document.documentElement.style.setProperty('--tr', `${CONFIG.ui.transitionSeconds}s`);
+
+    const first = LEVEL_CATALOG.find((l) => l.def).def;
+    this.game = new Game({
+      app, canvas, ui,
+      level: first,
+      hooks: {
+        onFinish: (r) => this.onFinish(r),
+        onExitToMap: () => this.go('map'),
+        openSettings: () => this.openSettings(true),
+        isMuted: () => this.save.data.settings.muted,
+        toggleMute: () => this.toggleMute(false),
+      },
+    });
+    this.applySettings();
+
+    this.screen = null; // המסך הנוכחי: { name, el, popKeys, back }
+    this.overlays = []; // חלונות מעל המסך (דיאלוג, הגדרות מתוך ההשהיה)
+    this.guard = false;
+    window.addEventListener('popstate', () => this.onHistoryBack());
+    // מקש M במחשב: משתיק ומחזיר את הצליל בכל רגע, גם באמצע ריצה
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      this.toggleMute(true);
+    });
+    window.__app = this; // לבדיקות אוטומטיות
+
+    this.go('start');
+  }
+
+  // השתקה מהירה (כפתור הרמקול בהשהיה, או מקש M). מעדכן כל מקום שמציג את מצב ההשתקה
+  toggleMute(withToast) {
+    const m = !this.save.data.settings.muted;
+    this.save.setSettings({ muted: m });
+    this.applySettings();
+    this.game.pauseEl?.setMuted?.(m);
+    document.querySelectorAll('.toggle[data-act=mute]').forEach((t) => t.dispatchEvent(new CustomEvent('sync')));
+    if (!m) this.click();
+    if (withToast) Screens.showToast(this.ui, m ? 'הצליל מושתק' : 'הצליל חזר');
+  }
+
+  applySettings() {
+    const st = this.save.data.settings;
+    this.game.audio.setVolume(st.sfx, st.muted);
+  }
+
+  // ---------- ניווט ----------
+  // name: start | map | chars | achievements | settings
+  go(name, params = {}) {
+    const old = this.screen;
+    const build = {
+      start: () => Menus.startScreen({
+        onPlay: () => {
+          this.game.audio.unlock(); // הדפדפן מאפשר צליל רק אחרי לחיצה
+          this.click();
+          this.go('map');
+        },
+      }),
+      map: () => Menus.mapScreen({
+        save: this.save,
+        onSelect: (l) => { this.click(); this.save.setSelectedLevel(l.id); this.go('map', { quiet: true }); },
+        onPlay: (l) => { this.click(); this.go('chars', { level: l }); },
+        onCharacters: (l) => { this.click(); this.go('chars', { level: l.def ? l : levelMeta('harbor') }); },
+        onAchievements: () => { this.click(); this.go('achievements'); },
+        onSettings: () => { this.click(); this.go('settings'); },
+      }),
+      chars: () => Menus.charactersScreen({
+        save: this.save,
+        level: params.level,
+        onBack: () => this.back(),
+        onStart: (charId) => { this.click(); this.startGame(params.level, charId); },
+      }),
+      achievements: () => Menus.achievementsScreen({ save: this.save, onBack: () => this.back() }),
+      settings: () => this.buildSettings(false),
+    }[name];
+
+    const el = build();
+    this.ui.appendChild(el);
+    const back = { map: null, start: null }[name] === null ? null : () => this.go('map');
+    const popKeys = pushKeys((e) => {
+      if (this.overlays.length) return false;
+      if (isBack(e) && back) { this.back(); return true; }
+      return false;
+    });
+    this.screen = { name, el, popKeys, back };
+    // החלפה במקום (בחירת שלב במפה): בלי אנימציה, כדי שהמפה לא "תהבהב"
+    if (params.quiet) el.classList.add('no-anim');
+    if (old) this.leave(old, !!params.quiet);
+    if (back) this.ensureGuard();
+    Screens.focusFirst(el.primary ? { querySelector: () => el.primary } : el);
+  }
+
+  leave(scr, instant) {
+    scr.popKeys();
+    const el = scr.el;
+    if (instant) { el.remove(); return; }
+    el.classList.add('leaving');
+    el.style.pointerEvents = 'none';
+    setTimeout(() => el.remove(), CONFIG.ui.transitionSeconds * 1000);
+  }
+
+  back() {
+    this.click();
+    this.screen?.back?.();
+  }
+
+  click() { this.game.audio.play('ui'); }
+
+  // ---------- כפתור "חזרה" של הטלפון ----------
+  // כשלא נמצאים במסך הבית, יש רשומה אחת נוספת בהיסטוריה. "חזרה" צורכת אותה, ואנחנו מטפלים בזה בעצמנו
+  ensureGuard() {
+    if (this.guard) return;
+    try {
+      history.pushState({ tlv: 1 }, '');
+      this.guard = true;
+    } catch (e) { /* בלי היסטוריה: רק הכפתורים במסך */ }
+  }
+
+  onHistoryBack() {
+    this.guard = false;
+    if (this.overlays.length) {
+      this.overlays[this.overlays.length - 1].close();
+    } else if (this.screen) {
+      this.screen.back?.();
+    } else if (this.game.state === 'running' || this.game.state === 'intro') {
+      this.game.pause();
+    }
+    const home = this.screen && !this.screen.back;
+    if (!home) this.ensureGuard();
+  }
+
+  // ---------- משחק ----------
+  startGame(meta, charId) {
+    if (this.screen) { this.leave(this.screen); this.screen = null; }
+    this.save.setSelectedLevel(meta.id);
+    this.save.setCharacter(charId);
+    this.currentLevel = meta;
+    this.ensureGuard();
+    this.game.startLevel(meta.def, charId);
+  }
+
+  onFinish(result) {
+    const meta = levelMeta(result.levelId);
+    const record = this.save.recordFinish(result.levelId, result);
+    const i = LEVEL_CATALOG.indexOf(meta);
+    const next = LEVEL_CATALOG[i + 1] || null;
+    if (record.nextOpened && next) this.save.setSelectedLevel(next.def ? next.id : meta.id);
+    this.game.endEl = Screens.showEnd(this.ui, {
+      result, meta, record, next,
+      nextReady: !!next?.def,
+      character: this.game.character,
+      onNext: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: next }); },
+      onAgain: () => { this.click(); this.game.endEl = null; this.startGame(meta, this.game.character); },
+      onChange: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: meta }); },
+      onMap: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('map'); },
+    });
+  }
+
+  // ---------- הגדרות ----------
+  buildSettings(fromPause, close) {
+    return Menus.settingsScreen({
+      save: this.save,
+      fromPause,
+      onChange: (patch) => { this.save.setSettings(patch); this.applySettings(); },
+      onBack: () => (fromPause ? close() : this.back()),
+      onHowTo: () => { this.click(); this.howTo(); },
+      onDelete: () => { this.click(); this.confirmDelete(); },
+    });
+  }
+
+  // הגדרות מתוך ההשהיה: שכבה מעל מסך ההשהיה, שנסגרת בחזרה אליו
+  openSettings() {
+    this.click();
+    const ov = {};
+    const el = this.buildSettings(true, () => ov.close());
+    ov.onClose = () => { if (this.game.pauseEl) Screens.focusFirst(this.game.pauseEl); };
+    this.pushOverlay(ov, el);
+  }
+
+  pushOverlay(ov, el) {
+    this.ui.appendChild(el);
+    const popKeys = pushKeys((e) => {
+      if (this.overlays[this.overlays.length - 1] !== ov) return false;
+      if (isBack(e)) { ov.close(); return true; }
+      return false;
+    });
+    ov.close = () => {
+      popKeys();
+      this.click();
+      el.remove();
+      this.overlays = this.overlays.filter((o) => o !== ov);
+      ov.onClose?.();
+    };
+    this.overlays.push(ov);
+    this.ensureGuard();
+    Screens.focusFirst(el);
+    return ov;
+  }
+
+  dialog(opts) {
+    const ov = {};
+    const el = Menus.dialog({ ...opts, onPick: (v) => { ov.close(); opts.onPick?.(v); } });
+    return this.pushOverlay(ov, el);
+  }
+
+  howTo() {
+    this.dialog({ title: 'איך משחקים', text: Menus.howToHtml(), buttons: [{ label: 'הבנתי', value: 'ok' }] });
+  }
+
+  // מחיקת ההתקדמות: אישור כפול
+  confirmDelete() {
+    this.dialog({
+      title: 'מחיקת ההתקדמות',
+      text: 'כל השלבים, הכוכבים, הקופה והדמויות יימחקו, והמשחק יתחיל מההתחלה.',
+      buttons: [{ label: 'מחיקה', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
+      onPick: (v) => {
+        if (v !== 'yes') return;
+        this.dialog({
+          title: 'בטוחים?',
+          text: 'אי אפשר לבטל את המחיקה.',
+          buttons: [{ label: 'כן, למחוק הכל', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
+          onPick: (v2) => {
+            if (v2 !== 'yes') return;
+            this.save.reset();
+            this.go('map');
+          },
+        });
+      },
+    });
+  }
+}

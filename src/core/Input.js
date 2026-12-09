@@ -16,6 +16,7 @@ export class Input {
     this.queue = []; // { cmd, time }
     this.listeners = new Set();
     this.enabled = true;
+    this.active = false; // המקלדת נתפסת רק בזמן משחק. בתפריטים המקשים פועלים כרגיל (Tab, רווח, Enter)
     this.touch = null; // { id, x, y, fired }
 
     surface.addEventListener('pointerdown', (e) => this.onDown(e), { passive: false });
@@ -24,7 +25,10 @@ export class Input {
     window.addEventListener('pointercancel', (e) => this.onUp(e));
     window.addEventListener('keydown', (e) => this.onKey(e));
     // מונע גלילה / הגדלה / משיכה-לרענון בטלפון
-    surface.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    // (חוץ מרשימות שגוללים בהן במסכים, שמסומנות ב-scrollable)
+    surface.addEventListener('touchmove', (e) => {
+      if (!e.target.closest?.('.scrollable')) e.preventDefault();
+    }, { passive: false });
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('dblclick', (e) => e.preventDefault());
   }
@@ -62,6 +66,7 @@ export class Input {
   }
 
   onKey(e) {
+    if (!this.active) return;
     const cmd = KEYS[e.code];
     if (!cmd) return;
     e.preventDefault();

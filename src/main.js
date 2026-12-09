@@ -1,13 +1,11 @@
 // נקודת הכניסה של TLV RUN
-import { Game } from './core/Game.js';
-import { harbor } from './content/levels/harbor.js';
+import { App } from './ui/App.js';
 
 try {
-  new Game({
+  new App({
     app: document.getElementById('app'),
     canvas: document.getElementById('game'),
     ui: document.getElementById('ui'),
-    level: harbor,
   });
 } catch (e) {
   // מכשיר / דפדפן בלי תמיכה בתלת-ממד (WebGL): הודעה ברורה במקום מסך ריק
