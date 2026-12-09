@@ -244,24 +244,16 @@ export class App {
     return this.pushOverlay(ov, el);
   }
 
-  // מחיקת ההתקדמות: אישור כפול
+  // מחיקת ההתקדמות: שתי לחיצות בסך הכל (הכפתור, ואישור אחד)
   confirmDelete() {
     this.dialog({
-      title: 'מחיקת ההתקדמות',
-      text: 'כל השלבים, הכוכבים, הקופה והדמויות יימחקו, והמשחק יתחיל מההתחלה.',
-      buttons: [{ label: 'מחיקה', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
+      title: 'למחוק את ההתקדמות?',
+      text: 'כל השלבים, הכוכבים, הקופה והדמויות יימחקו, ואי אפשר לבטל את זה.',
+      buttons: [{ label: 'כן, למחוק הכל', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
       onPick: (v) => {
         if (v !== 'yes') return;
-        this.dialog({
-          title: 'בטוחים?',
-          text: 'אי אפשר לבטל את המחיקה.',
-          buttons: [{ label: 'כן, למחוק הכל', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
-          onPick: (v2) => {
-            if (v2 !== 'yes') return;
-            this.save.reset();
-            this.go('map');
-          },
-        });
+        this.save.reset();
+        this.go('map');
       },
     });
   }
