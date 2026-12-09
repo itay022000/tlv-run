@@ -99,11 +99,23 @@ export class Tutorial {
 
   // מסננים את תור הפקודות לפני שהדמות מקבלת אותו
   filterInput(input) {
+    const lockLanes = this.bonusLaneLocked();
     for (const q of [...input.pending()]) {
-      const ok = this.waiting ? CMDS[this.waiting.action].includes(q.cmd)
+      let ok = this.waiting ? CMDS[this.waiting.action].includes(q.cmd)
         : [...this.learned].some((a) => CMDS[a].includes(q.cmd));
+      if (lockLanes && (q.cmd === 'left' || q.cmd === 'right')) ok = false;
       if (!ok) input.consume(q);
     }
+  }
+
+  // כשהדמות כבר בנתיב של המגן, הנתיבים האחרים "נחסמים" זמנית (אי אפשר לעבור נתיב) עד שהמגן נאסף,
+  // כדי שלא יפספסו אותו. רק סביב המגן: מההדגמה שלו ועד מעט אחריו
+  bonusLaneLocked() {
+    const b = this.game.plan.bonuses[0];
+    const r = this.game.runner;
+    if (!b || b.collected || this.waiting?.action === 'bonus') return false;
+    const dist = b.d - r.d;
+    return dist <= CONFIG.tutorial.slowMeters && dist >= -1 && r.lane === b.lane && !r.changingLane;
   }
 
   onAction(action) {
