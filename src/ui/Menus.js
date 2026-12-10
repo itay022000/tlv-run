@@ -154,7 +154,8 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
   // זמני, לבדיקות: 5 לחיצות מהירות על הלוגו פותחות (או סוגרות) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש
   let taps = [];
-  s.querySelector('.map-top .logo')?.addEventListener('click', () => {
+  // pointerup ולא click: בטלפון (בעיקר אייפון) לחיצות מהירות על איור לא תמיד יוצרות click
+  s.querySelector('.map-top .logo')?.addEventListener('pointerup', () => {
     const now = performance.now();
     taps = [...taps.filter((t) => now - t < 3000), now];
     if (taps.length < 5) return;
