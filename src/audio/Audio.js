@@ -389,6 +389,49 @@ export class Audio {
     this.tone({ type: 'sine', f0: 120, f1: 45, dur: 0.45, peak: 0.22, delay: 0.56 });
   }
 
+  // ----- רוטשילד (זמני: יוחלפו בצלילים אמיתיים בשלב בנייה 12) -----
+  bell(delay, pan, f = 2400, dur = 0.35, peak = 0.06) {
+    this.tone({ type: 'sine', f0: f, dur, peak, delay, pan });
+    this.tone({ type: 'sine', f0: f * 2.76, dur: dur * 0.5, peak: peak * 0.35, delay, pan });
+  }
+  sfx_bellDouble({ pan = 0 } = {}) { // צלצול כפול של אופניים
+    if (!this.begin(0.6, 2)) return;
+    const f = 2300 + this.variant('bellDouble') * 120;
+    this.bell(0, pan, f);
+    this.bell(0.16, pan, f);
+  }
+  sfx_bellLong({ pan = 0 } = {}) { // צלצול ארוך ועצבני: הרבה צלצולים מהירים
+    if (!this.begin(0.8, 2)) return;
+    const f = 2500 + this.variant('bellLong') * 100;
+    for (let i = 0; i < 7; i++) this.bell(i * 0.075, pan, f, 0.12, 0.05);
+  }
+  sfx_eBeep({ pan = 0 } = {}) { // צפצוף חשמלי של קורקינט
+    if (!this.begin(0.5, 2)) return;
+    const f = 1500 + this.variant('eBeep') * 150;
+    this.tone({ type: 'square', f0: f, dur: 0.09, peak: 0.035, pan });
+    this.tone({ type: 'square', f0: f * 1.25, dur: 0.12, peak: 0.035, delay: 0.12, pan });
+  }
+  woof(delay, pan, f = 220, peak = 0.07) {
+    this.noise({ dur: 0.1, peak: peak * 0.7, f: f * 2.2, q: 1.2, delay });
+    this.tone({ type: 'sawtooth', f0: f * 1.3, f1: f * 0.8, dur: 0.11, peak: peak * 0.5, delay, pan });
+  }
+  sfx_bark({ pan = 0 } = {}) { // נביחה של כלב לפני שהוא חוצה
+    if (!this.begin(0.5, 2)) return;
+    const v = this.variant('bark');
+    const f = [200, 260, 170][v];
+    this.woof(0, pan, f);
+    if (v !== 1) this.woof(0.17, pan, f * 1.05);
+  }
+  sfx_bono({ pan = 0 } = {}) { // "בו-נו!" (זמני: במקום הקריאה "בונו! בונו, תחזור!")
+    if (!this.begin(0.8, 2)) return;
+    this.voice(240, 0.16, 0, pan, 0.05, 700);
+    this.voice(300, 0.24, 0.2, pan, 0.05, 1000);
+  }
+  sfx_yip() { // הצ'יוואווה: נביחות קטנות וגבוהות
+    if (!this.begin(0.8, 2)) return;
+    [0, 0.14, 0.4].forEach((dl) => this.woof(dl, 0, 620, 0.06));
+  }
+
   sfx_ui() {
     if (!this.begin(0.1, 2)) return;
     this.tone({ type: 'sine', f0: 660, f1: 700, dur: 0.06, peak: 0.06 });

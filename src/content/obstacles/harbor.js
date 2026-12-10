@@ -113,7 +113,8 @@ const GREEN = '#2E9E5B';
 const TIRE = '#262B33';
 const SPOKE = '#C9D1D9';
 
-function bicycle(z, flip) {
+// color: צבע השלדה (אופני השכרה: ירוק). משמש גם לרוכבים שבאים ממול ברוטשילד
+export function bicycle(z, flip, color = GREEN) {
   const parts = [];
   const f = flip ? -1 : 1; // לאיזה צד הכידון
   const P = (x, y) => [x * f, y, z];
@@ -132,19 +133,19 @@ function bicycle(z, flip) {
   const R = P(-0.56, 0.36), F = P(0.56, 0.36), B = P(-0.06, 0.33);
   const S = P(-0.2, 0.92), Ht = P(0.38, 0.98), Hb = P(0.44, 0.74);
   const t = 0.042;
-  parts.push(rod(B, S, t, GREEN)); // צינור מושב
-  parts.push(rod(Hb, B, t * 1.2, GREEN)); // צינור תחתון (אופני עיר, מעבר נמוך)
-  parts.push(rod(P(0.4, 0.86), P(-0.13, 0.6), t, GREEN));
-  parts.push(rod(B, R, t * 0.8, GREEN)); // משולש אחורי
-  parts.push(rod(P(-0.18, 0.84), R, t * 0.8, GREEN));
-  parts.push(rod(Ht, Hb, t * 1.2, GREEN)); // צינור ראש
-  parts.push(rod(Hb, F, t, '#1F7A45')); // מזלג
+  parts.push(rod(B, S, t, color)); // צינור מושב
+  parts.push(rod(Hb, B, t * 1.2, color)); // צינור תחתון (אופני עיר, מעבר נמוך)
+  parts.push(rod(P(0.4, 0.86), P(-0.13, 0.6), t, color));
+  parts.push(rod(B, R, t * 0.8, color)); // משולש אחורי
+  parts.push(rod(P(-0.18, 0.84), R, t * 0.8, color));
+  parts.push(rod(Ht, Hb, t * 1.2, color)); // צינור ראש
+  parts.push(rod(Hb, F, t, color === GREEN ? '#1F7A45' : color)); // מזלג
   parts.push(rod(Ht, P(0.34, 1.12), 0.03, '#2A2F38')); // סטם
   parts.push(rod([0.33 * f, 1.13, z - 0.3], [0.33 * f, 1.13, z + 0.3], 0.025, '#2A2F38')); // כידון
   parts.push(box(0.26, 0.07, 0.14, '#1B2333', -0.21 * f, 0.94, z)); // מושב
-  parts.push(box(0.26, 0.2, 0.3, '#3DBE74', 0.66 * f, 0.82, z)); // סל קדמי
-  parts.push(box(0.3, 0.03, 0.08, GREEN, -0.5 * f, 0.72, z)); // כנף אחורית
-  parts.push(box(0.26, 0.03, 0.08, GREEN, 0.52 * f, 0.72, z)); // כנף קדמית
+  parts.push(box(0.26, 0.2, 0.3, color === GREEN ? '#3DBE74' : '#2B2F36', 0.66 * f, 0.82, z)); // סל קדמי
+  parts.push(box(0.3, 0.03, 0.08, color, -0.5 * f, 0.72, z)); // כנף אחורית
+  parts.push(box(0.26, 0.03, 0.08, color, 0.52 * f, 0.72, z)); // כנף קדמית
   parts.push(box(0.1, 0.1, 0.06, '#FFC93C', 0.7 * f, 1.0, z)); // פנס
   return parts;
 }

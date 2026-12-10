@@ -21,8 +21,16 @@ export const popsicleSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
   <path d="M8 11 V16" stroke="#FFD3B8" stroke-width="1.6" stroke-linecap="round"/>
 </svg>`;
 
+// כוס קפה הפוך: כוס נייר לבנה שמתרחבת למעלה, שרוול חום ומכסה
+export const coffeeSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
+  <path d="M6 9 L8 26 H16 L18 9 Z" fill="#FFFFFF" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M6.9 13.5 H17.1 L16.5 19.5 H7.5 Z" fill="#B8784A" stroke="#1B2333" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="4.5" y="5.5" width="15" height="4" rx="1.6" fill="#F4EFE6" stroke="#1B2333" stroke-width="2"/>
+  <rect x="9" y="3" width="6" height="3" rx="1" fill="#F4EFE6" stroke="#1B2333" stroke-width="1.6"/>
+</svg>`;
+
 // סמל הפריט של כל שלב (מונה הפריטים, ההישגים שלי)
-export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg };
+export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg };
 
 export const pauseSvg = `<svg viewBox="0 0 22 22" aria-hidden="true">
   <rect x="3.5" y="2.5" width="5" height="17" rx="1.6" fill="#FFF4E2" stroke="#1B2333" stroke-width="1.5"/>

@@ -157,6 +157,7 @@ export class Game {
       this.bonusCount = this.cpReached ? this.cpBonusCount : 0;
     }
     this.cartFlipped = distance >= this.plan.cart.d;
+    this.chaserBarked = false;
     this.challengeHit = false; // לסטטיסטיקה: פגיעה בתוך אתגר הדקה ה-90 (ההיפסטר). נקודת השמירה תמיד לפני האתגר
     this.endBonus(true);
     this.hearts = CONFIG.hit.hearts;
@@ -513,6 +514,12 @@ export class Game {
       this.world.flipCart();
       this.audio.play(this.level.challenge.sound || 'cart');
       this.audio.play('flock');
+    }
+    // הרודף בסוף השלב (הצ'יוואווה): נביחה כשהוא מופיע
+    const ch = this.level.challenge;
+    if (ch && ch.chaserSound && !this.chaserBarked && C.chaserSeconds && r.d >= this.plan.length - C.chaserSeconds * this.levelSpeed()) {
+      this.chaserBarked = true;
+      this.audio.play(ch.chaserSound);
     }
     // לפי המסלול (ולא לפי מה שכבר על המסך): יש אזהרות שנשמעות רגע לפני שהמכשול מופיע
     for (const o of this.plan.obstacles) {
