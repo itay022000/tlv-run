@@ -6,7 +6,7 @@ import { createRandom } from '../core/Random.js';
 export function buildLevel(level) {
   const L = CONFIG.levels[level.id];
   const rnd = createRandom(L.seed);
-  const speed = CONFIG.run.baseSpeed;
+  const speed = L.speed || CONFIG.run.baseSpeed; // המהירות עולה קלות משלב לשלב (האפיון, החלטה 1)
   const length = speed * CONFIG.run.levelSeconds; // ריצה נקייה = בדיוק 90 שניות
   const checkpoint = length * L.checkpointFraction;
   const cpClear = speed * L.checkpointClearSeconds;
@@ -20,9 +20,16 @@ export function buildLevel(level) {
   let d = speed * CONFIG.run.startDelaySeconds;
   let lastKind = null;
   let sameKindRun = 0;
+  // חסימה כפולה (שני נתיבים): רק בשלבים שמאפשרים, ולכל היותר פעם ב-X שניות (X מוגרל בטווח)
+  const dbl = L.doubleBlock;
+  let nextDoubleAt = dbl ? speed * rnd.range(dbl.minGapSeconds, dbl.maxGapSeconds) : Infinity;
+  // מכשולים משולבים (מהטיילת ואילך): מעט זוגות בחצי השני של השלב. תמיד נשאר מעבר אפשרי
+  const cmb = L.combos;
+  let combosLeft = cmb ? cmb.max : 0;
+  let nextComboAt = cmb ? challengeAt * cmb.fromFraction : Infinity;
   while (d < challengeAt) {
     if (Math.abs(d - checkpoint) < cpClear) {
-      d = checkpoint + cpClear;
+      d = checkpoint + cpClear + 0.01; // מעט מעבר, כדי שעיגול של מספרים עשרוניים לא ייתקע כאן
       continue;
     }
     // העלייה בתדירות הדרגתית ורציפה, עד תחילת האתגר
@@ -34,51 +41,45 @@ export function buildLevel(level) {
     sameKindRun = kind === lastKind ? sameKindRun + 1 : 1;
     lastKind = kind;
 
-    const def = level.obstacles[kind];
+    let def = level.obstacles[kind];
     let laneList;
-    if (kind !== 'block' && rnd.chance(L.fullWidthChance)) {
+    if (kind === 'block' && dbl && d >= nextDoubleAt && rnd.chance(dbl.chance)) {
+      // חסימה כפולה: שני נתיבים צמודים. תמיד נשאר נתיב פנוי אחד
+      const first = rnd.int(0, lanes - 2);
+      laneList = [first, first + 1];
+      nextDoubleAt = d + speed * rnd.range(dbl.minGapSeconds, dbl.maxGapSeconds);
+    } else if (kind !== 'block' && (def.alwaysFullWidth || rnd.chance(L.fullWidthChance))) {
       laneList = [...allLanes]; // מתפרס על כל הנתיבים: חייבים לקפוץ / לגלוש
     } else {
       laneList = [rnd.int(0, lanes - 1)];
     }
-    // חוק קבוע: תמיד נשאר נתיב פנוי. מכשולי block לא חוסמים יותר מנתיב אחד כאן (חסימה כפולה אסורה בשלב 1)
-    obstacles.push({ d, kind, def, lanes: laneList });
+    // שלב שבוחר בעצמו איזה מכשול חוסם (בטיילת: מי הולך ממול, לפי ההתקדמות בשלב)
+    if (kind === 'block' && level.pickBlock) def = level.pickBlock({ p, lanes: laneList.length, rnd });
+    // חוק קבוע: תמיד נשאר נתיב פנוי. מכשול חוסם לא חוסם יותר משני נתיבים
+    const main = { d, kind, def, lanes: laneList };
+    obstacles.push(main);
+    if (kind !== 'block' && combosLeft > 0 && d >= nextComboAt && rnd.chance(cmb.chance)) {
+      // זוג: אדם ממול בנתיב אחד, יחד עם כדור מטקות (גולשים בנתיב אחר) או ערימת חול על שני הנתיבים האחרים (קופצים)
+      const personLane = rnd.int(0, lanes - 1);
+      if (kind === 'low') main.lanes = allLanes.filter((l) => l !== personLane);
+      main.combo = true;
+      main.avoidLanes = [personLane];
+      const pdef = level.pickBlock ? level.pickBlock({ p, lanes: 1, rnd }) : level.obstacles.block;
+      obstacles.push({ d, kind: 'block', def: pdef, lanes: [personLane], combo: true });
+      combosLeft--;
+      nextComboAt = d + speed * cmb.minGapSeconds;
+    }
     d += spacingSec * speed;
   }
 
   // ---------- אתגר הדקה ה-90 ----------
+  // כל שלב בונה את האתגר שלו (level.challenge.plan). כאן רק המסגרת המשותפת
   const C = L.challenge;
-  // העגלה מעט אחרי תחילת האתגר, במקום פנוי מפנסים ודקלים בצד הדק
-  const cart = { d: challengeAt + (C ? C.cartOffsetMeters : 0) };
-  if (C && level.challenge) {
-    const ch = level.challenge;
-    const cStart = cart.d + C.leadInSeconds * speed;
-    let g = cStart;
-    let lastLane = -1;
-    let diveIntroduced = false;
-    let lastWasDive = false;
-    while (g < end) {
-      const p = Math.min(1, (g - cStart) / (end - cStart));
-      const spacingSec = C.spacingStart + (C.spacingEnd - C.spacingStart) * p;
-      const scale = C.baseScale * (1 + C.lateScale * p);
-      let dive = false;
-      if (p >= C.diveFromFraction && !lastWasDive) {
-        // השחף הצולל הראשון מופיע בוודאות, כדי שיהיה ברור שמשהו השתנה
-        dive = !diveIntroduced || rnd.chance(C.diveChance);
-        diveIntroduced = true;
-      }
-      if (dive) {
-        obstacles.push({ d: g, kind: 'high', def: ch.dive, lanes: [...allLanes], scale, challenge: true });
-      } else {
-        // שחף שנוחת: בנתיב אחר מהשחף הנוחת הקודם, כך שעוברים בזיגזג
-        const choices = allLanes.filter((l) => l !== lastLane);
-        const lane = rnd.pick(choices);
-        lastLane = lane;
-        obstacles.push({ d: g, kind: 'block', def: ch.land, lanes: [lane], scale, challenge: true });
-      }
-      lastWasDive = dive;
-      g += spacingSec * speed;
-    }
+  // נקודת הפתיחה של האתגר (בנמל: העגלה שמתהפכת), מעט אחרי תחילת האתגר
+  const cart = { d: challengeAt + (C ? C.cartOffsetMeters || 0 : 0) };
+  const cStart = cart.d + (C ? C.leadInSeconds * speed : 0);
+  if (C && level.challenge?.plan) {
+    level.challenge.plan({ C, rnd, speed, start: cStart, end, allLanes, obstacles });
   }
 
   // ---------- בונוסים: אחד בהתחלה, אחד לפני נקודת השמירה ואחד לפני האתגר ----------
@@ -96,7 +97,7 @@ export function buildLevel(level) {
   for (const target of targets) {
     const win = B.searchSeconds * speed;
     const near = obstacles
-      .filter((o) => !o.challenge && !o.bonus && o.kind !== 'block' && Math.abs(o.d - target) < win && o.d < lastBonusD)
+      .filter((o) => !o.challenge && !o.bonus && !o.combo && o.kind !== 'block' && Math.abs(o.d - target) < win && o.d < lastBonusD)
       .sort((a, b) => Math.abs(a.d - target) - Math.abs(b.d - target));
     const o = near.find((x) => x.kind === 'low' && x.lanes.length === 1)
       || near.find((x) => x.kind === 'high' && x.lanes.length === 1)
@@ -121,8 +122,10 @@ export function buildLevel(level) {
   const nearOf = (s) => obstacles.find((o) => o.d > s - 2 && o.d < s + trailSpan + 2);
 
   // קשת מעל מכשול נמוך: נאספת בקפיצה בזמן
+  // נתיב לשובל: לא נתיב שחסום על ידי מכשול אחר באותו מקום (מכשול משולב)
+  const trailLane = (o) => rnd.pick(o.lanes.filter((l) => !(o.avoidLanes || []).includes(l)));
   const arcTrail = (o) => {
-    const lane = rnd.pick(o.lanes);
+    const lane = trailLane(o);
     const n = I.trailLength;
     const arcSpacing = (jumpRange * 0.8) / (n - 1);
     for (let k = 0; k < n; k++) {
@@ -134,16 +137,16 @@ export function buildLevel(level) {
   };
   // שובל נמוך מתחת למכשול גבוה: נאסף בגלישה
   const lowTrail = (o) => {
-    const lane = rnd.pick(o.lanes);
+    const lane = trailLane(o);
     for (let k = 0; k < I.trailLength; k++) {
       items.push({ d: o.d + (k - (I.trailLength - 1) / 2) * I.spacing, lane, h: I.lowHeight });
     }
   };
   // שובל שעובר מנתיב לנתיב: מתחיל בנתיב של המכשול החוסם, ועובר לנתיב פנוי ממש בזמן
   const switchTrail = (o) => {
-    const L0 = o.lanes[0];
+    const L0 = rnd.pick(o.lanes);
     const others = obstacles.filter((x) => x !== o && Math.abs(x.d - o.d) < speed * 2.2);
-    const options = [L0 - 1, L0 + 1].filter((l) => l >= 0 && l < lanes &&
+    const options = [L0 - 1, L0 + 1].filter((l) => l >= 0 && l < lanes && !o.lanes.includes(l) &&
       !others.some((x) => x.kind === 'block' && x.lanes.includes(l)));
     if (!options.length) return false;
     const L1 = rnd.pick(options);
@@ -197,16 +200,16 @@ export function buildLevel(level) {
 
   // השלב הרגיל: שובל כל כמה שניות
   for (let s = speed * 1.2; s < challengeAt - trailSpan; s += I.trailEverySeconds * speed) trailFor(s, true);
-  // האתגר: פחות שובלים, ורק כאלה שקשורים לשחפים (גלישה מתחת לצוללים, זיגזג בין הנוחתים)
+  // האתגר: פחות שובלים, ורק כאלה שקשורים למכשולי האתגר (קשת מעל נמוך, גלישה מתחת לגבוה, זיגזג בחוסם)
   if (C) {
-    const cStart = cart.d + C.leadInSeconds * speed;
-    const gulls = obstacles.filter((o) => o.challenge);
+    const chal = obstacles.filter((o) => o.challenge && !o.noTrail);
     for (let s = cStart; s < end - trailSpan; s += C.trailEverySeconds * speed) {
-      // השחף הקרוב ביותר לנקודה (שעוד אין לו שובל)
-      const g = gulls.filter((o) => !usedObstacles.has(o) && o.d - trailSpan > s - speed)
+      // מכשול האתגר הקרוב ביותר לנקודה (שעוד אין לו שובל)
+      const g = chal.filter((o) => !usedObstacles.has(o) && o.d - trailSpan > s - speed)
         .sort((a, b) => Math.abs(a.d - s) - Math.abs(b.d - s))[0];
       if (!g) continue;
       if (g.kind === 'high') lowTrail(g);
+      else if (g.kind === 'low') arcTrail(g);
       else if (!switchTrail(g)) continue;
       usedObstacles.add(g);
     }
@@ -214,10 +217,11 @@ export function buildLevel(level) {
 
   items.sort((a, b) => a.d - b.d);
   items.forEach((it, i) => { it.id = i; it.collected = false; });
+  obstacles.sort((a, b) => a.d - b.d);
   obstacles.forEach((o, i) => { o.id = i; });
 
   return {
-    length, checkpoint, challengeAt, cart, obstacles, items, bonuses,
+    length, checkpoint, challengeAt, cart, obstacles, items, bonuses, speed,
     totalItems: items.length,
   };
 }

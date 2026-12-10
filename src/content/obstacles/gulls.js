@@ -205,3 +205,33 @@ export const gullDive = {
     });
   },
 };
+
+// מסלול האתגר: שחפים נוחתים בזיגזג, ומאמצע האתגר גם שחפים צוללים.
+// ctx: C (המספרים מ-config), rnd, speed, start, end, allLanes, obstacles (מוסיפים לתוכה)
+export function planGulls({ C, rnd, speed, start, end, allLanes, obstacles }) {
+  let g = start;
+  let lastLane = -1;
+  let diveIntroduced = false;
+  let lastWasDive = false;
+  while (g < end) {
+    const p = Math.min(1, (g - start) / (end - start));
+    const spacingSec = C.spacingStart + (C.spacingEnd - C.spacingStart) * p;
+    const scale = C.baseScale * (1 + C.lateScale * p);
+    let dive = false;
+    if (p >= C.diveFromFraction && !lastWasDive) {
+      // השחף הצולל הראשון מופיע בוודאות, כדי שיהיה ברור שמשהו השתנה
+      dive = !diveIntroduced || rnd.chance(C.diveChance);
+      diveIntroduced = true;
+    }
+    if (dive) {
+      obstacles.push({ d: g, kind: 'high', def: gullDive, lanes: [...allLanes], scale, challenge: true });
+    } else {
+      // שחף שנוחת: בנתיב אחר מהשחף הנוחת הקודם, כך שעוברים בזיגזג
+      const lane = rnd.pick(allLanes.filter((l) => l !== lastLane));
+      lastLane = lane;
+      obstacles.push({ d: g, kind: 'block', def: gullLand, lanes: [lane], scale, challenge: true });
+    }
+    lastWasDive = dive;
+    g += spacingSec * speed;
+  }
+}

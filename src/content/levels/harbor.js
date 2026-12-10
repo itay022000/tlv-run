@@ -1,7 +1,7 @@
 // שלב 1: הנמל. הגדרת השלב כנתונים: שם, מכשולים, פריט, תפאורה וצבעים.
 // המספרים (מרווחים, משך מעידה וכו') נמצאים ב-config.js תחת levels.harbor.
 import { harborObstacles } from '../obstacles/harbor.js';
-import { gullLand, gullDive, buildFlock, animateFlock } from '../obstacles/gulls.js';
+import { planGulls, buildFlock, animateFlock } from '../obstacles/gulls.js';
 import {
   HARBOR_COLORS, buildHarborChunk, buildSea, buildSky, buildSkyline,
   buildIceCream, buildCheckpoint, buildFinish, buildCart, buildScoop, CART_WIDTH,
@@ -16,8 +16,7 @@ export const harbor = {
   // אתגר הדקה ה-90: מתקפת השחפים. העגלה שמתהפכת מסמנת את ההתחלה
   challenge: {
     name: 'מתקפת השחפים',
-    land: gullLand,
-    dive: gullDive,
+    plan: planGulls,
     buildProp: buildCart,
     propWidth: CART_WIDTH,
     buildDebris: buildScoop,

@@ -25,7 +25,6 @@ export class App {
         openSettings: () => this.openSettings(true),
         isMuted: () => this.save.data.settings.muted,
         toggleMute: () => this.toggleMute(false),
-        hint: (id) => this.save.takeHint(id),
       },
     });
     this.applySettings();
@@ -80,6 +79,7 @@ export class App {
         onAchievements: () => { this.click(); this.go('achievements'); },
         onSettings: () => { this.click(); this.go('settings'); },
         onTraining: () => this.practice(),
+        notice: params.notice,
       }),
       chars: () => Menus.charactersScreen({
         save: this.save,
@@ -206,6 +206,8 @@ export class App {
       onChange: (patch) => { this.save.setSettings(patch); this.applySettings(); },
       onBack: () => (fromPause ? close() : this.back()),
       onDelete: () => { this.click(); this.confirmDelete(); },
+      // זמני, לבדיקות: חזרה למפה עם הודעה. יוסר בשלב הליטוש
+      onTestUnlock: (on) => { this.click(); this.go('map', { notice: on ? 'כל השלבים שנבנו פתוחים (בדיקות)' : 'השלבים נסגרו בחזרה' }); },
     });
   }
 

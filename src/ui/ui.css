@@ -646,3 +646,4 @@ html, body {
 .map-bar .char-chip { padding: 2px 4px; }
 .chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; }
 .char-chip:active .chip-change { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
+

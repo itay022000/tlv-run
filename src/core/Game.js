@@ -21,7 +21,7 @@ const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "די�
 const PLAY_STATES = ['intro', 'running', 'oops', 'finishing']; // מצבים שבהם המקלדת שולטת בדמות
 
 export class Game {
-  // hooks: onFinish(result), onExitToMap(), openSettings(), isMuted(), toggleMute(), hint(id) — מגיעים מ-App
+  // hooks: onFinish(result), onExitToMap(), openSettings(), isMuted(), toggleMute() — מגיעים מ-App
   constructor({ app, canvas, ui, level, hooks }) {
     this.app = app;
     this.canvas = canvas;
@@ -178,22 +178,34 @@ export class Game {
     this.hud.setTutorial(false);
     this.resetRun(0, true);
     this.runner.reset(-CONFIG.ui.introMeters);
-    this.world.update(0, this.runner, 1, CONFIG.run.baseSpeed);
+    this.world.update(0, this.runner, 1, this.levelSpeed());
     this.hud.show(true);
     this.state = 'intro';
     this.input.clear();
     this.levelNameEl = Screens.showLevelName(this.ui, levelMeta(level.id));
   }
 
-  // שלב אחר: בונים מחדש את המסלול והעולם (כרגע יש רק את הנמל, כך שזה לא קורה עדיין)
+  // שלב אחר: המסלול והעולם שלו (נבנים בפעם הראשונה בלבד)
   loadLevel(level) {
     this.level = level;
-    this.plan = buildLevel(level);
     this.levelCfg = CONFIG.levels[level.id];
-    this.world = new World(level, this.plan, this.track, this.debug);
-    this.main = { world: this.world, plan: this.plan };
+    // עולם שכבר נבנה נשמר, כדי לא לבנות מחדש (ולא לבזבז זיכרון) במעבר בין שלבים
+    this.worlds = this.worlds || new Map([[this.main.world.level.id, this.main]]);
+    let w = this.worlds.get(level.id);
+    if (!w) {
+      const plan = buildLevel(level);
+      w = { world: new World(level, plan, this.track, this.debug), plan };
+      this.worlds.set(level.id, w);
+    }
+    this.world = w.world;
+    this.plan = w.plan;
+    this.main = w;
+    this.hud.setLevel(level.id);
     this.layout();
   }
+
+  // מהירות הריצה של השלב הנוכחי (או של הדמו)
+  levelSpeed() { return this.plan.speed || CONFIG.run.baseSpeed; }
 
   useWorld(world, plan) {
     if (this.world === world) return;
@@ -218,7 +230,7 @@ export class Game {
     this.resetRun(0, true);
     this.plan.bonuses.forEach((b) => { b.type = 'shield'; }); // בדמו תמיד המגן
     this.runner.reset(-CONFIG.ui.introMeters);
-    this.world.update(0, this.runner, 1, CONFIG.run.baseSpeed);
+    this.world.update(0, this.runner, 1, this.levelSpeed());
     this.hud.show(true);
     this.hud.setTutorial(true);
     this.state = 'intro';
@@ -251,7 +263,7 @@ export class Game {
   }
 
   clearOverlays() {
-    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl', 'hintEl']) {
+    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl']) {
       this[k]?.remove();
       this[k] = null;
     }
@@ -359,8 +371,6 @@ export class Game {
       const saved = this.hearts < 1;
       this.hearts = Math.max(1, this.hearts);
       this.tutorial.onHit(saved);
-    } else if (this.hearts === CONFIG.hit.hearts - 1) {
-      this.firstRunHint('firstHit', 'נשארו 2 לבבות');
     }
     const last = this.hearts <= 0;
     this.audio.play('hit', { last });
@@ -393,7 +403,7 @@ export class Game {
   // ---------- לוגיקה ----------
   step(dt) {
     const r = this.runner;
-    let speed = CONFIG.run.baseSpeed * r.speedFactor();
+    let speed = this.levelSpeed() * r.speedFactor();
     if (this.bonusType === 'skate') speed *= CONFIG.bonus.skateSpeedFactor;
     if (this.state === 'finishing') {
       this.finishTimer += dt;
@@ -494,24 +504,25 @@ export class Game {
     }
   }
 
-  // צווחות אזהרה לשחפים, והעגלה שמתהפכת בתחילת האתגר
+  // אזהרות קוליות (צווחות שחפים, "טק-טק" של מטקות, מלמול של אנשים ממול), והעגלה שמתהפכת בתחילת האתגר
   checkChallenge(speed) {
     const r = this.runner;
-    const C = this.levelCfg.challenge;
-    if (!C) return;
-    if (!this.cartFlipped && r.d >= this.plan.cart.d - C.cartFlipSeconds * CONFIG.run.baseSpeed) {
+    const C = this.levelCfg.challenge || {};
+    if (C.cartFlipSeconds && !this.cartFlipped && r.d >= this.plan.cart.d - C.cartFlipSeconds * this.levelSpeed()) {
       this.cartFlipped = true;
       this.world.flipCart();
       this.audio.play(this.level.challenge.sound || 'cart');
       this.audio.play('flock');
     }
-    for (const a of this.world.activeObstacles) {
-      const o = a.data;
-      if (!o.def.warnSound || o.warned || o.hit) continue;
-      if (o.d - r.d < C.warnSeconds * Math.max(1, speed)) {
-        o.warned = true;
-        this.audio.play(o.def.warnSound, { pan: this.world.obstacleCenterX(o) / 4 });
-      }
+    // לפי המסלול (ולא לפי מה שכבר על המסך): יש אזהרות שנשמעות רגע לפני שהמכשול מופיע
+    for (const o of this.plan.obstacles) {
+      if (o.d < r.d) continue;
+      const sound = o.warnSound || o.def.warnSound;
+      if (!sound || o.warned || o.hit) continue;
+      const ws = typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1;
+      if (o.d - r.d > ws * Math.max(1, speed)) break; // המכשולים ממוינים לפי מרחק
+      o.warned = true;
+      this.audio.play(sound, { pan: this.world.obstacleCenterX(o) / 4 });
     }
   }
 
@@ -522,8 +533,7 @@ export class Game {
       this.cpCount = this.count;
       this.cpBonusCount = this.bonusCount;
       this.audio.play('checkpoint');
-      this.world.burstConfetti(r.d, CONFIG.run.baseSpeed);
-      this.firstRunHint('checkpoint', 'מכאן ממשיכים אם נגמרים הלבבות');
+      this.world.burstConfetti(r.d, this.levelSpeed());
     }
     if (r.d >= this.plan.length) {
       this.state = 'finishing';
@@ -531,15 +541,8 @@ export class Game {
       this.input.clear();
       this.endBonus(true);
       this.audio.play('finish');
-      this.world.burstConfetti(r.d, CONFIG.run.baseSpeed * 0.3); // בסיום הדמות מאטה
+      this.world.burstConfetti(r.d, this.levelSpeed() * 0.3); // בסיום הדמות מאטה
     }
-  }
-
-  // הסברים קצרים בריצה הראשונה בשלב 1 (כל אחד מוצג פעם אחת בלבד), בלי לעצור את המשחק
-  firstRunHint(id, text) {
-    if (this.tutorial || this.level.id !== 'harbor' || !this.hooks.hint?.(id)) return;
-    this.hintEl?.remove();
-    this.hintEl = Screens.showBubble(this.ui, text, { seconds: CONFIG.tutorial.hintSeconds });
   }
 
   // ---------- פריים ----------
@@ -587,7 +590,7 @@ export class Game {
 
     const animDt = this.state === 'paused' ? 0 : dt * this.timeScale;
     const view = this.bonusType === 'skate' ? CONFIG.bonus.skateViewFactor : 1;
-    this.world.update(animDt, this.runner, view, this.speed || CONFIG.run.baseSpeed);
+    this.world.update(animDt, this.runner, view, this.speed || this.levelSpeed());
     this.renderer.render(this.world.scene, this.world.camera);
     this.adaptQuality(dt);
     if (this.debugEl) this.updateDebug(dt);
@@ -617,7 +620,7 @@ export class Game {
     const r = this.runner;
     this.debugEl.textContent =
       `FPS ${fps}  pr ${this.pixelRatio}\ndraws ${info.calls}  tris ${info.triangles}\n` +
-      `d ${r.d.toFixed(1)} / ${this.plan.length.toFixed(0)}  t ${(r.d / CONFIG.run.baseSpeed).toFixed(1)}s\n` +
+      `d ${r.d.toFixed(1)} / ${this.plan.length.toFixed(0)}  t ${(r.d / this.levelSpeed()).toFixed(1)}s\n` +
       `items ${this.count}/${this.plan.totalItems}  obstacles ${this.plan.obstacles.length}\n` +
       `bonus ${this.bonusType || '-'} ${this.bonus ? this.bonus.t.toFixed(1) : ''}  state ${this.state}`;
   }

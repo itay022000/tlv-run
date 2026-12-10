@@ -15,6 +15,14 @@ export class Audio {
     this.noiseBuf = null;
     this.sfxVolume = CONFIG.settings.sfxVolume;
     this.muted = false;
+    // בטלפון הצליל "נרדם" כשעוברים לאפליקציה אחרת, נועלים את המסך או מקבלים שיחה.
+    // לכן מעירים אותו בכל נגיעה או מקש, ולא רק בלחיצה על "שחק"
+    const wake = () => {
+      if (!this.ctx || this.ctx.state !== 'running' || (this.silentEl && this.silentEl.paused)) this.unlock();
+    };
+    for (const ev of ['pointerdown', 'touchend', 'keydown']) {
+      window.addEventListener(ev, wake, { capture: true, passive: true });
+    }
   }
 
   // עוצמת האפקטים והשתקה, מתוך מסך ההגדרות
@@ -45,10 +53,49 @@ export class Audio {
         const data = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      this.playInSilentMode();
+      if (this.ctx.state !== 'running') this.ctx.resume();
+      // באייפונים ישנים resume לבד לא מספיק: צריך לנגן משהו מתוך הלחיצה עצמה
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      src.connect(this.ctx.destination);
+      src.start(0);
     } catch (e) {
       this.ctx = null;
     }
+  }
+
+  // באייפון, כשהמתג בצד על "שקט", הוא משתיק צלילים של אתרים. החלטנו לנגן גם אז.
+  // בגרסאות חדשות יש לזה הגדרה ישירה. בישנות, קובץ שקט שמתנגן בלולאה (נוצר כאן בקוד)
+  // גורם לאייפון להתייחס לדף כמו לנגן מדיה, ואז הצלילים לא מושתקים.
+  playInSilentMode() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (e) { /* לא נתמך */ }
+    if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent))) return;
+    try {
+      if (!this.silentEl) {
+        const rate = 8000, n = rate / 2; // חצי שנייה של שקט
+        const buf = new ArrayBuffer(44 + n * 2);
+        const v = new DataView(buf);
+        const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+        str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt ');
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true);
+        v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+        const el = document.createElement('audio');
+        el.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+        el.loop = true;
+        el.setAttribute('playsinline', '');
+        el.setAttribute('x-webkit-airplay', 'deny');
+        this.silentEl = el;
+        // כשהדף מוסתר עוצרים את הקובץ השקט, כדי שלא יופיע נגן במסך הנעילה
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) el.pause();
+        });
+      }
+      if (this.silentEl.paused && !document.hidden) this.silentEl.play().catch(() => {});
+    } catch (e) { /* לא נתמך */ }
   }
 
   // בוחר וריאציה (0..2) שונה מהקודמת של אותו צליל
@@ -273,6 +320,73 @@ export class Audio {
     this.noise({ dur: 0.35, peak: 0.14, f: 300, type: 'lowpass', q: 0.6 });
     this.tone({ type: 'square', f0: 180, f1: 90, dur: 0.25, peak: 0.04, delay: 0.05 });
     [1200, 1500, 1050].forEach((f, i) => this.tone({ type: 'triangle', f0: f, f1: f * 0.9, dur: 0.12, peak: 0.03, delay: 0.25 + i * 0.09 }));
+  }
+
+  // ----- הטיילת (זמני: במקום משפטים מדוברים כמו "יאללה, תתקדמו!" יגיעו קולות אמיתיים בשלב בנייה 12) -----
+  // מלמול / צחוק קצר של אנשים שבאים ממול, מהצד שלהם
+  voice(f, dur, delay, pan, peak = 0.03, vowel = 900) {
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const filt = this.ctx.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * (0.9 + Math.random() * 0.25), t + dur);
+    filt.type = 'bandpass';
+    filt.frequency.value = vowel;
+    filt.Q.value = 2.5;
+    this.env(g, t, 0.03, peak, dur);
+    o.connect(filt);
+    filt.connect(g);
+    let out = g;
+    if (pan && this.ctx.createStereoPanner) {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(p);
+      out = p;
+    }
+    out.connect(this.master);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  sfx_crowd({ pan = 0 } = {}) {
+    if (!this.begin(0.8, 1)) return;
+    const v = this.variant('crowd');
+    if (v === 2) {
+      // צחוק קצר: "הה-הה-הה"
+      for (let i = 0; i < 4; i++) this.voice(260 - i * 12, 0.09, i * 0.13, pan, 0.035, 1100);
+    } else {
+      // מלמול של משפט קצר, בשני קולות
+      const base = v === 0 ? 180 : 230;
+      const syl = [0, 0.14, 0.26, 0.42, 0.55];
+      syl.forEach((dl, i) => this.voice(base * (1 + (i % 2) * 0.12), 0.11, dl, pan, 0.028, 700 + (i % 3) * 250));
+    }
+  }
+
+  // "טק-טק" של מטקות: רגוע בהתחלה, מהיר בסוף המסדרון
+  tak(delay, pan, peak = 0.09, f = 1400) {
+    this.noise({ dur: 0.035, peak, f, q: 4, delay });
+    this.tone({ type: 'triangle', f0: f * 0.55, f1: f * 0.4, dur: 0.04, peak: peak * 0.6, delay, pan });
+  }
+  sfx_takSlow({ pan = 0 } = {}) {
+    if (!this.begin(0.5, 2)) return;
+    const v = this.variant('takSlow');
+    this.tak(0, pan, 0.08, 1300 + v * 80);
+    this.tak(0.3, -pan, 0.08, 1250 + v * 80);
+  }
+  sfx_takFast({ pan = 0 } = {}) {
+    if (!this.begin(0.5, 2)) return;
+    const v = this.variant('takFast');
+    [0, 0.15, 0.3].forEach((dl, i) => this.tak(dl, i % 2 ? -pan : pan, 0.09, 1350 + v * 80));
+  }
+  // האלוף בספידו: "הופ!" ואז "בום" עמוק של מכה חזקה
+  sfx_champion() {
+    if (!this.begin(1.0, 2)) return;
+    this.voice(210, 0.18, 0, 0.4, 0.05, 800);
+    this.voice(260, 0.12, 0.05, 0.4, 0.04, 1200);
+    this.tak(0.55, 0.3, 0.14, 1100);
+    this.tone({ type: 'sine', f0: 120, f1: 45, dur: 0.45, peak: 0.22, delay: 0.56 });
   }
 
   sfx_ui() {

@@ -108,14 +108,14 @@ export class Tutorial {
     }
   }
 
-  // כשהדמות כבר בנתיב של המגן, הנתיבים האחרים "נחסמים" זמנית (אי אפשר לעבור נתיב) עד שהמגן נאסף,
-  // כדי שלא יפספסו אותו. רק סביב המגן: מההדגמה שלו ועד מעט אחריו
+  // כשהדמות כבר בנתיב של המגן, הנתיבים האחרים "נחסמים" (אי אפשר לעבור נתיב) ברצף: עד שהמגן נאסף,
+  // וממשיכים עד אחרי האופניים שהמגן מעיף, כדי שלא יסטו לנתיב אחר ויפספסו חלק מההדגמה
   bonusLaneLocked() {
     const b = this.game.plan.bonuses[0];
     const r = this.game.runner;
-    if (!b || b.collected || this.waiting?.action === 'bonus') return false;
-    const dist = b.d - r.d;
-    return dist <= CONFIG.tutorial.slowMeters && dist >= -1 && r.lane === b.lane && !r.changingLane;
+    if (!b || this.waiting?.action === 'bonus') return false;
+    const testD = CONFIG.tutorial.shieldTestAt;
+    return b.d - r.d <= CONFIG.tutorial.slowMeters && r.d <= testD + 1.5 && r.lane === b.lane && !r.changingLane;
   }
 
   onAction(action) {
