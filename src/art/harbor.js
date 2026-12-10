@@ -284,18 +284,37 @@ export function buildSkyline() {
   return new THREE.Mesh(geo, mat);
 }
 
-// גלידה: הפריט לאיסוף בנמל
+// גלידה: הפריט לאיסוף בנמל. כמו הסמל במונה: גביע וופל עם פסים, כדור ורוד אחד גדול עם שוליים נוטפים, ודובדבן
 export function buildIceCream() {
   const parts = [];
-  const c = cone(0.17, 0.42, '#E2A65C', 6, 0, 0, 0);
+  // גביע וופל
+  const c = cone(0.2, 0.5, '#E2A65C', 10, 0, 0, 0);
   c.rotateX(Math.PI);
-  c.translate(0, 0.42, 0);
+  c.translate(0, 0.5, 0);
   parts.push(c);
-  parts.push(ball(0.2, '#FF9EB5', 0, 0.5, 0));
-  parts.push(ball(0.15, '#FFF4E2', 0.03, 0.68, 0.02));
-  parts.push(ball(0.05, '#E63946', 0.02, 0.83, 0.03));
+  // פסי וופל: טבעות דקות וכהות לאורך הגביע
+  for (const [y, r] of [[0.16, 0.075], [0.29, 0.125], [0.41, 0.17]]) {
+    const ring = new THREE.TorusGeometry(r, 0.012, 3, 12);
+    ring.rotateX(Math.PI / 2);
+    ring.translate(0, y, 0);
+    parts.push(paint(ring, '#B97E3A'));
+  }
+  // כדור גלידה ורוד, עם שוליים נוטפים מעל הגביע
+  const scoop = ball(0.25, '#FF9EB5', 0, 0.66, 0, 1);
+  parts.push(scoop);
+  const rim = new THREE.TorusGeometry(0.21, 0.06, 5, 12);
+  rim.rotateX(Math.PI / 2);
+  rim.translate(0, 0.53, 0);
+  parts.push(paint(rim, '#FF9EB5'));
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.4;
+    parts.push(ball(0.05, '#FF9EB5', Math.cos(a) * 0.2, 0.48 - (k % 2) * 0.04, Math.sin(a) * 0.2));
+  }
+  // דובדבן עם עוקץ
+  parts.push(ball(0.075, '#E63946', 0.03, 0.95, 0.02, 1));
+  parts.push(box(0.015, 0.1, 0.015, '#3F7A3A', 0.05, 1.0, 0.02));
   const g = merge(parts);
-  g.translate(0, -0.42, 0);
+  g.translate(0, -0.5, 0);
   return g;
 }
 
