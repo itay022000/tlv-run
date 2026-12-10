@@ -38,6 +38,7 @@ export class World {
     this.buildScenery();
     this.buildMarkers();
     this.buildChallengeProp();
+    this.buildChaser();
     this.buildRunnerView();
     this.confetti = new Confetti(this.scene, 140, CONFIG.fx.confettiMinHeight);
 
@@ -66,6 +67,8 @@ export class World {
       this.chunkGeos.push(sc.buildChunk(sc.chunkLength, i, rnd.next));
     }
     this.chunkLen = sc.chunkLength;
+    // מקטע פתיחה מיוחד (כיכר הבימה ברוטשילד): בנקודת ההתחלה ומאחוריה
+    this.startChunkGeo = sc.buildStartChunk ? sc.buildStartChunk(sc.chunkLength, rnd.next) : null;
     const needed = Math.ceil((CONFIG.render.fogFar + 30) / sc.chunkLength) + 1;
     this.chunks = [];
     for (let i = 0; i < needed; i++) {
@@ -117,6 +120,33 @@ export class World {
       this.scoops.push({ mesh: m, v: new THREE.Vector3() });
     }
     this.cartT = -1;
+  }
+
+  // רודף בשניות האחרונות של השלב (הצ'יוואווה עם הסוודר ברוטשילד): קישוט מאחורי הרץ, לא פוגע
+  buildChaser() {
+    const ch = this.level.challenge;
+    if (!ch || !ch.buildChaser) return;
+    this.chaser = ch.buildChaser();
+    this.chaser.visible = false;
+    this.scene.add(this.chaser);
+    this.chaserX = 0;
+  }
+
+  updateChaser(dt, runner, speed) {
+    if (!this.chaser) return;
+    const C = CONFIG.levels[this.level.id].challenge;
+    const startD = this.plan.length - C.chaserSeconds * speed;
+    const on = runner.d >= startD && runner.d < this.plan.length + speed * 2;
+    this.chaser.visible = on;
+    if (!on) return;
+    // נכנס מאחור, נשאר כשני מטרים מאחורי הרץ, קצת לצד, ומתקרב ומתרחק כאילו הוא כמעט משיג אותו
+    const k = Math.min(1, (runner.d - startD) / (speed * 0.8));
+    const gap = 2.2 + (1 - k) * 4 + Math.sin(this.time * 2.3) * 0.4;
+    const side = runner.x <= 0 ? 0.75 : -0.75;
+    this.chaserX += (runner.x + side - this.chaserX) * (1 - Math.exp(-dt * 5));
+    this.chaser.position.set(this.chaserX, 0, -(runner.d - gap));
+    this.chaser.rotation.y = Math.PI; // פונה קדימה, אחרי הרץ
+    this.level.challenge.animateChaser(this.chaser, this.time);
   }
 
   flipCart() {
@@ -320,6 +350,7 @@ export class World {
     const d = runner.d;
     this.spawnAndCull(d, viewFactor);
     this.updateCart(dt);
+    this.updateChaser(dt, runner, speed);
     this.confetti.update(dt);
 
     // מקטעי תפאורה
@@ -328,7 +359,9 @@ export class World {
       const k = k0 + i;
       if (c.index !== k) {
         c.index = k;
-        c.mesh.geometry = this.chunkGeos[((k % this.chunkGeos.length) + this.chunkGeos.length) % this.chunkGeos.length];
+        c.mesh.geometry = this.startChunkGeo && (k === 0 || k === -1)
+          ? this.startChunkGeo
+          : this.chunkGeos[((k % this.chunkGeos.length) + this.chunkGeos.length) % this.chunkGeos.length];
         c.mesh.position.set(0, 0, -k * this.chunkLen);
         c.mesh.updateMatrix();
       }
