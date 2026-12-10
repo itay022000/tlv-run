@@ -25,7 +25,6 @@ export class App {
         openSettings: () => this.openSettings(true),
         isMuted: () => this.save.data.settings.muted,
         toggleMute: () => this.toggleMute(false),
-        hint: (id) => this.save.takeHint(id),
       },
     });
     this.applySettings();

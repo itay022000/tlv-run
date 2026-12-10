@@ -20,7 +20,6 @@ function fresh() {
     selectedLevel: 'harbor', // השלב האחרון שנבחר במפה
     settings: { music: CONFIG.settings.musicVolume, sfx: CONFIG.settings.sfxVolume, muted: false },
     tutorialDone: false, // ההדרכה "חימום על המזח" הוצגה (או שדילגו עליה)
-    hints: {}, // הסברים בריצה הראשונה בשלב 1 שכבר הוצגו: checkpoint, firstHit
   };
 }
 
@@ -36,7 +35,6 @@ function normalize(d) {
     totals: { ...f.totals, ...(d.totals || {}), items: { ...((d.totals && d.totals.items) || {}) } },
     unlocked: Array.isArray(d.unlocked) && d.unlocked.includes('runner') ? d.unlocked : ['runner', ...(d.unlocked || [])],
     settings: { ...f.settings, ...(d.settings || {}) },
-    hints: { ...(d.hints || {}) },
   };
 }
 
@@ -140,11 +138,4 @@ export class Save {
   setSelectedLevel(id) { this.data.selectedLevel = id; this.write(); }
   setSettings(patch) { Object.assign(this.data.settings, patch); this.write(); }
   setTutorialDone() { if (!this.data.tutorialDone) { this.data.tutorialDone = true; this.write(); } }
-  // הסבר בריצה הראשונה: מחזיר true פעם אחת בלבד לכל הסבר
-  takeHint(id) {
-    if (this.data.hints[id]) return false;
-    this.data.hints[id] = true;
-    this.write();
-    return true;
-  }
 }

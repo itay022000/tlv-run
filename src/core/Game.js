@@ -21,7 +21,7 @@ const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "די�
 const PLAY_STATES = ['intro', 'running', 'oops', 'finishing']; // מצבים שבהם המקלדת שולטת בדמות
 
 export class Game {
-  // hooks: onFinish(result), onExitToMap(), openSettings(), isMuted(), toggleMute(), hint(id) — מגיעים מ-App
+  // hooks: onFinish(result), onExitToMap(), openSettings(), isMuted(), toggleMute() — מגיעים מ-App
   constructor({ app, canvas, ui, level, hooks }) {
     this.app = app;
     this.canvas = canvas;
@@ -251,7 +251,7 @@ export class Game {
   }
 
   clearOverlays() {
-    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl', 'hintEl']) {
+    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl']) {
       this[k]?.remove();
       this[k] = null;
     }
@@ -359,8 +359,6 @@ export class Game {
       const saved = this.hearts < 1;
       this.hearts = Math.max(1, this.hearts);
       this.tutorial.onHit(saved);
-    } else if (this.hearts === CONFIG.hit.hearts - 1) {
-      this.firstRunHint('firstHit', 'נשארו 2 לבבות');
     }
     const last = this.hearts <= 0;
     this.audio.play('hit', { last });
@@ -523,7 +521,6 @@ export class Game {
       this.cpBonusCount = this.bonusCount;
       this.audio.play('checkpoint');
       this.world.burstConfetti(r.d, CONFIG.run.baseSpeed);
-      this.firstRunHint('checkpoint', 'מכאן ממשיכים אם נגמרים הלבבות');
     }
     if (r.d >= this.plan.length) {
       this.state = 'finishing';
@@ -533,13 +530,6 @@ export class Game {
       this.audio.play('finish');
       this.world.burstConfetti(r.d, CONFIG.run.baseSpeed * 0.3); // בסיום הדמות מאטה
     }
-  }
-
-  // הסברים קצרים בריצה הראשונה בשלב 1 (כל אחד מוצג פעם אחת בלבד), בלי לעצור את המשחק
-  firstRunHint(id, text) {
-    if (this.tutorial || this.level.id !== 'harbor' || !this.hooks.hint?.(id)) return;
-    this.hintEl?.remove();
-    this.hintEl = Screens.showBubble(this.ui, text, { seconds: CONFIG.tutorial.hintSeconds });
   }
 
   // ---------- פריים ----------
