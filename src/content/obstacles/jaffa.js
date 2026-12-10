@@ -3,7 +3,7 @@
 //  - קשת אבן נמוכה (high): קשת על כל רוחב הסמטה. גולשים מתחתיה.
 //  - דוכן פשפשים (block, סטטי): שולחן עם עתיקות וגגון. עוברים נתיב. לפעמים דוכן גדול על שני נתיבים.
 // אתגר הדקה ה-90 "מפולת העתיקות": דוכן מתמוטט מאחור, ועתיקות עפות מעל הראש, נוחתות בנתיב שלפני הרץ
-// ומתגלגלות במורד, לאט יותר ממנו. כורסה, פטיפון וקומקום: קופצים. שטיח מעופף: גולשים. שעון סבא: עוברים נתיב.
+// ומתגלגלות במורד, לאט יותר ממנו. כורסה, פטיפון וקומקום: קופצים. שטיח שנתפס על חבל כביסה מעל השביל: גולשים. שעון סבא: עוברים נתיב.
 // בסוף, המוכר רץ אחרי הסחורה וצועק (קישוט, לא פוגע). הכל בנוי בקוד (צורות Low-poly מקוריות).
 import * as THREE from 'three';
 import { CONFIG } from '../../config.js';
@@ -125,17 +125,18 @@ export const fleaStall = {
 const shadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.25, depthWrite: false });
 const shadowGeo = new THREE.CircleGeometry(0.6, 12).rotateX(-Math.PI / 2);
 
-function flying(build, { restY = 0, spin = 'tumble', shadowScale = 1, tilt = 0 } = {}) {
+function flying(build, { restY = 0, spin = 'tumble', shadowScale = 1, tilt = 0, still = false, fixed = null } = {}) {
   return (width) => {
     const root = new THREE.Group();
     const item = new THREE.Group();
     item.add(mesh(build(width)));
     root.add(item);
+    if (fixed) root.add(mesh(fixed(width)));
     const shadow = new THREE.Mesh(shadowGeo, shadowMat);
     shadow.position.y = 0.02;
     shadow.scale.setScalar(shadowScale);
     root.add(shadow);
-    root.userData = { item, shadow, restY, spin, tilt };
+    root.userData = { item, shadow, restY, spin, tilt, still };
     return root;
   };
 }
@@ -143,7 +144,7 @@ function flying(build, { restY = 0, spin = 'tumble', shadowScale = 1, tilt = 0 }
 function animateFlying(root, { t, time, seed, pace, speed }) {
   const u = root.userData;
   const C = P().challenge;
-  const v = C.rollSpeedSlow + (C.rollSpeedFast - C.rollSpeedSlow) * (pace || 0);
+  const v = u.still ? 0 : C.rollSpeedSlow + (C.rollSpeedFast - C.rollSpeedSlow) * (pace || 0);
   const tLand = C.landSecondsSlow + (C.landSecondsFast - C.landSecondsSlow) * (pace || 0);
   const tFrom = CONFIG.view.obstacleSeconds; // החפץ מופיע (באוויר) כשנשארות כך-וכך שניות
   let z;
@@ -163,13 +164,8 @@ function animateFlying(root, { t, time, seed, pace, speed }) {
     const hop = u.spin === 'tumble' ? Math.abs(Math.sin(time * 7 + seed)) * 0.12 : 0;
     y = u.restY + hop;
     if (u.spin === 'tumble') u.item.rotation.x = Math.sin(time * 7 + seed) * 0.25;
-    else if (u.spin === 'flat') u.item.rotation.x = u.tilt + Math.sin(time * 5 + seed) * 0.08;
+    else if (u.spin === 'rope') u.item.rotation.x = Math.sin(time * 3 + seed) * 0.1; // מתנדנד על החבל
     else u.item.rotation.x = Math.sin(time * 5 + seed) * 0.08; // שעון: מתנדנד ומחליק
-  }
-  if (u.spin === 'flat') {
-    // שטיח מעופף: גלים לאורכו
-    u.item.rotation.z = Math.sin(time * 6 + seed) * 0.06;
-    y += Math.sin(time * 4 + seed) * 0.05;
   }
   u.item.position.set(0, y, z);
   u.shadow.position.z = z;
@@ -188,14 +184,29 @@ function armchairGeo() {
   return merge(parts);
 }
 function carpetGeo(width) {
-  // שטיח פרסי רחב, על כל הנתיבים, עם שוליים וציורים
-  const w = width + 0.6;
-  const parts = [box(w, 0.06, 1.5, '#8C2F39', 0, 0, 0)];
-  parts.push(box(w - 0.3, 0.07, 1.2, '#2E4A7A', 0, 0, 0));
-  parts.push(box(w - 0.6, 0.08, 0.9, '#8C2F39', 0, 0, 0));
-  for (let x = -w / 2 + 0.6; x < w / 2 - 0.4; x += 0.7) parts.push(box(0.24, 0.09, 0.24, '#E3B04B', x, 0, 0));
-  for (const z of [-0.78, 0.78]) for (let x = -w / 2; x < w / 2; x += 0.2) parts.push(box(0.05, 0.02, 0.12, '#F2E6D0', x, 0.02, z));
-  for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) parts.push(ball(0.09, '#E3B04B', x, -0.05, 0.8));
+  // שטיח פרסי שנתפס על חבל: תלוי מהחבל (גובה 0 כאן) ומטה, קפול קצר מאחור, ושוליים בתחתית
+  const w = width + 0.2;
+  const parts = [];
+  parts.push(box(w, 1.45, 0.06, '#8C2F39', 0, -1.45, 0.06));
+  parts.push(box(w - 0.3, 1.15, 0.07, '#2E4A7A', 0, -1.3, 0.065));
+  parts.push(box(w - 0.6, 0.85, 0.08, '#8C2F39', 0, -1.15, 0.07));
+  for (let x = -w / 2 + 0.6; x < w / 2 - 0.4; x += 0.7) parts.push(box(0.24, 0.24, 0.09, '#E3B04B', x, -0.85, 0.075));
+  parts.push(box(w, 0.5, 0.06, '#8C2F39', 0, -0.5, -0.06)); // הקפול מאחורי החבל
+  parts.push(box(w, 0.08, 0.18, '#8C2F39', 0, -0.04, 0)); // הקיפול מעל החבל
+  for (let x = -w / 2 + 0.05; x < w / 2; x += 0.2) parts.push(box(0.05, 0.14, 0.02, '#F2E6D0', x, -1.58, 0.06));
+  return merge(parts);
+}
+// חבל כביסה מתוח מעל השביל בין שני עמודים, והשטיח נתפס עליו
+function ropeGeo(width) {
+  const half = width / 2 + 0.7;
+  const parts = [];
+  for (const sx of [-1, 1]) {
+    parts.push(cyl(0.07, 0.07, 3.0, '#6B4A2B', 6, sx * half, 0, 0));
+    parts.push(box(0.3, 0.08, 0.08, '#6B4A2B', sx * (half - 0.1), 2.85, 0));
+  }
+  parts.push(rod([-half, 2.75, 0], [half, 2.75, 0], 0.025, '#F2E6D0'));
+  // כביסה קטנה בקצוות, כדי שיהיה ברור שזה חבל כביסה
+  parts.push(box(0.35, 0.45, 0.03, '#12A4B4', -half + 0.5, 2.3, 0), box(0.3, 0.35, 0.03, '#FFC93C', half - 0.5, 2.4, 0));
   return merge(parts);
 }
 function clockGeo() {
@@ -240,7 +251,7 @@ const flyDef = (id, kind, warnSound, build, opts, hitbox) => ({
   animate: animateFlying,
 });
 export const flyArmchair = flyDef('flyArmchair', 'low', 'creak', armchairGeo, { spin: 'tumble' }, { yMin: 0, yMax: 0.6, depth: 0.9 });
-export const flyCarpet = flyDef('flyCarpet', 'high', 'rustle', carpetGeo, { restY: 1.9, spin: 'flat', shadowScale: 1.8, tilt: 0.9 }, { yMin: 1.05, yMax: 2.6, depth: 1.2 });
+export const flyCarpet = flyDef('flyCarpet', 'high', 'rustle', carpetGeo, { restY: 2.75, spin: 'rope', shadowScale: 1.8, still: true, fixed: ropeGeo }, { yMin: 1.05, yMax: 2.6, depth: 1.2 });
 export const flyClock = flyDef('flyClock', 'block', 'dingdong', clockGeo, { spin: 'stand' }, { yMin: 0, yMax: 2.6, depth: 0.9 });
 export const flyGramophone = flyDef('flyGramophone', 'low', 'scratch', gramophoneGeo, { spin: 'tumble' }, { yMin: 0, yMax: 0.55, depth: 0.8 });
 export const flyKettle = flyDef('flyKettle', 'low', 'clang', kettleGeo, { spin: 'tumble', shadowScale: 0.7 }, { yMin: 0, yMax: 0.5, depth: 0.7 });
