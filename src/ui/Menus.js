@@ -93,6 +93,7 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
   const s = el('screen map-screen', `
     <div class="map-bg" aria-hidden="true">
       <div class="map-sea"></div><div class="map-sea deep"></div>
+      <div class="build-tag">גרסה 52</div>
       <svg class="map-waves" viewBox="0 0 100 100" preserveAspectRatio="none">
         ${[12, 30, 47, 63, 81].map((y) => `<path d="M2 ${y} q2 -1.5 4 0 t4 0" />`).join('')}
       </svg>
@@ -159,6 +160,7 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
   const testTap = () => {
     const now = performance.now();
     taps = [...taps.filter((t) => now - t < 3000), now];
+    if (taps.length >= 2 && taps.length < 5) say(`מצב בדיקה: ${taps.length}/5`); // זמני: רואים שהנגיעות נקלטות
     if (taps.length < 5) return;
     taps = [];
     const on = !save.data.testUnlock;
