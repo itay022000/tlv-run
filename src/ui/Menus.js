@@ -60,7 +60,7 @@ function smoothPath(pts) {
 }
 
 // לחיצה על שלב מתחילה אותו מיד. השלב האחרון ששוחק מודגש ("אתם כאן"). הפס התחתון: כרטיס הדמות בלבד
-export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettings, onTraining }) {
+export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettings, onTraining, onTestUnlock, notice }) {
   const data = save.data;
   const selected = levelMeta(data.selectedLevel) || LEVEL_CATALOG[0];
   const ch = characterById(data.character);
@@ -151,7 +151,19 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
   s.querySelector('[data-act=chars]').addEventListener('click', () => onCharacters(selected));
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
-  s.querySelector('[data-act=training]')?.addEventListener('click', onTraining); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
+  s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
+  // זמני, לבדיקות: 5 לחיצות מהירות על הלוגו פותחות (או סוגרות) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש
+  let taps = [];
+  s.querySelector('.map-top .logo')?.addEventListener('click', () => {
+    const now = performance.now();
+    taps = [...taps.filter((t) => now - t < 3000), now];
+    if (taps.length < 5) return;
+    taps = [];
+    const on = !save.data.testUnlock;
+    save.setTestUnlock(on);
+    onTestUnlock?.(on);
+  });
+  if (notice) setTimeout(() => say(notice), 300); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
   s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');
   return s;
 }

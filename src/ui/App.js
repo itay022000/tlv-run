@@ -79,6 +79,8 @@ export class App {
         onAchievements: () => { this.click(); this.go('achievements'); },
         onSettings: () => { this.click(); this.go('settings'); },
         onTraining: () => this.practice(),
+        onTestUnlock: (on) => this.go('map', { notice: on ? 'מצב בדיקה: כל השלבים שנבנו פתוחים' : 'מצב בדיקה כבוי' }),
+        notice: params.notice,
       }),
       chars: () => Menus.charactersScreen({
         save: this.save,
