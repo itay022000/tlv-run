@@ -94,7 +94,8 @@ export function buildClockSquareChunk(length, variant, rnd) {
     parts.push(box(10.4, 0.5, 12.4, '#C9A86E', -17, 7, zc));
   }
   // דקלים בכיכר
-  for (const z of [length * 0.25, length * 0.75]) parts.push(...buildPalm(-6.5, -z), ...buildPalm(6.5, -z - 4));
+  parts.push(...buildPalm(-6.5, -length * (variant ? 0.7 : 0.3)));
+  if (variant === 0) parts.push(...buildPalm(6.5, -length * 0.8));
   // מימין: חומה נמוכה, ומעבר לה הים
   parts.push(box(0.6, 0.9, length, JAFFA_COLORS.stoneDark, 8.5, -0.1, -length / 2));
   if (variant === 1) parts.push(...buildBoat(32 + rnd() * 10, -length * 0.5, rnd));
@@ -161,7 +162,7 @@ export function buildAlleyChunk(length, variant, rnd) {
   if (variant % 2 === 0) {
     for (let k = 0; k < 5; k++) parts.push(box(2.0, 0.25 * (k + 1), 0.6, JAFFA_COLORS.stoneB, -6.2 - k * 0.6, 0, -length * 0.5));
   }
-  if (rnd() < 0.3) parts.push(...buildPalm(9.5, -length * 0.4));
+  if (rnd() < 0.12) parts.push(...buildPalm(9.5, -length * 0.4));
   return merge(parts);
 }
 

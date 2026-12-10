@@ -62,11 +62,11 @@ export const stoneArch = {
     const stone = ['#E1C595', '#D9BC88', '#E8D2A8'];
     // שני עמודי אבן בצדדים, מחוץ לנתיבים
     for (const s of [-1, 1]) {
-      for (let y = 0; y < 3.6; y += 0.6) parts.push(box(1.0, 0.6, 1.2, stone[Math.round(y / 0.6) % 3], s * (half + 0.55), y, 0));
+      for (let y = 0; y < 2.3; y += 0.6) parts.push(box(1.0, 0.6, 1.2, stone[Math.round(y / 0.6) % 3], s * (half + 0.55), y, 0));
     }
     // הקיר מעל הקשת
-    parts.push(box(width + 2.1, 1.7, 1.2, '#E1C595', 0, 2.0, 0));
-    for (let x = -half - 1; x < half + 1; x += 0.9) parts.push(box(0.04, 1.7, 1.22, '#C9A86E', x, 2.0, 0));
+    parts.push(box(width + 2.1, 0.55, 1.2, '#E1C595', 0, 2.0, 0));
+    for (let x = -half - 1; x < half + 1; x += 0.9) parts.push(box(0.04, 0.55, 1.22, '#C9A86E', x, 2.0, 0));
     // אבני הקשת: קשת נמוכה ושטוחה, מ-1.35 בצדדים עד 1.6 באמצע
     const n = 11;
     for (let i = 0; i < n; i++) {
@@ -76,8 +76,8 @@ export const stoneArch = {
       parts.push(box((width + 0.1) / n - 0.04, 2.0 - y + 0.1, 1.26, i === (n - 1) / 2 ? '#C9A86E' : '#D9BC88', x, y, 0));
     }
     // עציץ ופנס על הקשת
-    parts.push(cyl(0.3, 0.25, 0.4, '#C0643A', 6, -half + 0.6, 3.7, 0.1), ball(0.4, '#4C8A43', -half + 0.6, 4.2, 0.1));
-    parts.push(box(0.24, 0.36, 0.24, '#2B2F36', half - 0.4, 3.05, 0.65), box(0.16, 0.26, 0.16, '#FFE3A0', half - 0.4, 3.1, 0.65));
+    parts.push(cyl(0.22, 0.18, 0.3, '#C0643A', 6, -half - 0.55, 2.55, 0.1), ball(0.3, '#4C8A43', -half - 0.55, 2.95, 0.1));
+    parts.push(box(0.24, 0.36, 0.24, '#2B2F36', half + 0.55, 1.7, 0.65), box(0.16, 0.26, 0.16, '#FFE3A0', half + 0.55, 1.75, 0.65));
     return merge(parts);
   },
 };
@@ -281,11 +281,26 @@ export function planCollapse({ C, rnd, speed, start, end, allLanes, obstacles })
 
 // המוכר רץ אחרי הסחורה: מאחורי הרץ בשניות האחרונות, מנופף וצועק (קישוט, לא פוגע)
 export function buildSeller() {
-  return buildPerson({
+  const p = buildPerson({
     skin: '#C68A5E', shirt: '#F2E6D0', pants: '#5E4A3A', hair: '#8A8A8A', mustache: true, belly: true, hat: 'cap', capColor: '#B5533C',
   });
+  // הסחורה שהוא רודף אחריה: עפה באוויר הרחק לפני הרץ, גבוה מעל הראש. קישוט בלבד, לא יכולה לפגוע
+  const goods = [kettleGeo, gramophoneGeo, armchairGeo, kettleGeo, gramophoneGeo].map((g, i) => {
+    const m = mesh(g());
+    m.scale.setScalar(1.1);
+    m.userData.base = [(i - 2) * 1.5, 3.2 + (i % 3) * 0.7, 8 + i * 2.2];
+    p.add(m);
+    return m;
+  });
+  p.userData.goods = goods;
+  return p;
 }
 export function animateSeller(p, time) {
+  for (const [i, m] of (p.userData.goods || []).entries()) {
+    const [x, y, z] = m.userData.base;
+    m.position.set(x + Math.sin(time * 1.3 + i) * 0.5, y + Math.sin(time * 3 + i * 2) * 0.5, z + Math.sin(time * 0.9 + i) * 1.2);
+    m.rotation.set(time * (1.5 + i * 0.3), time * 0.8 + i, 0);
+  }
   walk(p, time * 10, 0.75, true);
   p.userData.person.arms[1].rotation.x = -2.7 + Math.sin(time * 9) * 0.4;
   p.userData.person.arms[0].rotation.x = -2.3 + Math.cos(time * 9) * 0.4;
