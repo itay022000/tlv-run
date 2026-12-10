@@ -79,7 +79,6 @@ export class App {
         onAchievements: () => { this.click(); this.go('achievements'); },
         onSettings: () => { this.click(); this.go('settings'); },
         onTraining: () => this.practice(),
-        onTestUnlock: (on) => this.go('map', { notice: on ? 'מצב בדיקה: כל השלבים שנבנו פתוחים' : 'מצב בדיקה כבוי' }),
         notice: params.notice,
       }),
       chars: () => Menus.charactersScreen({
@@ -207,6 +206,8 @@ export class App {
       onChange: (patch) => { this.save.setSettings(patch); this.applySettings(); },
       onBack: () => (fromPause ? close() : this.back()),
       onDelete: () => { this.click(); this.confirmDelete(); },
+      // זמני, לבדיקות: חזרה למפה עם הודעה. יוסר בשלב הליטוש
+      onTestUnlock: (on) => { this.click(); this.go('map', { notice: on ? 'כל השלבים שנבנו פתוחים (בדיקות)' : 'השלבים נסגרו בחזרה' }); },
     });
   }
 

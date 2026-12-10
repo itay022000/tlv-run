@@ -60,7 +60,7 @@ function smoothPath(pts) {
 }
 
 // לחיצה על שלב מתחילה אותו מיד. השלב האחרון ששוחק מודגש ("אתם כאן"). הפס התחתון: כרטיס הדמות בלבד
-export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettings, onTraining, onTestUnlock, notice }) {
+export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettings, onTraining, notice }) {
   const data = save.data;
   const selected = levelMeta(data.selectedLevel) || LEVEL_CATALOG[0];
   const ch = characterById(data.character);
@@ -93,7 +93,6 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
   const s = el('screen map-screen', `
     <div class="map-bg" aria-hidden="true">
       <div class="map-sea"></div><div class="map-sea deep"></div>
-      <div class="build-tag">גרסה 52</div>
       <svg class="map-waves" viewBox="0 0 100 100" preserveAspectRatio="none">
         ${[12, 30, 47, 63, 81].map((y) => `<path d="M2 ${y} q2 -1.5 4 0 t4 0" />`).join('')}
       </svg>
@@ -153,38 +152,6 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
-  // זמני, לבדיקות: 5 נגיעות מהירות על הלוגו או על פס הים פותחות (או סוגרות) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש
-  // בטלפון סופרים touchend (הכי אמין באייפון), ובמחשב click. click שמגיע מיד אחרי נגיעה לא נספר פעמיים
-  let taps = [];
-  let lastTouch = -1e9;
-  const testTap = () => {
-    const now = performance.now();
-    taps = [...taps.filter((t) => now - t < 3000), now];
-    if (taps.length >= 2 && taps.length < 5) say(`מצב בדיקה: ${taps.length}/5`); // זמני: רואים שהנגיעות נקלטות
-    if (taps.length < 5) return;
-    taps = [];
-    const on = !save.data.testUnlock;
-    save.setTestUnlock(on);
-    onTestUnlock?.(on);
-  };
-  const logo = s.querySelector('.map-top .logo');
-  const sea = s.querySelector('.map-sea');
-  // הים מכוסה בשכבות קישוט (שביל, גלים), אז בודקים לפי מיקום הנגיעה, ולא כשנוגעים בכפתור או בשלב
-  const isTestSpot = (target, x, y) => {
-    if (logo && logo.contains(target)) return true;
-    if (!sea || target.closest('button, .node, .map-top, .map-bar')) return false;
-    const r = sea.getBoundingClientRect();
-    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-  };
-  s.addEventListener('touchend', (e) => {
-    lastTouch = performance.now();
-    const t = e.changedTouches[0];
-    if (t && isTestSpot(e.target, t.clientX, t.clientY)) testTap();
-  }, { passive: true });
-  s.addEventListener('click', (e) => {
-    if (performance.now() - lastTouch < 800) return;
-    if (isTestSpot(e.target, e.clientX, e.clientY)) testTap();
-  });
   if (notice) setTimeout(() => say(notice), 300); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
   s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');
   return s;
@@ -318,7 +285,7 @@ export function achievementsScreen({ save, onBack }) {
 
 // ---------- הגדרות ----------
 // fromPause: נפתח מתוך ההשהיה (בלי מחיקת התקדמות)
-export function settingsScreen({ save, fromPause, onChange, onBack, onDelete }) {
+export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, onTestUnlock }) {
   const st = save.data.settings;
   const pct = (v) => Math.round(v * 100);
   const s = el(`screen settings-screen${fromPause ? ' over-game' : ''}`, `
@@ -343,6 +310,8 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete }) 
         </button>
       </section>
       ${fromPause ? '' : `<section class="card menu-col">
+        <!-- זמני, לבדיקות: פותח (או סוגר) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש -->
+        <button class="btn" data-act="test-unlock">${save.data.testUnlock ? 'סגירת השלבים (בדיקות)' : 'פתיחת כל השלבים (בדיקות)'}</button>
         <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>
       </section>`}
       ${save.available ? '' : '<p class="save-warn inline">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
@@ -367,6 +336,11 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete }) 
   });
   mute.addEventListener('sync', syncMute); // מקש M שינה את ההשתקה בזמן שהמסך פתוח
   s.querySelector('[data-act=delete]')?.addEventListener('click', onDelete);
+  s.querySelector('[data-act=test-unlock]')?.addEventListener('click', () => {
+    const on = !save.data.testUnlock;
+    save.setTestUnlock(on);
+    onTestUnlock?.(on);
+  });
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
   return s;
 }
