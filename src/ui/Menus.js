@@ -153,8 +153,9 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
   // זמני, לבדיקות: 5 נגיעות מהירות על הלוגו או על פס הים פותחות (או סוגרות) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש
-  // הים: באפליקציה של Claude בטלפון כפתורי האפליקציה מכסים את הלוגו. pointerup ולא click: באייפון לחיצות מהירות לא תמיד יוצרות click
+  // בטלפון סופרים touchend (הכי אמין באייפון), ובמחשב click. click שמגיע מיד אחרי נגיעה לא נספר פעמיים
   let taps = [];
+  let lastTouch = -1e9;
   const testTap = () => {
     const now = performance.now();
     taps = [...taps.filter((t) => now - t < 3000), now];
@@ -164,13 +165,23 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
     save.setTestUnlock(on);
     onTestUnlock?.(on);
   };
-  s.querySelector('.map-top .logo')?.addEventListener('pointerup', testTap);
-  // הים מכוסה בשכבות קישוט (שביל, גלים), אז בודקים לפי מיקום הנגיעה, ולא כשנוגעים בכפתור או בשלב
+  const logo = s.querySelector('.map-top .logo');
   const sea = s.querySelector('.map-sea');
-  s.addEventListener('pointerup', (e) => {
-    if (!sea || e.target.closest('button, .node, .map-top, .map-bar')) return;
+  // הים מכוסה בשכבות קישוט (שביל, גלים), אז בודקים לפי מיקום הנגיעה, ולא כשנוגעים בכפתור או בשלב
+  const isTestSpot = (target, x, y) => {
+    if (logo && logo.contains(target)) return true;
+    if (!sea || target.closest('button, .node, .map-top, .map-bar')) return false;
     const r = sea.getBoundingClientRect();
-    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) testTap();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+  s.addEventListener('touchend', (e) => {
+    lastTouch = performance.now();
+    const t = e.changedTouches[0];
+    if (t && isTestSpot(e.target, t.clientX, t.clientY)) testTap();
+  }, { passive: true });
+  s.addEventListener('click', (e) => {
+    if (performance.now() - lastTouch < 800) return;
+    if (isTestSpot(e.target, e.clientX, e.clientY)) testTap();
   });
   if (notice) setTimeout(() => say(notice), 300); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
   s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');
