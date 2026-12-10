@@ -649,4 +649,4 @@ html, body {
 .char-chip:active .chip-change { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
 
 /* זמני, לבדיקות: מספר הגרסה במפה, כדי לוודא שהטלפון טוען את הגרסה העדכנית. יוסר בשלב הליטוש */
-.build-tag { position: absolute; left: 22%; bottom: calc(var(--safe-bottom) + 96px); font-size: 11px; font-weight: 800; color: #fff; opacity: 0.85; }
+.build-tag { position: absolute; left: 22%; bottom: calc(var(--safe-bottom) + 96px); font-size: 14px; font-weight: 800; color: #fff; background: #1B2333; padding: 3px 10px; border-radius: 10px; z-index: 2; }
