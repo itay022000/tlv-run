@@ -6,7 +6,7 @@ import { createRandom } from '../core/Random.js';
 export function buildLevel(level) {
   const L = CONFIG.levels[level.id];
   const rnd = createRandom(L.seed);
-  const speed = CONFIG.run.baseSpeed;
+  const speed = L.speed || CONFIG.run.baseSpeed; // המהירות עולה קלות משלב לשלב (האפיון, החלטה 1)
   const length = speed * CONFIG.run.levelSeconds; // ריצה נקייה = בדיוק 90 שניות
   const checkpoint = length * L.checkpointFraction;
   const cpClear = speed * L.checkpointClearSeconds;
@@ -23,9 +23,13 @@ export function buildLevel(level) {
   // חסימה כפולה (שני נתיבים): רק בשלבים שמאפשרים, ולכל היותר פעם ב-X שניות (X מוגרל בטווח)
   const dbl = L.doubleBlock;
   let nextDoubleAt = dbl ? speed * rnd.range(dbl.minGapSeconds, dbl.maxGapSeconds) : Infinity;
+  // מכשולים משולבים (מהטיילת ואילך): מעט זוגות בחצי השני של השלב. תמיד נשאר מעבר אפשרי
+  const cmb = L.combos;
+  let combosLeft = cmb ? cmb.max : 0;
+  let nextComboAt = cmb ? challengeAt * cmb.fromFraction : Infinity;
   while (d < challengeAt) {
     if (Math.abs(d - checkpoint) < cpClear) {
-      d = checkpoint + cpClear;
+      d = checkpoint + cpClear + 0.01; // מעט מעבר, כדי שעיגול של מספרים עשרוניים לא ייתקע כאן
       continue;
     }
     // העלייה בתדירות הדרגתית ורציפה, עד תחילת האתגר
@@ -52,7 +56,19 @@ export function buildLevel(level) {
     // שלב שבוחר בעצמו איזה מכשול חוסם (בטיילת: מי הולך ממול, לפי ההתקדמות בשלב)
     if (kind === 'block' && level.pickBlock) def = level.pickBlock({ p, lanes: laneList.length, rnd });
     // חוק קבוע: תמיד נשאר נתיב פנוי. מכשול חוסם לא חוסם יותר משני נתיבים
-    obstacles.push({ d, kind, def, lanes: laneList });
+    const main = { d, kind, def, lanes: laneList };
+    obstacles.push(main);
+    if (kind !== 'block' && combosLeft > 0 && d >= nextComboAt && rnd.chance(cmb.chance)) {
+      // זוג: אדם ממול בנתיב אחד, יחד עם כדור מטקות (גולשים בנתיב אחר) או ערימת חול על שני הנתיבים האחרים (קופצים)
+      const personLane = rnd.int(0, lanes - 1);
+      if (kind === 'low') main.lanes = allLanes.filter((l) => l !== personLane);
+      main.combo = true;
+      main.avoidLanes = [personLane];
+      const pdef = level.pickBlock ? level.pickBlock({ p, lanes: 1, rnd }) : level.obstacles.block;
+      obstacles.push({ d, kind: 'block', def: pdef, lanes: [personLane], combo: true });
+      combosLeft--;
+      nextComboAt = d + speed * cmb.minGapSeconds;
+    }
     d += spacingSec * speed;
   }
 
@@ -81,7 +97,7 @@ export function buildLevel(level) {
   for (const target of targets) {
     const win = B.searchSeconds * speed;
     const near = obstacles
-      .filter((o) => !o.challenge && !o.bonus && o.kind !== 'block' && Math.abs(o.d - target) < win && o.d < lastBonusD)
+      .filter((o) => !o.challenge && !o.bonus && !o.combo && o.kind !== 'block' && Math.abs(o.d - target) < win && o.d < lastBonusD)
       .sort((a, b) => Math.abs(a.d - target) - Math.abs(b.d - target));
     const o = near.find((x) => x.kind === 'low' && x.lanes.length === 1)
       || near.find((x) => x.kind === 'high' && x.lanes.length === 1)
@@ -106,8 +122,10 @@ export function buildLevel(level) {
   const nearOf = (s) => obstacles.find((o) => o.d > s - 2 && o.d < s + trailSpan + 2);
 
   // קשת מעל מכשול נמוך: נאספת בקפיצה בזמן
+  // נתיב לשובל: לא נתיב שחסום על ידי מכשול אחר באותו מקום (מכשול משולב)
+  const trailLane = (o) => rnd.pick(o.lanes.filter((l) => !(o.avoidLanes || []).includes(l)));
   const arcTrail = (o) => {
-    const lane = rnd.pick(o.lanes);
+    const lane = trailLane(o);
     const n = I.trailLength;
     const arcSpacing = (jumpRange * 0.8) / (n - 1);
     for (let k = 0; k < n; k++) {
@@ -119,7 +137,7 @@ export function buildLevel(level) {
   };
   // שובל נמוך מתחת למכשול גבוה: נאסף בגלישה
   const lowTrail = (o) => {
-    const lane = rnd.pick(o.lanes);
+    const lane = trailLane(o);
     for (let k = 0; k < I.trailLength; k++) {
       items.push({ d: o.d + (k - (I.trailLength - 1) / 2) * I.spacing, lane, h: I.lowHeight });
     }
@@ -203,7 +221,7 @@ export function buildLevel(level) {
   obstacles.forEach((o, i) => { o.id = i; });
 
   return {
-    length, checkpoint, challengeAt, cart, obstacles, items, bonuses,
+    length, checkpoint, challengeAt, cart, obstacles, items, bonuses, speed,
     totalItems: items.length,
   };
 }

@@ -178,7 +178,7 @@ export class Game {
     this.hud.setTutorial(false);
     this.resetRun(0, true);
     this.runner.reset(-CONFIG.ui.introMeters);
-    this.world.update(0, this.runner, 1, CONFIG.run.baseSpeed);
+    this.world.update(0, this.runner, 1, this.levelSpeed());
     this.hud.show(true);
     this.state = 'intro';
     this.input.clear();
@@ -204,6 +204,9 @@ export class Game {
     this.layout();
   }
 
+  // מהירות הריצה של השלב הנוכחי (או של הדמו)
+  levelSpeed() { return this.plan.speed || CONFIG.run.baseSpeed; }
+
   useWorld(world, plan) {
     if (this.world === world) return;
     this.world = world;
@@ -227,7 +230,7 @@ export class Game {
     this.resetRun(0, true);
     this.plan.bonuses.forEach((b) => { b.type = 'shield'; }); // בדמו תמיד המגן
     this.runner.reset(-CONFIG.ui.introMeters);
-    this.world.update(0, this.runner, 1, CONFIG.run.baseSpeed);
+    this.world.update(0, this.runner, 1, this.levelSpeed());
     this.hud.show(true);
     this.hud.setTutorial(true);
     this.state = 'intro';
@@ -400,7 +403,7 @@ export class Game {
   // ---------- לוגיקה ----------
   step(dt) {
     const r = this.runner;
-    let speed = CONFIG.run.baseSpeed * r.speedFactor();
+    let speed = this.levelSpeed() * r.speedFactor();
     if (this.bonusType === 'skate') speed *= CONFIG.bonus.skateSpeedFactor;
     if (this.state === 'finishing') {
       this.finishTimer += dt;
@@ -505,7 +508,7 @@ export class Game {
   checkChallenge(speed) {
     const r = this.runner;
     const C = this.levelCfg.challenge || {};
-    if (C.cartFlipSeconds && !this.cartFlipped && r.d >= this.plan.cart.d - C.cartFlipSeconds * CONFIG.run.baseSpeed) {
+    if (C.cartFlipSeconds && !this.cartFlipped && r.d >= this.plan.cart.d - C.cartFlipSeconds * this.levelSpeed()) {
       this.cartFlipped = true;
       this.world.flipCart();
       this.audio.play(this.level.challenge.sound || 'cart');
@@ -530,7 +533,7 @@ export class Game {
       this.cpCount = this.count;
       this.cpBonusCount = this.bonusCount;
       this.audio.play('checkpoint');
-      this.world.burstConfetti(r.d, CONFIG.run.baseSpeed);
+      this.world.burstConfetti(r.d, this.levelSpeed());
     }
     if (r.d >= this.plan.length) {
       this.state = 'finishing';
@@ -538,7 +541,7 @@ export class Game {
       this.input.clear();
       this.endBonus(true);
       this.audio.play('finish');
-      this.world.burstConfetti(r.d, CONFIG.run.baseSpeed * 0.3); // בסיום הדמות מאטה
+      this.world.burstConfetti(r.d, this.levelSpeed() * 0.3); // בסיום הדמות מאטה
     }
   }
 
@@ -587,7 +590,7 @@ export class Game {
 
     const animDt = this.state === 'paused' ? 0 : dt * this.timeScale;
     const view = this.bonusType === 'skate' ? CONFIG.bonus.skateViewFactor : 1;
-    this.world.update(animDt, this.runner, view, this.speed || CONFIG.run.baseSpeed);
+    this.world.update(animDt, this.runner, view, this.speed || this.levelSpeed());
     this.renderer.render(this.world.scene, this.world.camera);
     this.adaptQuality(dt);
     if (this.debugEl) this.updateDebug(dt);
@@ -617,7 +620,7 @@ export class Game {
     const r = this.runner;
     this.debugEl.textContent =
       `FPS ${fps}  pr ${this.pixelRatio}\ndraws ${info.calls}  tris ${info.triangles}\n` +
-      `d ${r.d.toFixed(1)} / ${this.plan.length.toFixed(0)}  t ${(r.d / CONFIG.run.baseSpeed).toFixed(1)}s\n` +
+      `d ${r.d.toFixed(1)} / ${this.plan.length.toFixed(0)}  t ${(r.d / this.levelSpeed()).toFixed(1)}s\n` +
       `items ${this.count}/${this.plan.totalItems}  obstacles ${this.plan.obstacles.length}\n` +
       `bonus ${this.bonusType || '-'} ${this.bonus ? this.bonus.t.toFixed(1) : ''}  state ${this.state}`;
   }

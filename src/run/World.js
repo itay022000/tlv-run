@@ -269,7 +269,7 @@ export class World {
   }
 
   spawnAndCull(runnerD, viewFactor) {
-    const speed = CONFIG.run.baseSpeed;
+    const speed = this.plan.speed || CONFIG.run.baseSpeed;
     const obsView = speed * CONFIG.view.obstacleSeconds * viewFactor;
     const itemView = speed * CONFIG.view.itemSeconds * viewFactor;
     const obs = this.plan.obstacles;
@@ -315,7 +315,7 @@ export class World {
   }
 
   // ---------- עדכון חזותי בכל פריים ----------
-  update(dt, runner, viewFactor, speed = CONFIG.run.baseSpeed) {
+  update(dt, runner, viewFactor, speed = this.plan.speed || CONFIG.run.baseSpeed) {
     this.time += dt;
     const d = runner.d;
     this.spawnAndCull(d, viewFactor);
