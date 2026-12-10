@@ -391,7 +391,10 @@ export class World {
         m.scale.setScalar(1 - t * 0.85);
         m.rotation.y += dt * 20;
       } else {
-        m.rotation.y = this.time * 2.6 + a.data.id * 0.7;
+        // פריט שטוח (ארטיק) מתנדנד מול המצלמה במקום להסתובב, כדי שלא ייראה כמו מקל מהצד
+        m.rotation.y = this.level.itemWobble
+          ? Math.sin(this.time * 3 + a.data.id * 0.7) * this.level.itemWobble
+          : this.time * 2.6 + a.data.id * 0.7;
         m.position.y = a.data.h + Math.sin(this.time * 4 + a.data.id) * 0.06;
       }
     }

@@ -183,17 +183,26 @@ export function buildJaffaSkyline() {
   return new THREE.Mesh(geo, mat);
 }
 
-// ארטיק קרח: הפריט לאיסוף בטיילת. קרח בשתי שכבות על מקל עץ
+// ארטיק קרח: הפריט לאיסוף בטיילת. קרח בשלוש שכבות עם קצה מעוגל, ביס קטן בפינה, ומקל עץ
 export function buildPopsicle() {
   const parts = [];
-  parts.push(box(0.07, 0.22, 0.05, '#E2C08D', 0, -0.42, 0)); // מקל
-  const ice = box(0.3, 0.46, 0.14, '#FF6B35', 0, -0.22, 0);
-  parts.push(ice);
-  parts.push(box(0.31, 0.2, 0.15, '#E63946', 0, 0.04, 0));
-  parts.push(ball(0.15, '#E63946', 0, 0.2, 0, 0)); // קצה מעוגל
-  const top = parts[parts.length - 1];
-  top.scale(1, 0.55, 0.5);
-  top.translate(0, 0.11, 0);
-  parts.push(box(0.05, 0.3, 0.02, '#FFD3B8', -0.08, -0.12, 0.075)); // ברק קטן
-  return merge(parts);
+  const w = 0.3;
+  const d = 0.13;
+  const layer = (y0, h, color) => parts.push(box(w, h, d, color, 0, y0, 0));
+  parts.push(box(0.075, 0.24, 0.05, '#E2C08D', 0, -0.5, 0)); // מקל
+  layer(-0.28, 0.16, '#FFC93C'); // צהוב
+  layer(-0.12, 0.16, '#FF6B35'); // כתום
+  layer(0.04, 0.1, '#E63946'); // אדום
+  // קצה עליון מעוגל: חצי גליל אדום
+  const top = new THREE.CylinderGeometry(w / 2, w / 2, d, 12, 1, false, 0, Math.PI);
+  top.rotateX(Math.PI / 2);
+  top.rotateZ(-Math.PI / 2);
+  top.translate(0, 0.14, 0);
+  parts.push(paint(top, '#E63946'));
+  // ברק לבן בצד
+  parts.push(box(0.045, 0.3, 0.01, '#FFFFFF', -0.09, -0.2, d / 2 + 0.002));
+  parts.push(box(0.045, 0.3, 0.01, '#FFFFFF', -0.09, -0.2, -d / 2 - 0.002));
+  const g = merge(parts);
+  g.scale(1.1, 1.1, 1.1);
+  return g;
 }

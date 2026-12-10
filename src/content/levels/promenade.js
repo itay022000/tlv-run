@@ -32,6 +32,7 @@ export const promenade = {
     skylineX: 18,
   },
   buildItem: buildPopsicle,
+  itemWobble: 0.6, // הארטיק שטוח: מתנדנד מול המצלמה במקום להסתובב
   buildCheckpoint,
   buildFinish,
 };
