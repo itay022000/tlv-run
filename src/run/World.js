@@ -62,10 +62,14 @@ export class World {
   buildScenery() {
     const sc = this.level.scenery;
     const rnd = createRandom(4242);
-    this.chunkGeos = [];
-    for (let i = 0; i < sc.chunkVariants; i++) {
-      this.chunkGeos.push(sc.buildChunk(sc.chunkLength, i, rnd.next));
-    }
+    // חלקים לאורך השלב (ביפו: כיכר מגדל השעון, הסמטאות והירידה לנמל). לכל חלק מקטעים משלו
+    const sections = sc.sections ? sc.sections() : [{ from: 0, buildChunk: sc.buildChunk, variants: sc.chunkVariants }];
+    this.sections = sections.map((sec) => {
+      const geos = [];
+      for (let i = 0; i < sec.variants; i++) geos.push(sec.buildChunk(sc.chunkLength, i, rnd.next));
+      return { from: sec.from, geos };
+    });
+    this.chunkGeos = this.sections[0].geos;
     this.chunkLen = sc.chunkLength;
     // מקטע פתיחה מיוחד (כיכר הבימה ברוטשילד): בנקודת ההתחלה ומאחוריה
     this.startChunkGeo = sc.buildStartChunk ? sc.buildStartChunk(sc.chunkLength, rnd.next) : null;
@@ -84,6 +88,14 @@ export class World {
     this.scene.add(this.sky);
     this.skyline = sc.buildSkyline();
     this.scene.add(this.skyline);
+  }
+
+  chunkGeoFor(k) {
+    const frac = (k * this.chunkLen) / this.plan.length;
+    let sec = this.sections[0];
+    for (const s of this.sections) if (frac >= s.from) sec = s;
+    const n = sec.geos.length;
+    return sec.geos[((k % n) + n) % n];
   }
 
   buildMarkers() {
@@ -141,8 +153,9 @@ export class World {
     if (!on) return;
     // נכנס מאחור, נשאר כשני מטרים מאחורי הרץ, קצת לצד, ומתקרב ומתרחק כאילו הוא כמעט משיג אותו
     const k = Math.min(1, (runner.d - startD) / (speed * 0.8));
-    const gap = 2.2 + (1 - k) * 4 + Math.sin(this.time * 2.3) * 0.4;
-    const side = runner.x <= 0 ? 0.75 : -0.75;
+    const ch = this.level.challenge;
+    const gap = (ch.chaserGap || 2.2) + (1 - k) * 4 + Math.sin(this.time * 2.3) * 0.4;
+    const side = (runner.x <= 0 ? 1 : -1) * (ch.chaserSide || 0.75);
     this.chaserX += (runner.x + side - this.chaserX) * (1 - Math.exp(-dt * 5));
     this.chaser.position.set(this.chaserX, 0, -(runner.d - gap));
     this.chaser.rotation.y = Math.PI; // פונה קדימה, אחרי הרץ
@@ -282,6 +295,8 @@ export class World {
 
   // מנקה הכל וממשיך מנקודה מסוימת (חזרה לנקודת שמירה / התחלה מחדש)
   resetFrom(distance) {
+    const ds = this.level.scenery.descent;
+    this.descentK = ds && distance >= this.plan.length * ds.from ? 1 : 0;
     for (const a of this.activeObstacles) this.releaseObstacleMesh(a.mesh);
     for (const a of this.activeItems) this.releaseItemMesh(a.mesh);
     for (const a of this.activeBonuses) this.releaseBonusMesh(a);
@@ -359,9 +374,7 @@ export class World {
       const k = k0 + i;
       if (c.index !== k) {
         c.index = k;
-        c.mesh.geometry = this.startChunkGeo && (k === 0 || k === -1)
-          ? this.startChunkGeo
-          : this.chunkGeos[((k % this.chunkGeos.length) + this.chunkGeos.length) % this.chunkGeos.length];
+        c.mesh.geometry = this.startChunkGeo && (k === 0 || k === -1) ? this.startChunkGeo : this.chunkGeoFor(k);
         c.mesh.position.set(0, 0, -k * this.chunkLen);
         c.mesh.updateMatrix();
       }
@@ -394,6 +407,7 @@ export class World {
           seed: a.data.id,
           pace: a.data.pace || 0,
           runnerX: runner.x - a.mesh.position.x, // יחסית למרכז המכשול
+          speed,
         });
       }
       if (a.knock) {
@@ -494,7 +508,16 @@ export class World {
       this.camera.position.x += (Math.random() - 0.5) * 2 * a;
       this.camera.position.y += (Math.random() - 0.5) * 2 * a;
     }
-    this.camera.lookAt(this.camX * 0.85, C.lookHeight, -cd - C.lookAhead);
+    // ירידה (לנמל יפו): המצלמה עולה מעט ומוטה למטה מתחילת החלק
+    const ds = this.level.scenery.descent;
+    let drop = 0;
+    if (ds) {
+      const target = runner.d >= this.plan.length * ds.from ? 1 : 0;
+      this.descentK = (this.descentK || 0) + (target - (this.descentK || 0)) * (1 - Math.exp(-dt * 3 / ds.seconds));
+      drop = this.descentK;
+      this.camera.position.y += ds.rise * drop;
+    }
+    this.camera.lookAt(this.camX * 0.85, C.lookHeight - (ds ? ds.lookDrop * drop : 0), -cd - C.lookAhead);
     this.sky.position.copy(this.camera.position);
     // השמש זזה עם הדמות כדי שהתאורה תהיה זהה לאורך כל השלב
     const so = this.sunOffset;
