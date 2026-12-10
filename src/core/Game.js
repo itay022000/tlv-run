@@ -513,7 +513,13 @@ export class Game {
       this.cartFlipped = true;
       this.world.flipCart();
       this.audio.play(this.level.challenge.sound || 'cart');
-      this.audio.play('flock');
+      if (this.level.challenge.buildFlock) this.audio.play('flock');
+    }
+    // אתגר בלי עגלה על המסלול (מפולת העתיקות ביפו): רק הצליל והרעידה של המפולת, מאחורי הרץ
+    if (C.collapseSeconds && !this.cartFlipped && r.d >= this.plan.cart.d - C.collapseSeconds * this.levelSpeed()) {
+      this.cartFlipped = true;
+      this.world.shake(CONFIG.fx.shakeSeconds);
+      this.audio.play(this.level.challenge.sound || 'collapse');
     }
     // הרודף בסוף השלב (הצ'יוואווה): נביחה כשהוא מופיע
     const ch = this.level.challenge;

@@ -29,8 +29,16 @@ export const coffeeSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
   <rect x="9" y="3" width="6" height="3" rx="1" fill="#F4EFE6" stroke="#1B2333" stroke-width="1.6"/>
 </svg>`;
 
+// תפוז יפו: כדור כתום, עוקץ ועלה ירוק
+export const orangeSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
+  <circle cx="12" cy="16" r="9" fill="#FF8A1F" stroke="#1B2333" stroke-width="2"/>
+  <path d="M8.5 12.5 A4.5 4.5 0 0 1 11 10.5" stroke="#FFC08A" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M12 7 V4.5" stroke="#6B4A2B" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M12.5 5.5 C14 2.5 18 2.5 19.5 4 C17.5 6.5 14.5 6.8 12.5 5.5 Z" fill="#3FA34D" stroke="#1B2333" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>`;
+
 // סמל הפריט של כל שלב (מונה הפריטים, ההישגים שלי)
-export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg };
+export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg, jaffa: orangeSvg };
 
 export const pauseSvg = `<svg viewBox="0 0 22 22" aria-hidden="true">
   <rect x="3.5" y="2.5" width="5" height="17" rx="1.6" fill="#FFF4E2" stroke="#1B2333" stroke-width="1.5"/>

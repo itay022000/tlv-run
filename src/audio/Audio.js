@@ -432,6 +432,41 @@ export class Audio {
     [0, 0.14, 0.4].forEach((dl) => this.woof(dl, 0, 620, 0.06));
   }
 
+  // יפו (כל הצלילים זמניים עד שלב בנייה 12)
+  sfx_collapse() { // דוכן העתיקות קורס מאחור: רעש נפילה, ואז "הסחורה שלי!"
+    if (!this.begin(1.6, 3)) return;
+    this.noise({ dur: 0.7, peak: 0.28, f: 500, f1: 120, q: 0.6, type: 'lowpass' });
+    [0.05, 0.18, 0.3, 0.46].forEach((dl, i) => this.noise({ dur: 0.12, peak: 0.12, f: 1600 + i * 500, q: 3, delay: dl }));
+    this.tone({ type: 'triangle', f0: 140, f1: 55, dur: 0.5, peak: 0.18, delay: 0.02 });
+    [0, 0.13, 0.27, 0.45].forEach((dl, i) => this.voice(330 - i * 15, 0.12, 0.75 + dl, 0, 0.06, 1000 + (i % 2) * 300));
+  }
+  sfx_creak({ pan = 0 } = {}) { // כורסה: חריקת עץ
+    if (!this.begin(0.5, 2)) return;
+    this.tone({ type: 'sawtooth', f0: 180, f1: 260, dur: 0.35, peak: 0.05, pan });
+  }
+  sfx_rustle({ pan = 0 } = {}) { // שטיח מעופף: רשרוש בד
+    if (!this.begin(0.5, 2)) return;
+    this.noise({ dur: 0.45, peak: 0.12, f: 3000, f1: 1500, q: 0.7 });
+  }
+  sfx_dingdong({ pan = 0 } = {}) { // שעון סבא: "דינג-דונג"
+    if (!this.begin(0.7, 2)) return;
+    this.tone({ type: 'sine', f0: 880, dur: 0.4, peak: 0.09, pan });
+    this.tone({ type: 'sine', f0: 698, dur: 0.5, peak: 0.09, delay: 0.25, pan });
+  }
+  sfx_scratch({ pan = 0 } = {}) { // פטיפון: שריטת תקליט
+    if (!this.begin(0.4, 2)) return;
+    this.noise({ dur: 0.25, peak: 0.13, f: 800, f1: 3500, q: 4 });
+  }
+  sfx_clang({ pan = 0 } = {}) { // קומקום נחושת: "קלאנג"
+    if (!this.begin(0.4, 2)) return;
+    this.tone({ type: 'square', f0: 1250, f1: 1180, dur: 0.25, peak: 0.04, pan });
+    this.tone({ type: 'sine', f0: 1870, dur: 0.3, peak: 0.05, pan });
+  }
+  sfx_seller() { // המוכר רץ אחרי הסחורה וצועק (זמני)
+    if (!this.begin(1, 2)) return;
+    [0, 0.15, 0.32, 0.6, 0.75].forEach((dl, i) => this.voice(250 + (i % 2) * 40, 0.13, dl, 0, 0.055, 900 + (i % 3) * 200));
+  }
+
   sfx_ui() {
     if (!this.begin(0.1, 2)) return;
     this.tone({ type: 'sine', f0: 660, f1: 700, dur: 0.06, peak: 0.06 });
