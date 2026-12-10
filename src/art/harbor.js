@@ -134,7 +134,7 @@ export function buildHarborChunk(length, variant, rnd) {
   return merge(parts);
 }
 
-function buildPalm(x, z) {
+export function buildPalm(x, z) {
   const parts = [];
   for (let i = 0; i < 5; i++) {
     parts.push(cyl(0.16 - i * 0.015, 0.19 - i * 0.015, 1.1, i % 2 ? '#9C7A55' : '#8A6A48', 6, x + i * 0.06, i * 1.05, z));
@@ -174,7 +174,7 @@ function buildCafeTable(x, z, variant) {
   return parts;
 }
 
-function buildBoat(x, z, rnd) {
+export function buildBoat(x, z, rnd) {
   const parts = [];
   const hullColors = ['#FFFFFF', '#F4F1EA', '#E63946', '#1B2333'];
   const hc = hullColors[Math.floor(rnd() * hullColors.length)];
@@ -199,7 +199,10 @@ function buildBoat(x, z, rnd) {
 }
 
 // הים: משטח גדול שזז יחד עם הדמות
-export function buildSea() {
+export function buildSea() { return makeSea(HARBOR_COLORS.sea, HARBOR_COLORS.seaDeep, 5.2); }
+
+// ים כללי: startX = איפה מתחיל קו המים (מימין למסלול). משמש את כל השלבים שליד הים
+export function makeSea(seaColor, deepColor, startX) {
   const g = new THREE.PlaneGeometry(220, 260, 22, 26);
   g.rotateX(-Math.PI / 2);
   // גלים קטנים קבועים, בשביל המראה ה-Low-poly
@@ -209,30 +212,33 @@ export function buildSea() {
     const z = pos.getZ(i);
     pos.setY(i, Math.sin(x * 0.9 + z * 0.4) * 0.12 + Math.cos(z * 0.7) * 0.1);
   }
-  const geo = paint(g, HARBOR_COLORS.sea);
+  const geo = paint(g, seaColor);
   // גוון כהה יותר הרחק מהחוף
   const col = geo.attributes.color;
   const p = geo.attributes.position;
   const c = new THREE.Color();
-  const deep = new THREE.Color(HARBOR_COLORS.seaDeep);
-  const shallow = new THREE.Color(HARBOR_COLORS.sea);
+  const deep = new THREE.Color(deepColor);
+  const shallow = new THREE.Color(seaColor);
   for (let i = 0; i < p.count; i++) {
     const t = Math.min(1, Math.max(0, (p.getX(i) + 110) / 140));
     c.copy(shallow).lerp(deep, t);
     col.setXYZ(i, c.r, c.g, c.b);
   }
-  geo.translate(110 + 5.2, -0.9, 0);
+  geo.translate(110 + startX, -0.9, 0);
   return geo;
 }
 
 // כיפת שמיים עם מעבר צבעים, ושמש בוקר נמוכה במזרח (משמאל)
-export function buildSky() {
+export function buildSky() { return makeSky(HARBOR_COLORS.sky, [-170, 70, -330], '#FFE9A8'); }
+
+// שמיים כלליים: colors = [למעלה, אמצע, אופק], sunPos = מיקום השמש על הכיפה
+export function makeSky(skyColors, sunPos, sunColor) {
   const g = new THREE.SphereGeometry(450, 16, 10);
   const pos = g.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const top = new THREE.Color(HARBOR_COLORS.sky[0]);
-  const mid = new THREE.Color(HARBOR_COLORS.sky[1]);
-  const hor = new THREE.Color(HARBOR_COLORS.sky[2]);
+  const top = new THREE.Color(skyColors[0]);
+  const mid = new THREE.Color(skyColors[1]);
+  const hor = new THREE.Color(skyColors[2]);
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i) / 450;
@@ -247,9 +253,9 @@ export function buildSky() {
 
   const sun = new THREE.Mesh(
     new THREE.CircleGeometry(16, 12),
-    new THREE.MeshBasicMaterial({ color: '#FFE9A8', fog: false, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: sunColor, fog: false, depthWrite: false })
   );
-  sun.position.set(-170, 70, -330);
+  sun.position.set(...sunPos);
   sun.lookAt(0, 0, 0);
   sky.add(sun);
   return sky;

@@ -13,6 +13,17 @@ export const iceCreamSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
   <circle cx="13.5" cy="3.4" r="2" fill="#E63946" stroke="#1B2333" stroke-width="1.5"/>
 </svg>`;
 
+export const popsicleSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
+  <rect x="10" y="19" width="4" height="8" rx="1.5" fill="#E2C08D" stroke="#1B2333" stroke-width="1.6"/>
+  <path d="M5 8 A7 6.5 0 0 1 19 8 V20 H5 Z" fill="#FF6B35" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M5.9 5 A7 6.5 0 0 1 18.1 5 L18.6 10 H5.4 Z" fill="#E63946"/>
+  <path d="M5 8 A7 6.5 0 0 1 19 8 V20 H5 Z" fill="none" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M8 11 V16" stroke="#FFD3B8" stroke-width="1.6" stroke-linecap="round"/>
+</svg>`;
+
+// סמל הפריט של כל שלב (מונה הפריטים, ההישגים שלי)
+export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg };
+
 export const pauseSvg = `<svg viewBox="0 0 22 22" aria-hidden="true">
   <rect x="3.5" y="2.5" width="5" height="17" rx="1.6" fill="#FFF4E2" stroke="#1B2333" stroke-width="1.5"/>
   <rect x="13.5" y="2.5" width="5" height="17" rx="1.6" fill="#FFF4E2" stroke="#1B2333" stroke-width="1.5"/>

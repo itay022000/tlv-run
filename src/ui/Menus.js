@@ -1,7 +1,7 @@
 // מסכי התפריטים: פתיחה, מפת שלבים, בחירת דמות, ההישגים שלי, הגדרות, וחלונות קטנים (דיאלוג, איך משחקים).
 // כל פונקציה בונה אלמנט של מסך ומחזירה אותו. הניווט בין המסכים נמצא ב-App.js.
 import { LEVEL_CATALOG, CHARACTERS, characterById, levelMeta, totalItems } from '../content/catalog.js';
-import { logoSvg, ICONS, smallStar, iceCreamSvg } from './icons.js';
+import { logoSvg, ICONS, smallStar, ITEM_ICONS } from './icons.js';
 import { portraitSvg } from './portraits.js';
 
 const el = (cls, html) => {
@@ -19,7 +19,7 @@ const header = (title, sub = '') => `
   </header>`;
 
 // אייקון הפריט של כל שלב. בינתיים יש רק לנמל; לשאר יצוירו כשהשלבים ייבנו
-const itemIcon = (id) => (id === 'harbor' ? iceCreamSvg : '');
+const itemIcon = (id) => ITEM_ICONS[id] || '';
 
 // ---------- מסך פתיחה ----------
 export function startScreen({ onPlay }) {

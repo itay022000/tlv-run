@@ -322,6 +322,73 @@ export class Audio {
     [1200, 1500, 1050].forEach((f, i) => this.tone({ type: 'triangle', f0: f, f1: f * 0.9, dur: 0.12, peak: 0.03, delay: 0.25 + i * 0.09 }));
   }
 
+  // ----- הטיילת (זמני: במקום משפטים מדוברים כמו "יאללה, תתקדמו!" יגיעו קולות אמיתיים בשלב בנייה 12) -----
+  // מלמול / צחוק קצר של אנשים שבאים ממול, מהצד שלהם
+  voice(f, dur, delay, pan, peak = 0.03, vowel = 900) {
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const filt = this.ctx.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * (0.9 + Math.random() * 0.25), t + dur);
+    filt.type = 'bandpass';
+    filt.frequency.value = vowel;
+    filt.Q.value = 2.5;
+    this.env(g, t, 0.03, peak, dur);
+    o.connect(filt);
+    filt.connect(g);
+    let out = g;
+    if (pan && this.ctx.createStereoPanner) {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(p);
+      out = p;
+    }
+    out.connect(this.master);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  sfx_crowd({ pan = 0 } = {}) {
+    if (!this.begin(0.8, 1)) return;
+    const v = this.variant('crowd');
+    if (v === 2) {
+      // צחוק קצר: "הה-הה-הה"
+      for (let i = 0; i < 4; i++) this.voice(260 - i * 12, 0.09, i * 0.13, pan, 0.035, 1100);
+    } else {
+      // מלמול של משפט קצר, בשני קולות
+      const base = v === 0 ? 180 : 230;
+      const syl = [0, 0.14, 0.26, 0.42, 0.55];
+      syl.forEach((dl, i) => this.voice(base * (1 + (i % 2) * 0.12), 0.11, dl, pan, 0.028, 700 + (i % 3) * 250));
+    }
+  }
+
+  // "טק-טק" של מטקות: רגוע בהתחלה, מהיר בסוף המסדרון
+  tak(delay, pan, peak = 0.09, f = 1400) {
+    this.noise({ dur: 0.035, peak, f, q: 4, delay });
+    this.tone({ type: 'triangle', f0: f * 0.55, f1: f * 0.4, dur: 0.04, peak: peak * 0.6, delay, pan });
+  }
+  sfx_takSlow({ pan = 0 } = {}) {
+    if (!this.begin(0.5, 2)) return;
+    const v = this.variant('takSlow');
+    this.tak(0, pan, 0.08, 1300 + v * 80);
+    this.tak(0.3, -pan, 0.08, 1250 + v * 80);
+  }
+  sfx_takFast({ pan = 0 } = {}) {
+    if (!this.begin(0.5, 2)) return;
+    const v = this.variant('takFast');
+    [0, 0.15, 0.3].forEach((dl, i) => this.tak(dl, i % 2 ? -pan : pan, 0.09, 1350 + v * 80));
+  }
+  // האלוף בספידו: "הופ!" ואז "בום" עמוק של מכה חזקה
+  sfx_champion() {
+    if (!this.begin(1.0, 2)) return;
+    this.voice(210, 0.18, 0, 0.4, 0.05, 800);
+    this.voice(260, 0.12, 0.05, 0.4, 0.04, 1200);
+    this.tak(0.55, 0.3, 0.14, 1100);
+    this.tone({ type: 'sine', f0: 120, f1: 45, dur: 0.45, peak: 0.22, delay: 0.56 });
+  }
+
   sfx_ui() {
     if (!this.begin(0.1, 2)) return;
     this.tone({ type: 'sine', f0: 660, f1: 700, dur: 0.06, peak: 0.06 });

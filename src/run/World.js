@@ -21,10 +21,12 @@ export class World {
     this.scene.fog = new THREE.Fog(colors.fog, CONFIG.render.fogNear, CONFIG.render.fogFar);
     this.scene.background = new THREE.Color(colors.fog);
 
-    // תאורה: שמש בוקר מהמזרח (משמאל), בלי צללים אמיתיים
-    this.scene.add(new THREE.HemisphereLight('#FFFFFF', '#C9A27A', 1.5));
-    const sun = new THREE.DirectionalLight('#FFF1DA', 1.6);
-    sun.position.set(-6, 10, 4);
+    // תאורה: לכל שלב משלו (ברירת מחדל: שמש בוקר מהמזרח, משמאל), בלי צללים אמיתיים
+    const light = colors.light || { hemi: ['#FFFFFF', '#C9A27A', 1.5], sun: ['#FFF1DA', 1.6], sunOffset: [-6, 10, 4] };
+    this.sunOffset = light.sunOffset;
+    this.scene.add(new THREE.HemisphereLight(...light.hemi));
+    const sun = new THREE.DirectionalLight(...light.sun);
+    sun.position.set(...light.sunOffset);
     this.scene.add(sun);
     this.scene.add(sun.target);
     this.sun = sun;
@@ -332,7 +334,14 @@ export class World {
       }
     });
     this.sea.position.z = -Math.floor(d / 10) * 10;
-    this.skyline.position.set(-6, 0, -d - this.level.scenery.skylineDistance);
+    // רקע באופק. מרחק קבוע, או [התחלה, סוף]: מתקרב לאורך השלב (יפו בטיילת)
+    const sc = this.level.scenery;
+    let sd = sc.skylineDistance;
+    if (Array.isArray(sd)) {
+      const prog = Math.min(1, Math.max(0, d / this.plan.length));
+      sd = sd[0] + (sd[1] - sd[0]) * prog;
+    }
+    this.skyline.position.set(sc.skylineX ?? -6, 0, -d - sd);
 
     // מכשולים: אנימציית הופעה והעפה אחרי פגיעה
     for (const a of this.activeObstacles) {
@@ -346,9 +355,12 @@ export class World {
         // שחפים: המיקום נקבע לפי כמה שניות נשארו עד שהרץ מגיע
         a.data.def.animate(a.mesh.children[0], {
           t: (a.data.d - d) / Math.max(1, speed),
+          dist: a.data.d - d, // מטרים עד נקודת המפגש
           time: this.time,
           scale: a.data.scale || 1,
           seed: a.data.id,
+          pace: a.data.pace || 0,
+          runnerX: runner.x - a.mesh.position.x, // יחסית למרכז המכשול
         });
       }
       if (a.knock) {
@@ -449,7 +461,8 @@ export class World {
     this.camera.lookAt(this.camX * 0.85, C.lookHeight, -cd - C.lookAhead);
     this.sky.position.copy(this.camera.position);
     // השמש זזה עם הדמות כדי שהתאורה תהיה זהה לאורך כל השלב
-    this.sun.position.set(-6, 10, -runner.d + 4);
+    const so = this.sunOffset;
+    this.sun.position.set(so[0], so[1], -runner.d + so[2]);
     this.sun.target.position.set(0, 0, -runner.d);
   }
 

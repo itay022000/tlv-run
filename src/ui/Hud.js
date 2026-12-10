@@ -1,6 +1,6 @@
 // התצוגה בזמן ריצה: לבבות ומונה פריטים מימין למעלה, כפתור השהיה משמאל למעלה,
 // ומתחת למונה: הבונוס הפעיל עם טבעת שמתרוקנת.
-import { heartSvg, iceCreamSvg, pauseSvg, bonusSvgs } from './icons.js';
+import { heartSvg, iceCreamSvg, pauseSvg, bonusSvgs, ITEM_ICONS } from './icons.js';
 
 const RING = 2 * Math.PI * 21; // היקף טבעת הזמן של הבונוס
 
@@ -40,6 +40,8 @@ export class Hud {
 
   // בהדרכה אין פריטים, אז המונה מוסתר
   setTutorial(on) { this.el.classList.toggle('tutorial', on); }
+  // סמל הפריט של השלב במונה
+  setLevel(id) { this.counterEl.querySelector('.icon').innerHTML = ITEM_ICONS[id] || iceCreamSvg; }
 
   setHearts(n, max = this.maxHearts) {
     if (n === this.hearts && max === this.maxHearts) return;

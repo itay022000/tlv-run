@@ -185,13 +185,22 @@ export class Game {
     this.levelNameEl = Screens.showLevelName(this.ui, levelMeta(level.id));
   }
 
-  // שלב אחר: בונים מחדש את המסלול והעולם (כרגע יש רק את הנמל, כך שזה לא קורה עדיין)
+  // שלב אחר: המסלול והעולם שלו (נבנים בפעם הראשונה בלבד)
   loadLevel(level) {
     this.level = level;
-    this.plan = buildLevel(level);
     this.levelCfg = CONFIG.levels[level.id];
-    this.world = new World(level, this.plan, this.track, this.debug);
-    this.main = { world: this.world, plan: this.plan };
+    // עולם שכבר נבנה נשמר, כדי לא לבנות מחדש (ולא לבזבז זיכרון) במעבר בין שלבים
+    this.worlds = this.worlds || new Map([[this.main.world.level.id, this.main]]);
+    let w = this.worlds.get(level.id);
+    if (!w) {
+      const plan = buildLevel(level);
+      w = { world: new World(level, plan, this.track, this.debug), plan };
+      this.worlds.set(level.id, w);
+    }
+    this.world = w.world;
+    this.plan = w.plan;
+    this.main = w;
+    this.hud.setLevel(level.id);
     this.layout();
   }
 
@@ -492,24 +501,25 @@ export class Game {
     }
   }
 
-  // צווחות אזהרה לשחפים, והעגלה שמתהפכת בתחילת האתגר
+  // אזהרות קוליות (צווחות שחפים, "טק-טק" של מטקות, מלמול של אנשים ממול), והעגלה שמתהפכת בתחילת האתגר
   checkChallenge(speed) {
     const r = this.runner;
-    const C = this.levelCfg.challenge;
-    if (!C) return;
-    if (!this.cartFlipped && r.d >= this.plan.cart.d - C.cartFlipSeconds * CONFIG.run.baseSpeed) {
+    const C = this.levelCfg.challenge || {};
+    if (C.cartFlipSeconds && !this.cartFlipped && r.d >= this.plan.cart.d - C.cartFlipSeconds * CONFIG.run.baseSpeed) {
       this.cartFlipped = true;
       this.world.flipCart();
       this.audio.play(this.level.challenge.sound || 'cart');
       this.audio.play('flock');
     }
-    for (const a of this.world.activeObstacles) {
-      const o = a.data;
-      if (!o.def.warnSound || o.warned || o.hit) continue;
-      if (o.d - r.d < C.warnSeconds * Math.max(1, speed)) {
-        o.warned = true;
-        this.audio.play(o.def.warnSound, { pan: this.world.obstacleCenterX(o) / 4 });
-      }
+    // לפי המסלול (ולא לפי מה שכבר על המסך): יש אזהרות שנשמעות רגע לפני שהמכשול מופיע
+    for (const o of this.plan.obstacles) {
+      if (o.d < r.d) continue;
+      const sound = o.warnSound || o.def.warnSound;
+      if (!sound || o.warned || o.hit) continue;
+      const ws = typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1;
+      if (o.d - r.d > ws * Math.max(1, speed)) break; // המכשולים ממוינים לפי מרחק
+      o.warned = true;
+      this.audio.play(sound, { pan: this.world.obstacleCenterX(o) / 4 });
     }
   }
 
