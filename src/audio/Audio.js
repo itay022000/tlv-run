@@ -15,6 +15,12 @@ export class Audio {
     this.noiseBuf = null;
     this.sfxVolume = CONFIG.settings.sfxVolume;
     this.muted = false;
+    // בטלפון הצליל "נרדם" כשעוברים לאפליקציה אחרת, נועלים את המסך או מקבלים שיחה.
+    // לכן מעירים אותו בכל נגיעה או מקש, ולא רק בלחיצה על "שחק"
+    const wake = () => { if (!this.ctx || this.ctx.state !== 'running') this.unlock(); };
+    for (const ev of ['pointerdown', 'touchend', 'keydown']) {
+      window.addEventListener(ev, wake, { capture: true, passive: true });
+    }
   }
 
   // עוצמת האפקטים והשתקה, מתוך מסך ההגדרות
@@ -45,7 +51,12 @@ export class Audio {
         const data = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') this.ctx.resume();
+      // באייפונים ישנים resume לבד לא מספיק: צריך לנגן משהו מתוך הלחיצה עצמה
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      src.connect(this.ctx.destination);
+      src.start(0);
     } catch (e) {
       this.ctx = null;
     }
