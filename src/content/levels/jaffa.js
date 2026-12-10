@@ -24,8 +24,8 @@ export const jaffa = {
     buildChaser: buildSeller,
     animateChaser: animateSeller,
     chaserSound: 'seller',
-    chaserGap: 0.4,
-    chaserSide: 2.2,
+    chaserGap: 2.0,
+    chaserSide: 1.4,
   },
   colors: JAFFA_COLORS,
   scenery: {

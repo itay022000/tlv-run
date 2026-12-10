@@ -125,7 +125,7 @@ export const fleaStall = {
 const shadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.25, depthWrite: false });
 const shadowGeo = new THREE.CircleGeometry(0.6, 12).rotateX(-Math.PI / 2);
 
-function flying(build, { restY = 0, spin = 'tumble', shadowScale = 1 } = {}) {
+function flying(build, { restY = 0, spin = 'tumble', shadowScale = 1, tilt = 0 } = {}) {
   return (width) => {
     const root = new THREE.Group();
     const item = new THREE.Group();
@@ -135,7 +135,7 @@ function flying(build, { restY = 0, spin = 'tumble', shadowScale = 1 } = {}) {
     shadow.position.y = 0.02;
     shadow.scale.setScalar(shadowScale);
     root.add(shadow);
-    root.userData = { item, shadow, restY, spin };
+    root.userData = { item, shadow, restY, spin, tilt };
     return root;
   };
 }
@@ -156,14 +156,14 @@ function animateFlying(root, { t, time, seed, pace, speed }) {
     const r = rStart + (rLand - rStart) * k;
     z = speed * t - r;
     y = u.restY + (1 - k) * 4.2 + Math.sin(k * Math.PI) * 1.6;
-    u.item.rotation.x = -(1 - k) * 4 + (u.spin === 'flat' ? 0 : 0);
+    u.item.rotation.x = u.tilt - (1 - k) * 4;
   } else {
     // על הקרקע: מתגלגל במורד, לאט יותר מהרץ
     z = v * t;
     const hop = u.spin === 'tumble' ? Math.abs(Math.sin(time * 7 + seed)) * 0.12 : 0;
     y = u.restY + hop;
     if (u.spin === 'tumble') u.item.rotation.x = Math.sin(time * 7 + seed) * 0.25;
-    else if (u.spin === 'flat') u.item.rotation.x = 0;
+    else if (u.spin === 'flat') u.item.rotation.x = u.tilt + Math.sin(time * 5 + seed) * 0.08;
     else u.item.rotation.x = Math.sin(time * 5 + seed) * 0.08; // שעון: מתנדנד ומחליק
   }
   if (u.spin === 'flat') {
@@ -195,6 +195,7 @@ function carpetGeo(width) {
   parts.push(box(w - 0.6, 0.08, 0.9, '#8C2F39', 0, 0, 0));
   for (let x = -w / 2 + 0.6; x < w / 2 - 0.4; x += 0.7) parts.push(box(0.24, 0.09, 0.24, '#E3B04B', x, 0, 0));
   for (const z of [-0.78, 0.78]) for (let x = -w / 2; x < w / 2; x += 0.2) parts.push(box(0.05, 0.02, 0.12, '#F2E6D0', x, 0.02, z));
+  for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) parts.push(ball(0.09, '#E3B04B', x, -0.05, 0.8));
   return merge(parts);
 }
 function clockGeo() {
@@ -239,7 +240,7 @@ const flyDef = (id, kind, warnSound, build, opts, hitbox) => ({
   animate: animateFlying,
 });
 export const flyArmchair = flyDef('flyArmchair', 'low', 'creak', armchairGeo, { spin: 'tumble' }, { yMin: 0, yMax: 0.6, depth: 0.9 });
-export const flyCarpet = flyDef('flyCarpet', 'high', 'rustle', carpetGeo, { restY: 1.45, spin: 'flat', shadowScale: 2.4 }, { yMin: 1.05, yMax: 2.6, depth: 1.2 });
+export const flyCarpet = flyDef('flyCarpet', 'high', 'rustle', carpetGeo, { restY: 1.9, spin: 'flat', shadowScale: 1.8, tilt: 0.9 }, { yMin: 1.05, yMax: 2.6, depth: 1.2 });
 export const flyClock = flyDef('flyClock', 'block', 'dingdong', clockGeo, { spin: 'stand' }, { yMin: 0, yMax: 2.6, depth: 0.9 });
 export const flyGramophone = flyDef('flyGramophone', 'low', 'scratch', gramophoneGeo, { spin: 'tumble' }, { yMin: 0, yMax: 0.55, depth: 0.8 });
 export const flyKettle = flyDef('flyKettle', 'low', 'clang', kettleGeo, { spin: 'tumble', shadowScale: 0.7 }, { yMin: 0, yMax: 0.5, depth: 0.7 });
