@@ -17,7 +17,9 @@ export class Audio {
     this.muted = false;
     // בטלפון הצליל "נרדם" כשעוברים לאפליקציה אחרת, נועלים את המסך או מקבלים שיחה.
     // לכן מעירים אותו בכל נגיעה או מקש, ולא רק בלחיצה על "שחק"
-    const wake = () => { if (!this.ctx || this.ctx.state !== 'running') this.unlock(); };
+    const wake = () => {
+      if (!this.ctx || this.ctx.state !== 'running' || (this.silentEl && this.silentEl.paused)) this.unlock();
+    };
     for (const ev of ['pointerdown', 'touchend', 'keydown']) {
       window.addEventListener(ev, wake, { capture: true, passive: true });
     }
@@ -51,6 +53,7 @@ export class Audio {
         const data = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       }
+      this.playInSilentMode();
       if (this.ctx.state !== 'running') this.ctx.resume();
       // באייפונים ישנים resume לבד לא מספיק: צריך לנגן משהו מתוך הלחיצה עצמה
       const src = this.ctx.createBufferSource();
@@ -60,6 +63,39 @@ export class Audio {
     } catch (e) {
       this.ctx = null;
     }
+  }
+
+  // באייפון, כשהמתג בצד על "שקט", הוא משתיק צלילים של אתרים. החלטנו לנגן גם אז.
+  // בגרסאות חדשות יש לזה הגדרה ישירה. בישנות, קובץ שקט שמתנגן בלולאה (נוצר כאן בקוד)
+  // גורם לאייפון להתייחס לדף כמו לנגן מדיה, ואז הצלילים לא מושתקים.
+  playInSilentMode() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (e) { /* לא נתמך */ }
+    if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent))) return;
+    try {
+      if (!this.silentEl) {
+        const rate = 8000, n = rate / 2; // חצי שנייה של שקט
+        const buf = new ArrayBuffer(44 + n * 2);
+        const v = new DataView(buf);
+        const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+        str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt ');
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true);
+        v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+        const el = document.createElement('audio');
+        el.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+        el.loop = true;
+        el.setAttribute('playsinline', '');
+        el.setAttribute('x-webkit-airplay', 'deny');
+        this.silentEl = el;
+        // כשהדף מוסתר עוצרים את הקובץ השקט, כדי שלא יופיע נגן במסך הנעילה
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) el.pause();
+        });
+      }
+      if (this.silentEl.paused && !document.hidden) this.silentEl.play().catch(() => {});
+    } catch (e) { /* לא נתמך */ }
   }
 
   // בוחר וריאציה (0..2) שונה מהקודמת של אותו צליל
