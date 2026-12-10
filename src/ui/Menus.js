@@ -152,10 +152,10 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
-  // זמני, לבדיקות: 5 לחיצות מהירות על הלוגו פותחות (או סוגרות) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש
+  // זמני, לבדיקות: 5 נגיעות מהירות על הלוגו או על פס הים פותחות (או סוגרות) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש
+  // הים: באפליקציה של Claude בטלפון כפתורי האפליקציה מכסים את הלוגו. pointerup ולא click: באייפון לחיצות מהירות לא תמיד יוצרות click
   let taps = [];
-  // pointerup ולא click: בטלפון (בעיקר אייפון) לחיצות מהירות על איור לא תמיד יוצרות click
-  s.querySelector('.map-top .logo')?.addEventListener('pointerup', () => {
+  const testTap = () => {
     const now = performance.now();
     taps = [...taps.filter((t) => now - t < 3000), now];
     if (taps.length < 5) return;
@@ -163,6 +163,14 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
     const on = !save.data.testUnlock;
     save.setTestUnlock(on);
     onTestUnlock?.(on);
+  };
+  s.querySelector('.map-top .logo')?.addEventListener('pointerup', testTap);
+  // הים מכוסה בשכבות קישוט (שביל, גלים), אז בודקים לפי מיקום הנגיעה, ולא כשנוגעים בכפתור או בשלב
+  const sea = s.querySelector('.map-sea');
+  s.addEventListener('pointerup', (e) => {
+    if (!sea || e.target.closest('button, .node, .map-top, .map-bar')) return;
+    const r = sea.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) testTap();
   });
   if (notice) setTimeout(() => say(notice), 300); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
   s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');

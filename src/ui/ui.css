@@ -383,6 +383,7 @@ html, body {
   clip-path: polygon(78% 0%, 100% 6%, 82% 13%, 98% 21%, 80% 29%, 100% 37%, 82% 45%, 98% 53%, 80% 61%, 100% 69%, 82% 77%, 98% 85%, 80% 93%, 94% 100%, 0% 100%, 0% 0%); }
 /* הים בצד שמאל: מערב, כמו במפה אמיתית שבה הצפון למעלה */
 .map-sea.deep { width: 6%; background: #0E8391; clip-path: none; }
+.map-sea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; } /* זמני: קיצור הדרך לבדיקות */
 .map-waves { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-waves path { fill: none; stroke: rgba(255,255,255,0.7); stroke-width: 0.8; vector-effect: non-scaling-stroke; stroke-width: 2.5px; stroke-linecap: round; }
 .block { position: absolute; background: #F2D7AE; border: 3px solid #E3C597; border-radius: 6px; }
