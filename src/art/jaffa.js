@@ -78,27 +78,30 @@ export function buildClockSquareChunk(length, variant, rnd) {
   // רחבה פתוחה משני הצדדים
   parts.push(box(20, 0.1, length, '#E9D6AE', -14.6, -0.1, -length / 2));
   parts.push(box(10, 0.1, length, '#E9D6AE', 9.6, -0.1, -length / 2));
-  // מבנים עם קשתות משמאל
-  for (let z = 2 + variant * 4; z < length - 6; z += 16) {
-    const zc = -z - 6;
-    parts.push(box(10, 7, 12, STONES[(z + variant) % STONES.length], -17, 0, zc));
-    for (let k = -1; k <= 1; k++) {
-      parts.push(box(0.1, 2.6, 2.2, '#7A6A55', -11.95, 0, zc + k * 3.6));
-      const a = new THREE.CylinderGeometry(1.1, 1.1, 0.1, 10, 1, false, 0, Math.PI);
-      a.rotateZ(Math.PI / 2);
-      a.rotateX(Math.PI / 2);
-      a.rotateY(Math.PI / 2);
-      a.translate(-11.95, 2.6, zc + k * 3.6);
-      parts.push(paint(a, '#7A6A55'));
+  // מבנים עם קשתות משני הצדדים. מימין צמודים זה לזה, כך שהים לא נראה עד הירידה לנמל
+  for (const side of [-1, 1]) {
+    const step = side < 0 ? 16 : 12.5;
+    const x0 = side < 0 ? -17 : 15;
+    for (let z = (side < 0 ? 2 + variant * 4 : variant * 6); z < length + (side < 0 ? -6 : 6); z += step) {
+      const zc = -z - 6;
+      const h = side < 0 ? 7 : 6 + ((z / step + variant) % 2) * 2;
+      parts.push(box(10, h, 12, STONES[(Math.round(z) + variant + (side > 0 ? 2 : 0)) % STONES.length], x0, 0, zc));
+      const xf = x0 - side * 5.05;
+      for (let k = -1; k <= 1; k++) {
+        parts.push(box(0.1, 2.6, 2.2, '#7A6A55', xf, 0, zc + k * 3.6));
+        const a = new THREE.CylinderGeometry(1.1, 1.1, 0.1, 10, 1, false, 0, Math.PI);
+        a.rotateZ(Math.PI / 2);
+        a.rotateX(Math.PI / 2);
+        a.rotateY(Math.PI / 2);
+        a.translate(xf, 2.6, zc + k * 3.6);
+        parts.push(paint(a, '#7A6A55'));
+      }
+      parts.push(box(10.4, 0.5, 12.4, '#C9A86E', x0, h, zc));
     }
-    parts.push(box(10.4, 0.5, 12.4, '#C9A86E', -17, 7, zc));
   }
   // דקלים בכיכר
   parts.push(...buildPalm(-6.5, -length * (variant ? 0.7 : 0.3)));
   if (variant === 0) parts.push(...buildPalm(6.5, -length * 0.8));
-  // מימין: חומה נמוכה, ומעבר לה הים
-  parts.push(box(0.6, 0.9, length, JAFFA_COLORS.stoneDark, 8.5, -0.1, -length / 2));
-  if (variant === 1) parts.push(...buildBoat(32 + rnd() * 10, -length * 0.5, rnd));
   return merge(parts);
 }
 
@@ -144,7 +147,7 @@ export function buildAlleyChunk(length, variant, rnd) {
     let i = variant * 3 + (side > 0 ? 7 : 0);
     while (z < length - 1) {
       const w = 6 + ((i * 5) % 4);
-      const opening = side > 0 && (i % 3 === 1);
+      const opening = false; // הים נראה רק בירידה לנמל
       if (opening) {
         // מעקה אבן ונוף לים
         parts.push(box(0.6, 1.0, w, JAFFA_COLORS.stoneDark, side * 5.5, -0.1, -z - w / 2));
