@@ -647,3 +647,6 @@ html, body {
 .chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; }
 .char-chip:active .chip-change { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
 
+
+/* מעבר כהה רגעי: חזרה מהמבוי הסתום לפיצול (דיזנגוף סנטר) */
+.veil { position: absolute; inset: 0; background: #1B2333; opacity: 0; pointer-events: none; z-index: 5; display: none; }

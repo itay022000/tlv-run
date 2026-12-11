@@ -78,8 +78,9 @@ export function buildLevel(level) {
   // נקודת הפתיחה של האתגר (בנמל: העגלה שמתהפכת), מעט אחרי תחילת האתגר
   const cart = { d: challengeAt + (C ? C.cartOffsetMeters || 0 : 0) };
   const cStart = cart.d + (C ? C.leadInSeconds * speed : 0);
+  const extraItems = []; // פריטים שהאתגר מציב בעצמו (בדיזנגוף: פופקורן בדרך הנכונה)
   if (C && level.challenge?.plan) {
-    level.challenge.plan({ C, rnd, speed, start: cStart, end, allLanes, obstacles });
+    level.challenge.plan({ C, rnd, speed, start: cStart, end, allLanes, obstacles, extraItems });
   }
 
   // ---------- בונוסים: אחד בהתחלה, אחד לפני נקודת השמירה ואחד לפני האתגר ----------
@@ -215,6 +216,7 @@ export function buildLevel(level) {
     }
   }
 
+  items.push(...extraItems);
   items.sort((a, b) => a.d - b.d);
   items.forEach((it, i) => { it.id = i; it.collected = false; });
   obstacles.sort((a, b) => a.d - b.d);

@@ -19,6 +19,7 @@ export const carmel = {
     buildFinale: buildBroomVendor,
     animateFinale: animateBroomVendor,
     finaleSound: 'broom',
+    finaleSplash: true, // המים נשפכים על הרץ בקו הסיום
   },
   colors: CARMEL_COLORS,
   scenery: {
