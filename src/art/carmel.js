@@ -2,7 +2,8 @@
 // צבעים נאמנים למקור ולא מוגזמים: פירות וירקות, תבלינים, יריעות דהויות ועמודי ברזל. צהריים.
 // הכל בצורות Low-poly שנבנות בקוד, בלי שמות ובלי לוגואים.
 import * as THREE from 'three';
-import { box, cyl, ball, cone, merge, paint } from './kit.js';
+import { box, cyl, ball, cone, merge, paint, mesh as meshFn } from './kit.js';
+import { buildPerson as buildPersonFn } from './people.js';
 import { makeSky } from './harbor.js';
 
 export const CARMEL_COLORS = {
@@ -188,4 +189,51 @@ export function buildSpiceBag() {
   const g = merge(parts);
   g.translate(0, 0.12, 0);
   return g;
+}
+
+// ---------- רוכלים בדוכנים ----------
+// עומדים בחזית הדוכן, פונים אל השביל ואל הרץ, ומוכרים: מנופפים, מושיטים פרי, מחזיקים שקית ומכריזים
+const HAWKERS = [
+  { skin: '#C68A5E', shirt: '#2E6B8A', pants: '#3A3F4A', hair: '#1B1B1B', mustache: true, belly: true, pose: 'wave' },
+  { skin: '#E0AC83', shirt: '#F2E6D0', pants: '#5E4A3A', hair: '#5A3A22', hat: 'cap', capColor: '#C0643A', pose: 'offer' },
+  { skin: '#9C6644', shirt: '#7BA35A', pants: '#2E3A59', hair: '#2B1D14', chain: true, pose: 'shout' },
+  { skin: '#F2C9A5', shirt: '#B5533C', pants: '#3A4556', hair: '#8A8A8A', mustache: true, pose: 'wave' },
+  { skin: '#C68A5E', shirt: '#E9C23A', pants: '#2E3A59', hair: '#1B1B1B', hat: 'cap', capColor: '#2E6B8A', pose: 'offer' },
+  { skin: '#E0AC83', shirt: '#FFFFFF', pants: '#5E6B78', hair: '#A0703C', bun: true, pose: 'shout' },
+];
+export const HAWKER_KINDS = HAWKERS.length;
+export function buildHawker(i) {
+  const o = HAWKERS[i % HAWKERS.length];
+  const p = buildPersonFn({ ...o, height: 1.72 + (i % 3) * 0.05 });
+  // סינר, ופרי ביד למי שמושיט
+  p.userData.person.person.add(meshFn(merge([box(0.36, 0.5, 0.04, '#E8E0CE', 0, 0.62, 0.14)])));
+  if (o.pose === 'offer') {
+    p.userData.person.arms[1].add(meshFn(merge([ball(0.09, ['#E8742A', '#C9302C', '#E9C23A'][i % 3], 0, -0.7, 0.06)])));
+  }
+  p.userData.pose = o.pose;
+  return p;
+}
+// side: באיזה צד של השביל (1 = ימין). dz: כמה מטרים הרץ לפניו (חיובי: עוד לא הגיע)
+export function animateHawker(p, { time, i, side, dz }) {
+  const { arms, person } = p.userData.person;
+  const ph = time * 1.0 + i * 1.7;
+  // פונה אל השביל, ומסתובב אחרי הרץ כשהוא עובר
+  const follow = Math.max(-0.9, Math.min(0.9, dz * 0.08));
+  p.rotation.y = side > 0 ? -Math.PI / 2 + follow : Math.PI / 2 - follow;
+  person.position.y = Math.abs(Math.sin(ph * 3)) * 0.02;
+  const pose = p.userData.pose;
+  if (pose === 'wave') {
+    // מנופף ביד מורמת, ומדי פעם בשתי ידיים
+    arms[1].rotation.x = -2.6 + Math.sin(time * 7 + i) * 0.35;
+    arms[0].rotation.x = Math.sin(ph) > 0.6 ? -2.5 + Math.sin(time * 7 + i + 1) * 0.35 : -0.2;
+  } else if (pose === 'offer') {
+    // מושיט פרי לעוברים ושבים
+    arms[1].rotation.x = -1.4 + Math.sin(time * 3 + i) * 0.15;
+    arms[0].rotation.x = -0.3 + Math.sin(time * 2 + i) * 0.1;
+  } else {
+    // מכריז: יד ליד הפה, ויד שמצביעה על הסחורה
+    arms[0].rotation.x = -2.0;
+    arms[0].rotation.z = -0.6;
+    arms[1].rotation.x = -0.9 + Math.sin(time * 4 + i) * 0.4;
+  }
 }

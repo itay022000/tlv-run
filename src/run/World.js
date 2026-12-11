@@ -42,6 +42,7 @@ export class World {
     this.buildChaser();
     this.buildFinale();
     this.buildRain();
+    this.buildCrowd();
     this.buildRunnerView();
     this.confetti = new Confetti(this.scene, 140, CONFIG.fx.confettiMinHeight);
 
@@ -160,6 +161,38 @@ export class World {
       time: this.time, dt, splashT: this.splashT,
       dx: runner.x - this.finale.position.x, dz: -runner.d - this.finale.position.z,
     });
+  }
+
+  // אנשים בתפאורה (הרוכלים בדוכני שוק הכרמל): מאגר קטן שממוחזר לאורך השלב, לפני הרץ. קישוט, לא פוגעים
+  buildCrowd() {
+    const cr = this.level.scenery.crowd;
+    if (!cr) return;
+    this.crowd = [];
+    for (let j = 0; j < cr.count; j++) {
+      const p = cr.build(j);
+      p.visible = false;
+      this.scene.add(p);
+      this.crowd.push({ p, k: null });
+    }
+  }
+
+  updateCrowd(runner) {
+    if (!this.crowd) return;
+    const cr = this.level.scenery.crowd;
+    const n = this.crowd.length;
+    const base = Math.floor((runner.d - 8) / cr.spacing);
+    for (let j = 0; j < n; j++) {
+      // כל אחד מהמאגר אחראי על משבצות קבועות (k % n === j), כך שאף אחד לא "קופץ" מול המצלמה
+      let k = base + ((j - base) % n + n) % n;
+      const slot = this.crowd[j];
+      const z = k * cr.spacing + ((k * 37) % 7) * 0.35;
+      const side = k % 2 ? 1 : -1;
+      const on = z >= cr.from && z < this.plan.length + 20;
+      slot.p.visible = on;
+      if (!on) continue;
+      slot.p.position.set(side * cr.x, 0, -z);
+      cr.animate(slot.p, { time: this.time, i: j, side, dz: z - runner.d });
+    }
   }
 
   // גשם (בשוק הכרמל, רק באתגר): קווים דקים שיורדים סביב המצלמה. מספר הטיפות מוגבל, והשמיים מתכהים בהדרגה
@@ -453,6 +486,7 @@ export class World {
     this.updateChaser(dt, runner, speed);
     this.updateFinale(dt, runner);
     this.updateRain(dt, runner);
+    this.updateCrowd(runner);
     this.confetti.update(dt);
 
     // מקטעי תפאורה

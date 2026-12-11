@@ -2,7 +2,7 @@
 // המספרים (מרווחים, הרוכל, הגשם וכו') נמצאים ב-config.js תחת levels.carmel.
 import { carmelObstacles, planRain, buildBroomVendor, animateBroomVendor } from '../obstacles/carmel.js';
 import {
-  CARMEL_COLORS, buildMarketChunk, buildMagenDavidChunk, buildCarmelGround, buildCarmelSky, buildCarmelSkyline, buildSpiceBag,
+  CARMEL_COLORS, buildHawker, animateHawker, buildMarketChunk, buildMagenDavidChunk, buildCarmelGround, buildCarmelSky, buildCarmelSkyline, buildSpiceBag,
 } from '../../art/carmel.js';
 import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
 
@@ -33,6 +33,8 @@ export const carmel = {
     skylineDistance: 220,
     skylineX: 0,
     // הגשם באתגר: מספר טיפות מוגבל (ביצועים בטלפון), והשמיים מתכהים בהדרגה
+    // רוכלים בחזית הדוכנים, משני הצדדים לסירוגין: מנופפים, מושיטים פרי ומכריזים
+    crowd: { count: 12, spacing: 6.5, x: 4.75, from: 36, build: buildHawker, animate: animateHawker },
     rain: { drops: 380, fallSpeed: 20, length: 0.7, leadSeconds: 1.5, minK: 0.35, darkFog: '#8E979E', darken: 0.55 },
   },
   buildItem: buildSpiceBag,
