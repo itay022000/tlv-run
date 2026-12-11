@@ -44,8 +44,17 @@ export const spiceSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
   <rect x="9" y="16" width="6" height="3.5" rx="1" fill="#F4EFE2"/>
 </svg>`;
 
+// פופקורן: קופסה בפסים אדומים ולבנים, וגבעה של פופקורן
+export const popcornSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
+  <circle cx="8" cy="10" r="3.4" fill="#FFF4D6" stroke="#1B2333" stroke-width="1.5"/>
+  <circle cx="16" cy="10" r="3.4" fill="#FFF4D6" stroke="#1B2333" stroke-width="1.5"/>
+  <circle cx="12" cy="7.5" r="3.6" fill="#FCEBB6" stroke="#1B2333" stroke-width="1.5"/>
+  <path d="M4.5 12 H19.5 L17.5 25.5 H6.5 Z" fill="#FFFFFF" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M8 12.5 L9 25 M12 12.5 V25 M16 12.5 L15 25" stroke="#E63946" stroke-width="2.4"/>
+</svg>`;
+
 // סמל הפריט של כל שלב (מונה הפריטים, ההישגים שלי)
-export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg, jaffa: orangeSvg, carmel: spiceSvg };
+export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg, jaffa: orangeSvg, carmel: spiceSvg, dizengoff: popcornSvg };
 
 export const pauseSvg = `<svg viewBox="0 0 22 22" aria-hidden="true">
   <rect x="3.5" y="2.5" width="5" height="17" rx="1.6" fill="#FFF4E2" stroke="#1B2333" stroke-width="1.5"/>

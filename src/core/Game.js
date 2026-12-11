@@ -131,6 +131,10 @@ export class Game {
 
   // ---------- זרימת ריצה ----------
   resetRun(distance, full) {
+    // ריצה חדשה בשלב: מסלול חדש (נתיבי המכשולים והשובלים). לא בדמו, ולא בחזרה לנקודת השמירה
+    if (full && this.plan === this.main.plan) {
+      Object.assign(this.plan, buildLevel(this.level, Math.floor(Math.random() * 1e9)));
+    }
     if (full) {
       for (const it of this.plan.items) it.collected = false;
       for (const o of this.plan.obstacles) o.hit = false;
@@ -141,7 +145,9 @@ export class Game {
         b.collected = false;
         const prev = all.slice(0, i).map((x) => x.type);
         const allSame = i === all.length - 1 && i >= 2 && prev.every((t) => t === prev[0]);
-        b.type = allSame ? pick(BONUS_TYPES.filter((t) => t !== prev[0])) : pick(BONUS_TYPES);
+        // מגנט רק בבונוס שאחריו יש פריטים לאסוף
+        const types = BONUS_TYPES.filter((t) => t !== 'magnet' || b.magnetOk !== false);
+        b.type = pick(allSame ? types.filter((t) => t !== prev[0]) : types);
       });
       this.cpReached = false;
       this.cpCount = 0;
@@ -161,6 +167,15 @@ export class Game {
     this.finaleCalled = false;
     this.splashed = false;
     this.rainTimer = 0;
+    // הפיצולים בדיזנגוף: מצב מחדש לכל פיצול שעוד לפנינו
+    for (const o of this.plan.obstacles) {
+      if (o.fork && (full || o.d > distance)) Object.assign(o.fork, { decided: false, closedLane: -1, slamAt: -1 });
+    }
+    this.deadEnd = null;
+    this.guided = null; // אחרי מבוי סתום: הרץ מובל לבד בדרך הנכונה עד שעובר את השער
+    this.world.turnK = 0;
+    this.setVeil(0);
+    this.lastKidLine = -99;
     this.challengeHit = false; // לסטטיסטיקה: פגיעה בתוך אתגר הדקה ה-90 (ההיפסטר). נקודת השמירה תמיד לפני האתגר
     this.endBonus(true);
     this.hearts = CONFIG.hit.hearts;
@@ -380,7 +395,7 @@ export class Game {
     this.audio.play('hit', { last });
     this.hud.setHearts(this.hearts);
     const dir = side ? Math.sign(this.track.laneX(this.runner.lane) - this.track.laneX(this.runner.fromLane)) : 0;
-    this.world.knockObstacle(active, dir);
+    if (!active.data.def.noKnock) this.world.knockObstacle(active, dir); // האדנית בפיצול לא עפה
     this.runner.trip(this.levelCfg.tripSeconds);
     if (side) this.runner.bumpBack(this.runner.fromLane);
     if (last) this.startOops();
@@ -414,13 +429,17 @@ export class Game {
       this.finishTimer += dt;
       speed *= Math.max(0, 1 - this.finishTimer / CONFIG.run.finishSlowdownSeconds);
     }
+    if (this.deadEnd) speed = this.deadEndSpeed(speed);
     r.step(dt, speed, this.events);
     this.speed = speed;
+    if (this.deadEnd) { this.updateDeadEnd(dt); return; }
     if (this.state === 'running') {
       this.updateBonus(dt);
       this.checkChallenge(speed);
       this.checkObstacles();
       if (this.state !== 'running') return;
+      this.checkForks();
+      if (this.deadEnd) return;
       this.checkItems();
       this.checkBonuses();
       this.checkMarkers();
@@ -446,6 +465,7 @@ export class Game {
       if (Math.abs(r.x - cx) > halfW + hw) continue;
       if (r.y >= hb.yMax || r.y + r.height <= hb.yMin) continue;
       if (r.invulnerable) { o.hit = true; continue; } // חסינים: עוברים דרכו
+      if (o.def.noKnock && this.bonus) { o.hit = true; continue; } // האדנית בפיצול: הבונוס לא מעיף אותה
       const dir = Math.sign(r.x - cx) || 1;
       if (this.bonusType === 'shield') {
         // מגן: המכשול עף הצידה, בלי לאבד לב
@@ -536,7 +556,7 @@ export class Game {
       this.finaleCalled = true;
       this.audio.play(ch.finaleSound);
     }
-    if (ch && ch.buildFinale && !this.splashed && r.d >= this.plan.length - 0.3) {
+    if (ch && ch.finaleSplash && !this.splashed && r.d >= this.plan.length - 0.3) {
       this.splashed = true;
       this.audio.play('splash');
     }
@@ -557,8 +577,150 @@ export class Game {
       const ws = typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1;
       if (o.d - r.d > ws * Math.max(1, speed)) break; // המכשולים ממוינים לפי מרחק
       o.warned = true;
-      this.audio.play(sound, { pan: this.world.obstacleCenterX(o) / 4 });
+      // הילד בפיצול: הצליל מגיע מהצד שאליו הוא מצביע
+      const pan = o.fork ? ((o.fork.liar ? 2 - o.fork.correct : o.fork.correct) === 0 ? -0.6 : 0.6) : this.world.obstacleCenterX(o) / 4;
+      this.audio.play(o.fork?.liar ? 'liarPoint' : sound, { pan });
     }
+  }
+
+  // ---------- הפיצולים (דיזנגוף סנטר: הלכת לאיבוד) ----------
+  // הפיצול הקרוב: בוחרים דרך כשמגיעים לקצה האדנית. מהנתיב השמאלי שמאלה, מהימני ימינה.
+  // מי שבאמצע פוגע באדנית (מכשול רגיל), ואז ממשיך בדרך הנכונה. דרך שהתריס שלה סגור, או דרך לא נכונה: מבוי סתום
+  forkAhead(range) {
+    const r = this.runner;
+    for (const o of this.plan.obstacles) {
+      if (!o.fork) continue;
+      if (o.d + range < r.d) continue;
+      return o;
+    }
+    return null;
+  }
+
+  inBranch() {
+    const C = this.levelCfg.challenge;
+    if (!C || !C.branchMeters) return false;
+    const o = this.forkAhead(C.branchMeters);
+    const front = o ? o.d - o.def.hitbox.depth / 2 : Infinity;
+    return !!o && this.runner.d >= front && this.runner.d <= o.d + C.branchMeters;
+  }
+
+  checkForks() {
+    const C = this.levelCfg.challenge;
+    if (!C || !C.branchMeters) return;
+    const r = this.runner;
+    const o = this.forkAhead(C.branchMeters);
+    if (!o) return;
+    const f = o.fork;
+    // משפטים מרירים כשעוברים ליד ילד (לכל היותר פעם ב-X שניות). המלמול בפיצול עצמו הוא אזהרה, לפני כן
+    if (f.decided && !f.passLine && r.d > o.d + 2) {
+      f.passLine = true;
+      const now = this.world.time;
+      if (!f.liar && now - this.lastKidLine >= C.passLineEverySeconds) {
+        this.lastKidLine = now;
+        this.audio.play('kidPass', { pan: 0 });
+      }
+    }
+    if (f.decided) return;
+    if (r.d < o.d - o.def.hitbox.depth / 2) return;
+    f.decided = true;
+    let lane = r.lane;
+    if (lane === 1) {
+      // באמצע: פגיעה באדנית (אם לא נפגעה כבר), ואז הדרך הנכונה
+      lane = f.correct;
+      r.startLaneChange(lane, CONFIG.hit.sideBumpSeconds);
+    }
+    f.lane = lane;
+    if (lane !== f.correct || f.closedLane === lane) this.startDeadEnd(o, lane);
+  }
+
+  startDeadEnd(o, lane) {
+    const C = this.levelCfg.challenge;
+    const f = o.fork;
+    if (f.closedLane !== lane) {
+      f.closedLane = lane;
+      f.slamAt = this.world.time + 0.15;
+    }
+    const stopD = o.d + C.shutterMeters - 1.6;
+    this.deadEnd = { o, phase: 'brake', t: 0, startD: this.runner.d, stopD, v0: this.levelSpeed(), lane };
+    this.input.clear();
+    this.audio.play('shutter', { pan: lane === 0 ? -0.5 : 0.5 });
+  }
+
+  // מהירות בבלימה: עוצרים בדיוק לפני התריס
+  deadEndSpeed(speed) {
+    const de = this.deadEnd;
+    if (de.phase !== 'brake') return de.phase === 'back' ? speed : 0;
+    const left = Math.max(0, de.stopD - this.runner.d);
+    const k = Math.sqrt(left / Math.max(1, de.stopD - de.startD));
+    return de.v0 * Math.max(0.06, k);
+  }
+
+  updateDeadEnd(dt) {
+    const de = this.deadEnd;
+    const C = this.levelCfg.challenge;
+    de.t += dt;
+    if (de.phase === 'brake' && this.runner.d >= de.stopD - 0.05) { de.phase = 'turn'; de.t = 0; }
+    else if (de.phase === 'turn') {
+      this.world.turnK = Math.min(1, de.t / C.turnSeconds);
+      if (de.t >= C.turnSeconds) { de.phase = 'fadeOut'; de.t = 0; }
+    } else if (de.phase === 'fadeOut') {
+      this.setVeil(Math.min(1, de.t / C.fadeSeconds));
+      if (de.t >= C.fadeSeconds) this.returnToFork();
+    } else if (de.phase === 'back') {
+      this.setVeil(Math.max(0, 1 - de.t / C.fadeSeconds));
+      if (de.t >= C.fadeSeconds) {
+        this.setVeil(0);
+        this.deadEnd = null;
+        // מעבר אוטומטי לדרך הנכונה. מכאן ועד אחרי השער אי אפשר לעבור נתיב, כדי לא להיתקע שוב באותו תריס
+        this.guided = de.o;
+        const f = de.o.fork;
+        if (this.runner.lane !== f.correct) this.runner.startLaneChange(f.correct, C.guideLaneSeconds * Math.abs(this.runner.lane - f.correct));
+      }
+    }
+  }
+
+  // חוזרים לפני הפיצול, באותו נתיב: התריס הסגור נראה מרחוק. הילד מגיב
+  returnToFork() {
+    const de = this.deadEnd;
+    const C = this.levelCfg.challenge;
+    const o = de.o;
+    const back = o.d - C.returnMeters;
+    // הפריטים שנאספו נשארים. המכשולים מכאן והלאה חוזרים למקומם
+    this.runner.reset(back);
+    this.runner.lane = de.lane;
+    this.runner.fromLane = de.lane;
+    this.runner.x = this.runner.fromX = this.track.laneX(de.lane);
+    this.world.resetFrom(back);
+    this.world.turnK = 0;
+    o.fork.decided = false;
+    o.fork.passLine = false;
+    o.warned = true; // במקום המלמול: "סתם. משם." / "אמרתי לך"
+    this.audio.play(o.fork.liar ? 'liarBack' : 'told', { pan: 0 });
+    this.lastKidLine = this.world.time;
+    de.phase = 'back';
+    de.t = 0;
+    this.input.clear();
+  }
+
+  // שליטה בפיצולים: במבוי הסתום הרץ חוזר לבד, ובתוך ההתפצלות (או בהובלה אחרי מבוי סתום) אי אפשר לעבור נתיב
+  gateInput() {
+    if (this.guided && this.runner.d > this.guided.d + this.levelCfg.challenge.branchMeters) this.guided = null;
+    if (this.deadEnd) this.input.clear();
+    else if (this.guided || this.inBranch()) {
+      for (const q of [...this.input.pending()]) if (q.cmd === 'left' || q.cmd === 'right') this.input.consume(q);
+    }
+  }
+
+  // מסך כהה רגעי במעבר חזרה לפיצול
+  setVeil(k) {
+    if (!this.veil) {
+      if (!k) return;
+      this.veil = document.createElement('div');
+      this.veil.className = 'veil';
+      this.ui.appendChild(this.veil);
+    }
+    this.veil.style.opacity = String(k);
+    this.veil.style.display = k > 0 ? 'block' : 'none';
   }
 
   checkMarkers() {
@@ -594,6 +756,7 @@ export class Game {
       if (this.tutorial) this.timeScale = this.tutorial.update(dt);
       if (this.state === 'running') {
         if (this.tutorial) this.tutorial.filterInput(this.input);
+        this.gateInput();
         this.runner.handleInput(this.input, this.events);
       }
       let left = dt * this.timeScale;

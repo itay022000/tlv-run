@@ -494,6 +494,41 @@ export class Audio {
     this.tone({ type: 'sine', f0: 200, f1: 70, dur: 0.35, peak: 0.12 });
   }
 
+  // דיזנגוף סנטר (כל הצלילים זמניים עד שלב בנייה 12)
+  sfx_kidPoint({ pan = 0 } = {}) { // ילד הסנטר מצביע (זמני: במקום "אוף... משם.", "משם. די.", "ברור שמשם.")
+    if (!this.begin(0.9, 2)) return;
+    this.voice(190, 0.3, 0, pan, 0.06, 600); // "אוף..." נמוך ומשועמם
+    [0.45, 0.6].forEach((dl, i) => this.voice(175 - i * 15, 0.13, dl, pan, 0.055, 650));
+  }
+  sfx_liarPoint({ pan = 0 } = {}) { // הילד המטעה (זמני: במקום "משם, בטח!") גבוה ונלהב
+    if (!this.begin(0.8, 2)) return;
+    [0, 0.12, 0.26, 0.4].forEach((dl, i) => this.voice(330 + (i % 2) * 60, 0.11, dl, pan, 0.06, 1300));
+  }
+  sfx_kidPass() { // משפט מריר כשעוברים לידם (זמני: "עוד אחד שהלך לאיבוד.", "כל יום אותו דבר.")
+    if (!this.begin(1, 1)) return;
+    const v = this.variant('kidPass');
+    const n = [4, 5, 6][v];
+    for (let i = 0; i < n; i++) this.voice(185 - i * 4, 0.11, i * 0.13, -0.2, 0.04, 600 + (i % 2) * 150);
+  }
+  sfx_told() { // "אמרתי לך" (זמני)
+    if (!this.begin(0.8, 2)) return;
+    [0, 0.14, 0.3].forEach((dl, i) => this.voice(180 - i * 10, 0.13, dl, 0, 0.06, 620));
+  }
+  sfx_liarBack() { // "סתם. משם." עם צחקוק (זמני)
+    if (!this.begin(1.2, 2)) return;
+    [0, 0.12, 0.24].forEach((dl, i) => this.voice(340 + i * 30, 0.08, dl, 0, 0.05, 1400));
+    [0.55, 0.7].forEach((dl) => this.voice(260, 0.12, dl, 0, 0.055, 1000));
+  }
+  sfx_shutter({ pan = 0 } = {}) { // תריס מתכת נסגר: "טררראח"
+    if (!this.begin(0.8, 3)) return;
+    this.noise({ dur: 0.35, peak: 0.16, f: 1500, f1: 500, q: 1.5, pan });
+    this.tone({ type: 'square', f0: 120, f1: 70, dur: 0.25, peak: 0.07, delay: 0.3, pan });
+  }
+  sfx_dontComeBack() { // ביציאה: "אל תחזור." (זמני) יבש ונמוך
+    if (!this.begin(0.9, 2)) return;
+    [0, 0.16, 0.36].forEach((dl, i) => this.voice(170 - i * 12, 0.14, dl, 0.3, 0.06, 600));
+  }
+
   sfx_ui() {
     if (!this.begin(0.1, 2)) return;
     this.tone({ type: 'sine', f0: 660, f1: 700, dur: 0.06, peak: 0.06 });

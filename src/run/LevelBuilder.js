@@ -1,11 +1,12 @@
 // בונה מראש את "ציר הזמן" של שלב: איפה כל מכשול, פריט ובונוס, לפי חוקי האפיון.
-// המסלול קבוע לכל שלב (seed קבוע), ולכן זהה בכל ריצה. רק סוג הבונוס מוגרל בכל ריצה (ב-Game).
+// המסלול נבנה מחדש בכל ריצה (seed חדש), לפי אותם חוקים: המבנה (נקודת שמירה, אתגר, בונוסים) קבוע, והנתיבים משתנים.
+// בחזרה לנקודת השמירה המסלול לא משתנה. סוג הבונוס מוגרל בנפרד (ב-Game).
 import { CONFIG } from '../config.js';
 import { createRandom } from '../core/Random.js';
 
-export function buildLevel(level) {
+export function buildLevel(level, seed) {
   const L = CONFIG.levels[level.id];
-  const rnd = createRandom(L.seed);
+  const rnd = createRandom(seed ?? L.seed);
   const speed = L.speed || CONFIG.run.baseSpeed; // המהירות עולה קלות משלב לשלב (האפיון, החלטה 1)
   const length = speed * CONFIG.run.levelSeconds; // ריצה נקייה = בדיוק 90 שניות
   const checkpoint = length * L.checkpointFraction;
@@ -78,8 +79,9 @@ export function buildLevel(level) {
   // נקודת הפתיחה של האתגר (בנמל: העגלה שמתהפכת), מעט אחרי תחילת האתגר
   const cart = { d: challengeAt + (C ? C.cartOffsetMeters || 0 : 0) };
   const cStart = cart.d + (C ? C.leadInSeconds * speed : 0);
+  const extraItems = []; // פריטים שהאתגר מציב בעצמו (בדיזנגוף: פופקורן בדרך הנכונה)
   if (C && level.challenge?.plan) {
-    level.challenge.plan({ C, rnd, speed, start: cStart, end, allLanes, obstacles });
+    level.challenge.plan({ C, rnd, speed, start: cStart, end, allLanes, obstacles, extraItems });
   }
 
   // ---------- בונוסים: אחד בהתחלה, אחד לפני נקודת השמירה ואחד לפני האתגר ----------
@@ -215,7 +217,13 @@ export function buildLevel(level) {
     }
   }
 
+  items.push(...extraItems);
   items.sort((a, b) => a.d - b.d);
+  // מגנט רק כשיש מה למשוך: לפחות שובל אחד בטווח שהמגנט יהיה פעיל
+  for (const b of bonuses) {
+    const reach = b.d + B.seconds * speed + B.magnetRange;
+    b.magnetOk = items.filter((it) => it.d > b.d && it.d < reach).length >= B.magnetMinItems;
+  }
   items.forEach((it, i) => { it.id = i; it.collected = false; });
   obstacles.sort((a, b) => a.d - b.d);
   obstacles.forEach((o, i) => { o.id = i; });

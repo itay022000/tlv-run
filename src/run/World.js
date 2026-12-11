@@ -77,6 +77,10 @@ export class World {
     this.chunkLen = sc.chunkLength;
     // מקטע פתיחה מיוחד (כיכר הבימה ברוטשילד): בנקודת ההתחלה ומאחוריה
     this.startChunkGeo = sc.buildStartChunk ? sc.buildStartChunk(sc.chunkLength, rnd.next) : null;
+    // מאחורי נקודת ההתחלה (בדיזנגוף: הרחוב שלפני הכניסה). בלי זה: אותו מקטע פתיחה
+    this.behindChunkGeo = sc.buildBehindChunk ? sc.buildBehindChunk(sc.chunkLength, rnd.next) : this.startChunkGeo;
+    // רמפות (דיזנגוף סנטר): גובה הרצפה לאורך השלב, [מרחק, גובה]. בין הנקודות בקו ישר
+    this.ramps = sc.ramps ? sc.ramps() : null;
     const needed = Math.ceil((CONFIG.render.fogFar + 30) / sc.chunkLength) + 1;
     this.chunks = [];
     for (let i = 0; i < needed; i++) {
@@ -94,6 +98,26 @@ export class World {
     this.scene.add(this.skyline);
   }
 
+  // גובה הרצפה במרחק d (0 בשלבים בלי רמפות), והשיפוע שם
+  heightAt(d) {
+    const r = this.ramps;
+    if (!r) return 0;
+    if (d <= r[0][0]) return r[0][1];
+    for (let i = 1; i < r.length; i++) {
+      if (d <= r[i][0]) {
+        const [d0, h0] = r[i - 1];
+        const [d1, h1] = r[i];
+        return h0 + (h1 - h0) * (d - d0) / (d1 - d0);
+      }
+    }
+    return r[r.length - 1][1];
+  }
+
+  slopeAt(d) {
+    if (!this.ramps) return 0;
+    return (this.heightAt(d + 0.5) - this.heightAt(d - 0.5));
+  }
+
   chunkGeoFor(k) {
     const frac = (k * this.chunkLen) / this.plan.length;
     let sec = this.sections[0];
@@ -104,10 +128,10 @@ export class World {
 
   buildMarkers() {
     this.checkpointMesh = mesh(this.level.buildCheckpoint());
-    this.checkpointMesh.position.set(0, 0, -this.plan.checkpoint);
+    this.checkpointMesh.position.set(0, this.heightAt(this.plan.checkpoint), -this.plan.checkpoint);
     this.scene.add(this.checkpointMesh);
     this.finishMesh = mesh(this.level.buildFinish());
-    this.finishMesh.position.set(0, 0, -this.plan.length);
+    this.finishMesh.position.set(0, this.heightAt(this.plan.length), -this.plan.length);
     this.scene.add(this.finishMesh);
   }
 
@@ -144,7 +168,7 @@ export class World {
     if (!ch || !ch.buildFinale) return;
     this.finale = ch.buildFinale();
     const edge = this.track.laneX(this.track.laneCount - 1) + this.track.laneWidth / 2;
-    this.finale.position.set(edge + 0.45, 0, -this.plan.length - 2); // בין שפת המסלול לעמוד של קו הסיום, קצת אחריו
+    this.finale.position.set(edge + 0.45, this.heightAt(this.plan.length), -this.plan.length - 2); // בין שפת המסלול לעמוד של קו הסיום, קצת אחריו
     this.scene.add(this.finale);
     this.splashT = -1;
   }
@@ -154,7 +178,7 @@ export class World {
     const near = runner.d > this.plan.length - 70;
     this.finale.visible = near;
     if (!near) { this.splashT = -1; return; }
-    if (this.splashT < 0 && runner.d >= this.plan.length - 0.3) this.splashT = 0;
+    if (this.splashT < 0 && runner.d >= this.plan.length - 0.3 && this.level.challenge.finaleSplash) this.splashT = 0;
     else if (this.splashT >= 0) this.splashT += dt;
     // מיקום הרץ יחסית לרוכל (ההורה מסובב רק את הדמות, לא את העמוד והטיפות)
     this.level.challenge.animateFinale(this.finale, {
@@ -186,11 +210,11 @@ export class World {
       let k = base + ((j - base) % n + n) % n;
       const slot = this.crowd[j];
       const z = k * cr.spacing + ((k * 37) % 7) * 0.35;
-      const side = k % 2 ? 1 : -1;
+      const side = cr.side || (k % 2 ? 1 : -1);
       const on = z >= cr.from && z < this.plan.length + 20;
       slot.p.visible = on;
       if (!on) continue;
-      slot.p.position.set(side * cr.x, 0, -z);
+      slot.p.position.set(side * cr.x, this.heightAt(z), -z);
       cr.animate(slot.p, { time: this.time, i: j, side, dz: z - runner.d });
     }
   }
@@ -434,14 +458,19 @@ export class World {
   spawnAndCull(runnerD, viewFactor) {
     const speed = this.plan.speed || CONFIG.run.baseSpeed;
     const obsView = speed * CONFIG.view.obstacleSeconds * viewFactor;
+    // מכשול שנראה מוקדם יותר (הפיצול בדיזנגוף): נוצר מוקדם ומוסתר עד שמגיע לטווח שלו
+    const maxView = Math.max(obsView, speed * (this.level.maxViewSeconds || 0) * viewFactor);
     const itemView = speed * CONFIG.view.itemSeconds * viewFactor;
     const obs = this.plan.obstacles;
-    while (this.oi < obs.length && obs[this.oi].d - runnerD < obsView) {
+    while (this.oi < obs.length && obs[this.oi].d - runnerD < maxView) {
       const o = obs[this.oi++];
       if (o.d < runnerD - 5) continue;
       const m = this.takeObstacleMesh(o);
-      m.position.set(this.obstacleCenterX(o), 0, -o.d);
-      this.activeObstacles.push({ data: o, mesh: m, pop: o.def.noPop ? 1 : 0, knock: null });
+      const base = this.heightAt(o.d);
+      m.position.set(this.obstacleCenterX(o), base, -o.d);
+      m.rotation.x = Math.atan(this.slopeAt(o.d)); // על רמפה: המכשול מוטה עם הרצפה
+      const view = o.def.viewSeconds ? speed * o.def.viewSeconds * viewFactor : obsView;
+      this.activeObstacles.push({ data: o, mesh: m, pop: o.def.noPop ? 1 : 0, knock: null, base, view, shown: false });
     }
     const bonuses = this.plan.bonuses;
     while (this.bi < bonuses.length && bonuses[this.bi].d - runnerD < itemView) {
@@ -450,9 +479,10 @@ export class World {
       const type = b.type || 'shield';
       const m = this.bonusPool[type].pop() || mesh(this.bonusGeos[type]);
       m.scale.setScalar(1);
-      m.position.set(this.track.laneX(b.lane), b.h, -b.d);
+      const base = this.heightAt(b.d);
+      m.position.set(this.track.laneX(b.lane), base + b.h, -b.d);
       this.scene.add(m);
-      this.activeBonuses.push({ data: b, mesh: m, type, grab: -1 });
+      this.activeBonuses.push({ data: b, mesh: m, type, grab: -1, base });
     }
     this.activeBonuses = this.activeBonuses.filter((a) => {
       if (a.data.d < runnerD - 8 || a.grab >= 0.3) { this.releaseBonusMesh(a); return false; }
@@ -463,8 +493,9 @@ export class World {
       const it = items[this.ii++];
       if (it.collected || it.d < runnerD - 5) continue;
       const m = this.takeItemMesh();
-      m.position.set(this.track.laneX(it.lane), it.h, -it.d);
-      this.activeItems.push({ data: it, mesh: m, grab: -1 });
+      const base = this.heightAt(it.d);
+      m.position.set(this.track.laneX(it.lane), base + it.h, -it.d);
+      this.activeItems.push({ data: it, mesh: m, grab: -1, base });
     }
     // מחזור מה שנשאר מאחור
     this.activeObstacles = this.activeObstacles.filter((a) => {
@@ -495,8 +526,13 @@ export class World {
       const k = k0 + i;
       if (c.index !== k) {
         c.index = k;
-        c.mesh.geometry = this.startChunkGeo && (k === 0 || k === -1) ? this.startChunkGeo : this.chunkGeoFor(k);
-        c.mesh.position.set(0, 0, -k * this.chunkLen);
+        c.mesh.geometry = this.startChunkGeo && k === 0 ? this.startChunkGeo
+          : this.startChunkGeo && k === -1 ? this.behindChunkGeo : this.chunkGeoFor(k);
+        // על רמפה: המקטע מתחיל בגובה הרצפה שלו ומוטה עד הגובה שבסופו
+        const d0 = k * this.chunkLen;
+        const h0 = this.heightAt(d0);
+        c.mesh.position.set(0, h0, -d0);
+        c.mesh.rotation.x = Math.atan((this.heightAt(d0 + this.chunkLen) - h0) / this.chunkLen);
         c.mesh.updateMatrix();
       }
     });
@@ -512,6 +548,11 @@ export class World {
 
     // מכשולים: אנימציית הופעה והעפה אחרי פגיעה
     for (const a of this.activeObstacles) {
+      if (!a.shown) {
+        if (a.data.d - d > a.view) { a.mesh.visible = false; continue; }
+        a.shown = true;
+        a.mesh.visible = true;
+      }
       if (a.pop < 1) {
         a.pop = Math.min(1, a.pop + dt / CONFIG.view.popInSeconds);
         const t = a.pop;
@@ -529,6 +570,7 @@ export class World {
           pace: a.data.pace || 0,
           runnerX: runner.x - a.mesh.position.x, // יחסית למרכז המכשול
           speed,
+          data: a.data,
         });
       }
       if (a.knock) {
@@ -536,7 +578,7 @@ export class World {
         k.t += dt;
         k.vy -= 14 * dt;
         a.mesh.position.x += k.vx * dt;
-        a.mesh.position.y = Math.max(-2, a.mesh.position.y + k.vy * dt);
+        a.mesh.position.y = Math.max(a.base - 2, a.mesh.position.y + k.vy * dt);
         a.mesh.position.z += k.vz * dt;
         a.mesh.rotation.z += k.spin * dt;
         a.mesh.rotation.x += k.spin * 0.4 * dt;
@@ -544,6 +586,7 @@ export class World {
       }
     }
     // פריטים מסתובבים ומקפצים קלות; פריט שנאסף עף למעלה ונעלם
+    const rBase = this.heightAt(Math.max(d, 0));
     for (const a of this.activeItems) {
       const m = a.mesh;
       if (a.grab >= 0) {
@@ -553,7 +596,7 @@ export class World {
         const k = 1 - Math.exp(-22 * dt);
         m.position.set(
           m.position.x + (runner.x - m.position.x) * k,
-          m.position.y + (runner.y + 1.3 - m.position.y) * k,
+          m.position.y + (rBase + runner.y + 1.3 - m.position.y) * k,
           m.position.z + (-runner.d - 0.3 - m.position.z) * k
         );
         m.scale.setScalar(1 - t * 0.85);
@@ -563,7 +606,7 @@ export class World {
         m.rotation.y = this.level.itemWobble
           ? Math.sin(this.time * 3 + a.data.id * 0.7) * this.level.itemWobble
           : this.time * 2.6 + a.data.id * 0.7;
-        m.position.y = a.data.h + Math.sin(this.time * 4 + a.data.id) * 0.06;
+        m.position.y = a.base + a.data.h + Math.sin(this.time * 4 + a.data.id) * 0.06;
       }
     }
 
@@ -574,19 +617,20 @@ export class World {
         a.grab += dt;
         const k = 1 - Math.exp(-20 * dt);
         m.position.x += (runner.x - m.position.x) * k;
-        m.position.y += (runner.y + 1.2 - m.position.y) * k;
+        m.position.y += (rBase + runner.y + 1.2 - m.position.y) * k;
         m.position.z += (-runner.d - m.position.z) * k;
         m.scale.setScalar(Math.max(0.05, 1 - a.grab / 0.3));
       } else {
         m.rotation.y = this.time * 2.2;
-        m.position.y = a.data.h + Math.sin(this.time * 3.5) * 0.08;
+        m.position.y = a.base + a.data.h + Math.sin(this.time * 3.5) * 0.08;
         m.scale.setScalar(1 + Math.sin(this.time * 7) * 0.05);
       }
     }
 
     // הדמות
     const rv = this.runnerView;
-    rv.root.position.set(runner.x, runner.y, -d);
+    rv.root.position.set(runner.x, this.heightAt(d) + runner.y, -d);
+    rv.root.rotation.y = Math.PI * this.turnEase(); // במבוי הסתום: הרץ מסתובב לאחור
     // אחרי שהמים נשפכו עליו בקו הסיום: הרץ מתנער
     if (this.splashT > 0.25 && this.splashT < 1.4) rv.root.position.x += Math.sin(this.splashT * 40) * 0.06 * (1.4 - this.splashT);
     rv.animate({
@@ -602,13 +646,15 @@ export class World {
     // הבהוב בזמן מעידה / חסינות
     const flashing = runner.invulnerable;
     rv.root.visible = !flashing || Math.floor(this.time * CONFIG.hit.flashHz * 2) % 2 === 0;
-    this.shadow.position.set(runner.x, 0.03, -d);
+    this.shadow.position.set(runner.x, this.heightAt(d) + 0.03, -d);
+    this.shadow.rotation.x = -Math.atan(this.slopeAt(d));
     this.shadow.scale.setScalar(Math.max(0.45, 1 - runner.y * 0.25));
     if (this.runnerBox) {
       const hw = CONFIG.runner.halfWidth;
       const hd = CONFIG.runner.halfDepth;
-      this.runnerBox.box.min.set(runner.x - hw, runner.y, -d - hd);
-      this.runnerBox.box.max.set(runner.x + hw, runner.y + runner.height, -d + hd);
+      const hb = this.heightAt(d);
+      this.runnerBox.box.min.set(runner.x - hw, hb + runner.y, -d - hd);
+      this.runnerBox.box.max.set(runner.x + hw, hb + runner.y + runner.height, -d + hd);
     }
 
     this.updateCamera(dt, runner);
@@ -623,7 +669,10 @@ export class World {
     // בכניסה לשלב (d שלילי) המצלמה מחכה בנקודת ההתחלה, והדמות רצה לתוך המסך מאחוריה
     const cd = Math.max(runner.d, 0);
     const z = -cd + C.back;
-    this.camera.position.set(this.camX, this.camY, z);
+    // רמפות: המצלמה עולה ויורדת עם הרצפה, ומסתכלת אל הרצפה שלפנים
+    const hCam = this.heightAt(cd - C.back * 0.5);
+    const hLook = this.heightAt(cd + C.lookAhead);
+    this.camera.position.set(this.camX, this.camY + hCam, z);
     if (this.shakeT > 0) {
       // רעידה קצרה שדועכת
       this.shakeT = Math.max(0, this.shakeT - dt);
@@ -640,12 +689,28 @@ export class World {
       drop = this.descentK;
       this.camera.position.y += ds.rise * drop;
     }
-    this.camera.lookAt(this.camX * 0.85, C.lookHeight - (ds ? ds.lookDrop * drop : 0), -cd - C.lookAhead);
+    this.camera.lookAt(this.camX * 0.85, hLook + C.lookHeight - (ds ? ds.lookDrop * drop : 0), -cd - C.lookAhead);
+    // במבוי הסתום (דיזנגוף): המצלמה מסתובבת סביב הרץ, ומסתכלת לאחור
+    const turn = this.turnEase();
+    if (turn > 0) {
+      const a = Math.PI * turn;
+      const hr = this.heightAt(cd);
+      const back = C.back;
+      this.camera.position.set(runner.x - Math.sin(a) * back, this.camY + hr, -cd + Math.cos(a) * back);
+      this.camera.lookAt(runner.x + Math.sin(a) * C.lookAhead, hr + C.lookHeight, -cd - Math.cos(a) * C.lookAhead);
+    }
     this.sky.position.copy(this.camera.position);
     // השמש זזה עם הדמות כדי שהתאורה תהיה זהה לאורך כל השלב
     const so = this.sunOffset;
-    this.sun.position.set(so[0], so[1], -runner.d + so[2]);
-    this.sun.target.position.set(0, 0, -runner.d);
+    const hs = this.heightAt(Math.max(runner.d, 0));
+    this.sun.position.set(so[0], so[1] + hs, -runner.d + so[2]);
+    this.sun.target.position.set(0, hs, -runner.d);
+  }
+
+  // הסיבוב במבוי הסתום: 0 = פונה קדימה, 1 = פונה לאחור (נקבע מ-Game)
+  turnEase() {
+    const t = this.turnK || 0;
+    return t * t * (3 - 2 * t);
   }
 
   setAspect(aspect) {
@@ -691,6 +756,6 @@ export class World {
   // קונפטי מעט לפני הדמות, שנע קדימה יחד איתה, כדי שיישאר בתמונה
   burstConfetti(d, speed) {
     const ahead = CONFIG.fx.confettiAheadMeters;
-    this.confetti.burst(0, 3.2, -(d + ahead), -speed);
+    this.confetti.burst(0, this.heightAt(d + ahead) + 3.2, -(d + ahead), -speed);
   }
 }
