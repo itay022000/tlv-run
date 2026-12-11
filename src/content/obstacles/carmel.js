@@ -1,0 +1,300 @@
+// מכשולי שוק הכרמל (שלב 5):
+//  - ערימת ארגזי אבטיחים (low): קופצים מעליה. בנתיב אחד או על כל הנתיבים.
+//  - יריעה שצנחה נמוך (high): בד שנקרע מהתקרה ותלוי נמוך. גולשים מתחתיו.
+//  - רוכל שמושיט טעימה (block, נע): עומד ליד הדוכן, ורגע לפני שהרץ מגיע יוצא לנתיב עם מגש ונשאר שם.
+//    לפניו נשמעת קריאה: "רק היום!", "הכל בעשר!", "מה בשבילך אחי?". עוברים נתיב.
+// אתגר הדקה ה-90 "גשם על היריעות": יורד גשם, והמים שמצטברים על היריעות נשפכים כמפל לנתיב.
+// רואים את היריעה מתנפחת ושומעים בעבוע, ואז עוברים לנתיב יבש. בהמשך לפעמים שני מפלים יחד, ותמיד נשאר נתיב יבש.
+// בסוף, רוכל עם מטאטא שופך את המים בדיוק על הרץ בקו הסיום (קישוט מצחיק, לא מוריד לב). הכל בנוי בקוד.
+import * as THREE from 'three';
+import { CONFIG } from '../../config.js';
+import { box, cyl, ball, rod, merge, mesh, paint } from '../../art/kit.js';
+import { buildPerson, walk } from '../../art/people.js';
+import { TARPS, TARP_Y } from '../../art/carmel.js';
+
+const P = () => CONFIG.levels.carmel;
+const CRATE = '#A9814F';
+const CRATE_D = '#8A6A3F';
+
+// ---------- ערימת ארגזי אבטיחים ----------
+function watermelon(parts, x, y, z, r = 0.2) {
+  const g = new THREE.IcosahedronGeometry(r, 1);
+  g.scale(1, 0.85, 1.25);
+  g.translate(x, y, z);
+  parts.push(paint(g, '#3F7A34'));
+  // פסים כהים לאורך
+  for (const dx of [-0.08, 0.08]) {
+    const s = new THREE.BoxGeometry(0.025, r * 0.4, r * 2.3);
+    s.translate(x + dx, y + r * 0.62, z);
+    parts.push(paint(s, '#2A5A26'));
+  }
+}
+function cratePile(cx, w) {
+  const parts = [];
+  const n = Math.max(1, Math.round(w / 1.05));
+  const cw = w / n;
+  for (let i = 0; i < n; i++) {
+    const x = cx - w / 2 + cw * (i + 0.5);
+    parts.push(box(cw - 0.08, 0.38, 0.75, CRATE, x, 0, 0));
+    for (const y of [0.1, 0.26]) parts.push(box(cw - 0.06, 0.04, 0.77, CRATE_D, x, y, 0));
+    watermelon(parts, x - cw * 0.18, 0.5, -0.12);
+    watermelon(parts, x + cw * 0.2, 0.5, 0.14);
+  }
+  // אבטיח חצוי לראווה
+  const half = new THREE.SphereGeometry(0.18, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  half.rotateX(-Math.PI / 2);
+  half.translate(cx + w / 2 - 0.3, 0.55, 0.32);
+  parts.push(paint(half, '#E4485A'));
+  return parts;
+}
+export const watermelons = {
+  id: 'watermelons',
+  kind: 'low',
+  hitbox: { yMin: 0, yMax: 0.6, depth: 0.8 },
+  build(width) {
+    return merge(cratePile(0, width - 0.2));
+  },
+};
+
+// ---------- יריעה שצנחה ----------
+// בד דהוי שנקרע מהתקרה: תלוי משני חבלים, והשפה התחתונה שלו שוקעת באמצע (הכי נמוך: 1.25 מטר)
+export const fallenTarp = {
+  id: 'fallenTarp',
+  kind: 'high',
+  hitbox: { yMin: 1.05, yMax: 2.6, depth: 1.0 },
+  build(width) {
+    const parts = [];
+    const w = width + 0.3;
+    // בד מפוספס דהוי (כתום וקרם), כדי שיבלוט מול התקרה
+    const strips = Math.max(4, Math.round(w / 0.55));
+    const sw = w / strips;
+    for (let i = 0; i < strips; i++) {
+      const x0 = -w / 2 + i * sw;
+      const g = new THREE.PlaneGeometry(sw, 1.6, 2, 2);
+      const pos = g.attributes.position;
+      for (let v = 0; v < pos.count; v++) {
+        const x = pos.getX(v) + x0 + sw / 2;
+        const y = pos.getY(v);
+        const sag = Math.cos((x / w) * Math.PI) * 0.3; // השפה התחתונה שוקעת באמצע
+        pos.setX(v, x);
+        if (y < 0) pos.setY(v, y - sag + 0.3);
+        pos.setZ(v, Math.sin((x / w) * Math.PI * 3) * 0.06); // קפלים
+      }
+      g.translate(0, 2.05, 0);
+      const col = i % 2 ? '#E9DCC0' : '#D98C5F';
+      parts.push(paint(g.clone(), col), paint(g.clone().rotateY(Math.PI), col));
+    }
+    // פס כהה של בד מקופל בשפה העליונה, וחבלים עד התקרה
+    parts.push(box(w, 0.12, 0.12, '#8F8574', 0, 2.8, 0));
+    for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) parts.push(rod([x, 2.85, 0], [x * 1.1, TARP_Y + 0.2, -0.4], 0.02, '#D8CDB5'));
+    return merge(parts);
+  },
+};
+
+// ---------- רוכל שמושיט טעימה ----------
+const VENDORS = [
+  { skin: '#C68A5E', shirt: '#2E6B8A', pants: '#3A3F4A', hair: '#1B1B1B', mustache: true, belly: true },
+  { skin: '#E0AC83', shirt: '#F2E6D0', pants: '#5E4A3A', hair: '#5A3A22', hat: 'cap', capColor: '#C0643A' },
+  { skin: '#9C6644', shirt: '#7BA35A', pants: '#2E3A59', hair: '#2B1D14', chain: true },
+];
+function buildVendor(k) {
+  const p = buildPerson({ ...VENDORS[k % VENDORS.length], height: 1.75 });
+  // מגש קטן ביד ימין, מושט קדימה, ועליו כוסות וחתיכות פרי
+  const { arms } = p.userData.person;
+  const tray = [box(0.5, 0.03, 0.34, '#C9CDD2', 0, -0.66, 0.14)];
+  for (const x of [-0.15, 0, 0.15]) tray.push(cyl(0.04, 0.035, 0.08, '#FFFFFF', 6, x, -0.63, 0.08));
+  for (const x of [-0.12, 0.1]) tray.push(ball(0.05, '#E8742A', x, -0.6, 0.22));
+  arms[1].add(mesh(merge(tray)));
+  return p;
+}
+export const vendor = {
+  id: 'vendor',
+  kind: 'block',
+  noPop: true,
+  warnSound: 'vendor',
+  warnSeconds: () => P().vendor.warnSeconds,
+  hitbox: { yMin: 0, yMax: 2.0, depth: 1.0 },
+  buildObject() {
+    const root = new THREE.Group();
+    const p = buildVendor(Math.floor(Math.random() * 3));
+    root.add(p);
+    root.userData = { p };
+    return root;
+  },
+  // t = שניות עד שהרץ מגיע. runnerX = מיקום הרץ יחסית למרכז הנתיב. הרוכל יוצא מהצד הקרוב לדוכן
+  animate(root, { t, time, seed }) {
+    const V = P().vendor;
+    const { p } = root.userData;
+    const laneX = root.parent ? root.parent.position.x : 0;
+    const side = Math.abs(laneX) > 0.5 ? Math.sign(laneX) : (seed % 2 ? 1 : -1);
+    const from = side * (4.6 - Math.abs(laneX)); // ליד הדוכן, מול השולחן
+    // מתי הוא יוצא ומתי מגיע לאמצע הנתיב
+    const k = Math.min(1, Math.max(0, (V.stepOutSeconds - t) / (V.stepOutSeconds - V.inLaneSeconds)));
+    const e = k * k * (3 - 2 * k);
+    root.position.x = from * (1 - e);
+    const { arms } = p.userData.person;
+    if (k > 0 && k < 1) {
+      walk(p, time * 11, 0.6);
+      p.rotation.y = -side * Math.PI / 2;
+    } else {
+      walk(p, 0, 0);
+      p.rotation.y = 0; // פונה אל הרץ
+    }
+    arms[1].rotation.x = -1.35 + Math.sin(time * 4 + seed) * 0.08; // מושיט את המגש
+    arms[0].rotation.x = k >= 1 ? -0.4 + Math.sin(time * 6 + seed) * 0.4 : arms[0].rotation.x; // מנופף
+  },
+};
+
+// ---------- אתגר: גשם על היריעות ----------
+// מפל מים מהיריעה לנתיב (או לשני נתיבים). t = שניות עד שהרץ מגיע לנקודה.
+// היריעה מתנפחת מרגע שהמכשול מופיע, ובזמן pourSeconds לפני שהרץ מגיע המים נשפכים, ונשארים לרגע
+const waterMat = new THREE.MeshBasicMaterial({ color: '#9ED3E8', transparent: true, opacity: 0.72, depthWrite: false });
+const puddleMat = new THREE.MeshBasicMaterial({ color: '#7FB6CC', transparent: true, opacity: 0.55, depthWrite: false });
+export const waterfall = {
+  id: 'waterfall',
+  kind: 'block',
+  noPop: true,
+  warnSound: 'bubble',
+  hitbox: { yMin: 0, yMax: 3.0, depth: 1.2 },
+  buildObject(width) {
+    const root = new THREE.Group();
+    const w = width - 0.5;
+    // הבטן של היריעה: בד שמתנפח מתחת לתקרה
+    const bellyGeo = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+    const belly = mesh(paint(bellyGeo, '#7F95A8')); // בד רטוב וכהה, מלא מים
+    belly.position.y = TARP_Y + 0.15;
+    root.add(belly);
+    // עמוד המים
+    const colGeo = new THREE.BoxGeometry(w, 1, 0.7, 1, 1, 1);
+    colGeo.translate(0, -0.5, 0);
+    const column = new THREE.Mesh(colGeo, waterMat);
+    column.position.y = TARP_Y;
+    root.add(column);
+    // שלולית וטיפות שמתיזות למטה
+    const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), puddleMat);
+    puddle.position.y = 0.03;
+    root.add(puddle);
+    const drops = [];
+    for (let i = 0; i < 8; i++) {
+      const d = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.25, 0.06), waterMat);
+      root.add(d);
+      drops.push(d);
+    }
+    root.userData = { belly, column, puddle, drops, w };
+    return root;
+  },
+  animate(root, { t, time, seed, pace }) {
+    const C = P().challenge;
+    const u = root.userData;
+    const pour = C.pourSecondsSlow + (C.pourSecondsFast - C.pourSecondsSlow) * (pace || 0);
+    const from = CONFIG.view.obstacleSeconds;
+    // התנפחות: גדלה עד רגע השפיכה, ואז מתרוקנת
+    const swell = t > pour ? Math.min(1, (from - t) / (from - pour)) : Math.max(0, 1 + (t - pour) * 5);
+    const wob = 1 + Math.sin(time * 9 + seed) * 0.05 * swell;
+    u.belly.scale.set((u.w / 2 + 0.3) * (0.4 + 0.6 * swell) * wob, 0.25 + swell * 1.15, 0.9 * (0.5 + 0.5 * swell) * wob);
+    // מפל: נופל מהתקרה לקרקע ב-0.18 שניות, נשאר, ונחלש אחרי שהרץ עבר
+    const k = t < pour ? Math.min(1, (pour - t) / 0.18) : 0;
+    u.column.visible = k > 0 && t > -0.9;
+    u.column.scale.set(1, Math.max(0.01, k * TARP_Y), 1);
+    u.puddle.visible = k >= 1 || t < pour - 0.18;
+    const ps = Math.min(1, (pour - t) / 0.6);
+    u.puddle.scale.setScalar(Math.max(0.01, (u.w / 2 + 0.5) * ps));
+    // טיפות: מטפטפות מהבטן לפני השפיכה, ומתיזות אחרי
+    u.drops.forEach((d, i) => {
+      const ph = (time * 1.6 + i * 0.37 + seed * 0.1) % 1;
+      if (k >= 1) {
+        d.position.set(Math.sin(i * 2.4) * (u.w / 2 + 0.3) * ph, 0.2 + Math.sin(ph * Math.PI) * 0.8, Math.cos(i * 2.4) * 0.6 * ph);
+      } else {
+        d.position.set(((i / 7) - 0.5) * u.w * 0.6, TARP_Y - ph * TARP_Y, 0);
+        d.visible = swell > 0.2;
+        return;
+      }
+      d.visible = t > -0.9;
+    });
+  },
+};
+
+// מסלול הגשם: מפל בכל פעם לנתיב אחר. מאמצע האתגר לפעמים שני מפלים יחד (שני נתיבים צמודים), ותמיד נשאר נתיב יבש.
+// הקצב עולה לאורך האתגר
+export function planRain({ C, rnd, speed, start, end, allLanes, obstacles }) {
+  let g = start;
+  let lastLanes = [];
+  while (g < end - C.spacingEnd * speed) {
+    const p = Math.min(1, (g - start) / (end - start));
+    let lanes;
+    // שני מפלים רק אחרי מפל בנתיב צדדי, ותמיד כך שהנתיב היבש הוא הצד הרחוק ממנו:
+    // מי שהתחמק מהמפל הקודם צריך לכל היותר מעבר נתיב אחד כדי להגיע לנתיב היבש
+    const last = lastLanes.length === 1 ? lastLanes[0] : -1;
+    const edge = last === 0 || last === allLanes.length - 1;
+    const dbl = edge && p >= C.doubleFromFraction && rnd.chance(C.doubleChance);
+    if (dbl) {
+      lanes = last === 0 ? [0, 1] : [last - 1, last];
+    } else {
+      lanes = [rnd.pick(allLanes.filter((l) => !lastLanes.includes(l) || lastLanes.length > 1))];
+    }
+    obstacles.push({ d: g, kind: 'block', def: waterfall, lanes, challenge: true, pace: p });
+    lastLanes = lanes;
+    const spacingSec = C.spacingStart + (C.spacingEnd - C.spacingStart) * p;
+    g += spacingSec * speed * (dbl ? 1.15 : 1);
+  }
+}
+
+// ---------- הסיום: הרוכל עם המטאטא ----------
+// עומד ליד קו הסיום ודוחף את היריעה עם מטאטא. כשהרץ עובר בקו הסיום, המים נשפכים בדיוק עליו (קישוט, לא פוגע)
+export function buildBroomVendor() {
+  const root = new THREE.Group();
+  const p = buildPerson({ skin: '#C68A5E', shirt: '#F2E6D0', pants: '#3A3F4A', hair: '#8A8A8A', mustache: true, belly: true, hat: 'cap', capColor: '#2E6B8A' });
+  const { arms } = p.userData.person;
+  // המטאטא ביד ימין, מורם למעלה אל היריעה
+  arms[1].add(mesh(merge([rod([0, -0.6, 0], [0, -2.6, 0.1], 0.03, '#8A5A33'), box(0.5, 0.25, 0.12, '#C9A04E', 0, -2.85, 0.1)])));
+  root.add(p);
+  // מפל המים שנופל על הרץ, ושפריץ טיפות
+  const colGeo = new THREE.BoxGeometry(1.2, 1, 1.0);
+  colGeo.translate(0, -0.5, 0);
+  const column = new THREE.Mesh(colGeo, waterMat);
+  column.visible = false;
+  root.add(column);
+  const drops = [];
+  for (let i = 0; i < 14; i++) {
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.08), waterMat);
+    d.visible = false;
+    root.add(d);
+    drops.push({ m: d, v: new THREE.Vector3() });
+  }
+  root.userData = { p, column, drops, splashT: -1 };
+  return root;
+}
+// dx = מיקום הרץ לרוחב יחסית לרוכל. splashT = שניות מאז שהמים נשפכו (שלילי: עוד לא)
+export function animateBroomVendor(root, { time, dx, dz, splashT, dt }) {
+  const u = root.userData;
+  const { arms } = u.p.userData.person;
+  // מנסה לדחוף את היריעה: המטאטא עולה ויורד
+  arms[1].rotation.x = Math.PI + Math.sin(time * 6) * 0.25;
+  arms[1].rotation.z = 0.35;
+  arms[0].rotation.x = -2.6 + Math.sin(time * 6) * 0.2;
+  u.p.rotation.y = -0.7; // פונה חצי אל הרץ
+  const on = splashT >= 0 && splashT < 0.9;
+  u.column.visible = on;
+  if (on) {
+    const k = Math.min(1, splashT / 0.15);
+    u.column.position.set(dx, TARP_Y, dz);
+    u.column.scale.set(1, k * TARP_Y * (splashT > 0.6 ? Math.max(0.05, (0.9 - splashT) / 0.3) : 1), 1);
+  }
+  for (const q of u.drops) {
+    if (splashT >= 0 && splashT < 1.4) {
+      if (!q.m.visible) {
+        q.m.visible = true;
+        q.m.position.set(dx, 0.4, dz);
+        const a = Math.random() * Math.PI * 2;
+        q.v.set(Math.cos(a) * (1.5 + Math.random() * 2.5), 2 + Math.random() * 3, Math.sin(a) * 2);
+      }
+      q.v.y -= 12 * dt;
+      q.m.position.addScaledVector(q.v, dt);
+      if (q.m.position.y < 0) q.m.visible = false;
+    } else {
+      q.m.visible = false;
+    }
+  }
+}
+
+export const carmelObstacles = { low: watermelons, high: fallenTarp, block: vendor };

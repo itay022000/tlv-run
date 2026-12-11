@@ -158,6 +158,9 @@ export class Game {
     }
     this.cartFlipped = distance >= this.plan.cart.d;
     this.chaserBarked = false;
+    this.finaleCalled = false;
+    this.splashed = false;
+    this.rainTimer = 0;
     this.challengeHit = false; // לסטטיסטיקה: פגיעה בתוך אתגר הדקה ה-90 (ההיפסטר). נקודת השמירה תמיד לפני האתגר
     this.endBonus(true);
     this.hearts = CONFIG.hit.hearts;
@@ -403,6 +406,7 @@ export class Game {
 
   // ---------- לוגיקה ----------
   step(dt) {
+    this.lastDt = dt;
     const r = this.runner;
     let speed = this.levelSpeed() * r.speedFactor();
     if (this.bonusType === 'skate') speed *= CONFIG.bonus.skateSpeedFactor;
@@ -526,6 +530,24 @@ export class Game {
     if (ch && ch.chaserSound && !this.chaserBarked && C.chaserSeconds && r.d >= this.plan.length - C.chaserSeconds * this.levelSpeed()) {
       this.chaserBarked = true;
       this.audio.play(ch.chaserSound);
+    }
+    // הסיום בשוק הכרמל: הרוכל עם המטאטא קורא, ואז המים נשפכים על הרץ בקו הסיום
+    if (ch && ch.finaleSound && !this.finaleCalled && r.d >= this.plan.length - C.finaleCallSeconds * this.levelSpeed()) {
+      this.finaleCalled = true;
+      this.audio.play(ch.finaleSound);
+    }
+    if (ch && ch.buildFinale && !this.splashed && r.d >= this.plan.length - 0.3) {
+      this.splashed = true;
+      this.audio.play('splash');
+    }
+    // גשם ברקע שמתחזק (זמני: רחש קצר שחוזר, צפוף יותר לקראת הסוף)
+    if (C.rainEverySeconds && r.d >= this.plan.challengeAt - this.levelSpeed() * (this.level.scenery.rain?.leadSeconds || 0)) {
+      this.rainTimer = (this.rainTimer || 0) - this.lastDt;
+      if (this.rainTimer <= 0) {
+        const k = Math.min(1, (r.d - this.plan.challengeAt) / (this.plan.length - this.plan.challengeAt));
+        this.rainTimer = C.rainEverySeconds * (1 - 0.5 * Math.max(0, k));
+        this.audio.play('rain', { strength: Math.max(0.3, k) });
+      }
     }
     // לפי המסלול (ולא לפי מה שכבר על המסך): יש אזהרות שנשמעות רגע לפני שהמכשול מופיע
     for (const o of this.plan.obstacles) {

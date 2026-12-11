@@ -37,8 +37,15 @@ export const orangeSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
   <path d="M12.5 5.5 C14 2.5 18 2.5 19.5 4 C17.5 6.5 14.5 6.8 12.5 5.5 Z" fill="#3FA34D" stroke="#1B2333" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>`;
 
+// שקית תבלינים: שקית נייר חומה, וערימת פפריקה אדומה
+export const spiceSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
+  <path d="M5 11 H19 L17.5 25 H6.5 Z" fill="#C9A36B" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M5.5 11 C7 5 17 5 18.5 11 Z" fill="#C8452A" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="9" y="16" width="6" height="3.5" rx="1" fill="#F4EFE2"/>
+</svg>`;
+
 // סמל הפריט של כל שלב (מונה הפריטים, ההישגים שלי)
-export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg, jaffa: orangeSvg };
+export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg, jaffa: orangeSvg, carmel: spiceSvg };
 
 export const pauseSvg = `<svg viewBox="0 0 22 22" aria-hidden="true">
   <rect x="3.5" y="2.5" width="5" height="17" rx="1.6" fill="#FFF4E2" stroke="#1B2333" stroke-width="1.5"/>
