@@ -1,5 +1,5 @@
 // מכשולי שוק הכרמל (שלב 5):
-//  - ערימת ארגזי אבטיחים (low): קופצים מעליה. בנתיב אחד או על כל הנתיבים.
+//  - אבטיחים (low): ערימה על משטח עץ, או עגלת יד עמוסה. קופצים מעליהם. בנתיב אחד או על כל הנתיבים.
 //  - יריעה שצנחה נמוך (high): בד שנקרע מהתקרה ותלוי נמוך. גולשים מתחתיו.
 //  - רוכל שמושיט טעימה (block, נע): עומד ליד הדוכן, ורגע לפני שהרץ מגיע יוצא לנתיב עם מגש ונשאר שם.
 //    לפניו נשמעת קריאה: "רק היום!", "הכל בעשר!", "מה בשבילך אחי?". עוברים נתיב.
@@ -13,38 +13,93 @@ import { buildPerson, walk } from '../../art/people.js';
 import { TARPS, TARP_Y } from '../../art/carmel.js';
 
 const P = () => CONFIG.levels.carmel;
-const CRATE = '#A9814F';
-const CRATE_D = '#8A6A3F';
 
-// ---------- ערימת ארגזי אבטיחים ----------
-function watermelon(parts, x, y, z, r = 0.2) {
-  const g = new THREE.IcosahedronGeometry(r, 1);
-  g.scale(1, 0.85, 1.25);
-  g.translate(x, y, z);
-  parts.push(paint(g, '#3F7A34'));
-  // פסים כהים לאורך
-  for (const dx of [-0.08, 0.08]) {
-    const s = new THREE.BoxGeometry(0.025, r * 0.4, r * 2.3);
-    s.translate(x + dx, y + r * 0.62, z);
-    parts.push(paint(s, '#2A5A26'));
+// ---------- אבטיחים ----------
+// אבטיח: אליפסה ירוקה בהירה עם פסים כהים לאורכו (הפסים נצבעים לפי הזווית סביב הציר הארוך)
+const LIGHT = new THREE.Color('#7DAE55');
+const DARK = new THREE.Color('#2F5E2A');
+function watermelon(parts, x, y, z, r = 0.19, rot = 0) {
+  const g = new THREE.SphereGeometry(r, 14, 8);
+  g.rotateX(Math.PI / 2); // הציר הארוך לאורך z
+  g.scale(1, 0.92, 1.3);
+  const geo = paint(g, '#7DAE55');
+  const pos = geo.attributes.position;
+  const col = geo.attributes.color;
+  for (let v = 0; v < pos.count; v += 3) {
+    // צבע אחיד לכל משולש, לפי הזווית של מרכזו
+    const cx = (pos.getX(v) + pos.getX(v + 1) + pos.getX(v + 2)) / 3;
+    const cy = (pos.getY(v) + pos.getY(v + 1) + pos.getY(v + 2)) / 3;
+    const band = Math.floor(((Math.atan2(cy, cx) + Math.PI) / (Math.PI * 2)) * 14) % 2;
+    const c = band ? DARK : LIGHT;
+    for (let k = 0; k < 3; k++) col.setXYZ(v + k, c.r, c.g, c.b);
+  }
+  geo.rotateY(rot);
+  geo.translate(x, y, z);
+  parts.push(geo);
+}
+// חצי אבטיח פתוח לראווה: אדום, קליפה לבנה-ירוקה וגרעינים שחורים
+function halfMelon(parts, x, y, z) {
+  const rind = new THREE.CylinderGeometry(0.19, 0.19, 0.04, 14);
+  rind.rotateX(Math.PI / 2 - 0.5);
+  rind.translate(x, y + 0.17, z + 0.02);
+  parts.push(paint(rind, '#DDE8C8'));
+  const flesh = new THREE.CylinderGeometry(0.165, 0.165, 0.05, 14);
+  flesh.rotateX(Math.PI / 2 - 0.5);
+  flesh.translate(x, y + 0.17, z + 0.03);
+  parts.push(paint(flesh, '#E2384E'));
+  const back = new THREE.SphereGeometry(0.19, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  back.rotateX(-Math.PI / 2 - 0.5);
+  back.translate(x, y + 0.17, z);
+  parts.push(paint(back, '#2F5E2A'));
+  for (const [dx, dy] of [[-0.06, 0.04], [0.05, 0.06], [0, -0.03], [0.08, -0.04], [-0.08, -0.05]]) {
+    parts.push(box(0.018, 0.03, 0.02, '#1B1B1B', x + dx, y + 0.17 + dy * Math.cos(0.5), z + 0.07 + dy * 0.4));
   }
 }
-function cratePile(cx, w) {
+// משטח עץ נמוך, ועליו פירמידה של אבטיחים בשתי שורות, חצי פתוח לראווה ושלט קרטון על מקל
+function palletPile(cx, w) {
   const parts = [];
-  const n = Math.max(1, Math.round(w / 1.05));
-  const cw = w / n;
+  parts.push(box(w, 0.1, 0.9, '#B08A5A', cx, 0, 0));
+  for (let x = -w / 2 + 0.1; x < w / 2; x += 0.35) parts.push(box(0.04, 0.02, 0.9, '#8A6A3F', cx + x, 0.1, 0));
+  const n = Math.max(3, Math.round(w / 0.4));
+  const step = (w - 0.3) / (n - 1);
   for (let i = 0; i < n; i++) {
-    const x = cx - w / 2 + cw * (i + 0.5);
-    parts.push(box(cw - 0.08, 0.38, 0.75, CRATE, x, 0, 0));
-    for (const y of [0.1, 0.26]) parts.push(box(cw - 0.06, 0.04, 0.77, CRATE_D, x, y, 0));
-    watermelon(parts, x - cw * 0.18, 0.5, -0.12);
-    watermelon(parts, x + cw * 0.2, 0.5, 0.14);
+    const x = cx - w / 2 + 0.15 + i * step;
+    watermelon(parts, x, 0.27, -0.18, 0.19, (i % 3 - 1) * 0.15);
+    watermelon(parts, x + step * 0.1, 0.27, 0.22, 0.18, (i % 2) * 0.2);
+    if (i < n - 1 && i % 2 === 0) watermelon(parts, x + step / 2, 0.5, 0.02, 0.17, 0.3);
   }
-  // אבטיח חצוי לראווה
-  const half = new THREE.SphereGeometry(0.18, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-  half.rotateX(-Math.PI / 2);
-  half.translate(cx + w / 2 - 0.3, 0.55, 0.32);
-  parts.push(paint(half, '#E4485A'));
+  halfMelon(parts, cx + w / 2 - 0.35, 0.1, 0.38);
+  // שלט קרטון בלי טקסט
+  parts.push(rod([cx - w / 2 + 0.15, 0.1, 0.35], [cx - w / 2 + 0.15, 0.95, 0.35], 0.015, '#8A6A3F'));
+  parts.push(box(0.38, 0.26, 0.02, '#D8C29A', cx - w / 2 + 0.15, 0.78, 0.36));
+  return parts;
+}
+// עגלת יד מעץ עם שני גלגלים וידיות, עמוסה אבטיחים
+function cartPile(cx, w) {
+  const parts = [];
+  const cw = Math.min(w, 1.9);
+  const reps = Math.max(1, Math.round(w / 2.2));
+  const span = w / reps;
+  for (let r = 0; r < reps; r++) {
+    const x0 = cx - w / 2 + span * (r + 0.5);
+    parts.push(box(cw - 0.2, 0.06, 0.9, '#9A7448', x0, 0.22, 0));
+    for (const s of [-1, 1]) parts.push(box(0.05, 0.14, 0.9, '#7A5A36', x0 + s * (cw / 2 - 0.12), 0.28, 0));
+    parts.push(box(cw - 0.2, 0.14, 0.05, '#7A5A36', x0, 0.28, 0.45), box(cw - 0.2, 0.14, 0.05, '#7A5A36', x0, 0.28, -0.45));
+    for (const s of [-1, 1]) {
+      const wh = new THREE.CylinderGeometry(0.2, 0.2, 0.06, 12);
+      wh.rotateZ(Math.PI / 2);
+      wh.translate(x0 + s * (cw / 2 - 0.05), 0.2, 0);
+      parts.push(paint(wh, '#3A3F4A'));
+      parts.push(rod([x0 + s * (cw / 2 - 0.3), 0.3, 0.45], [x0 + s * (cw / 2 - 0.3), 0.5, 0.95], 0.03, '#7A5A36')); // ידיות
+    }
+    const n = Math.max(2, Math.round((cw - 0.3) / 0.42));
+    for (let i = 0; i < n; i++) {
+      const x = x0 - (cw - 0.6) / 2 + i * ((cw - 0.6) / Math.max(1, n - 1));
+      watermelon(parts, x, 0.42, -0.2, 0.17, i * 0.2);
+      watermelon(parts, x + 0.05, 0.42, 0.2, 0.17, -i * 0.15);
+    }
+    halfMelon(parts, x0 + cw / 2 - 0.4, 0.5, 0.1);
+  }
   return parts;
 }
 export const watermelons = {
@@ -52,7 +107,7 @@ export const watermelons = {
   kind: 'low',
   hitbox: { yMin: 0, yMax: 0.6, depth: 0.8 },
   build(width) {
-    return merge(cratePile(0, width - 0.2));
+    return merge(P().melonStyle === 'cart' ? cartPile(0, width - 0.2) : palletPile(0, width - 0.2));
   },
 };
 
