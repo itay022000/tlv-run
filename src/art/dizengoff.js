@@ -3,7 +3,7 @@
 // משמאל חנויות, מימין מעקה ומאחוריו חלל האטריום עם הקומות שמתחת ומעל. המגדלים לא נראים. תאורת קניון.
 // הכל בצורות Low-poly שנבנות בקוד, בלי שמות ובלי לוגואים.
 import * as THREE from 'three';
-import { box, cyl, ball, merge, paint } from './kit.js';
+import { box, cyl, ball, rod, merge, paint } from './kit.js';
 import { makeSky } from './harbor.js';
 
 export const DIZENGOFF_COLORS = {
@@ -35,27 +35,132 @@ function mallFloor(parts, length, x0 = -EDGE, x1 = EDGE + 0.3) {
   for (const x of [-1.15, 1.15]) parts.push(box(0.04, 0.012, length, DIZENGOFF_COLORS.floorB, x, 0, -length / 2));
 }
 
-// חנות: מסגרת, ויטרינה (פתח שרואים דרכו את הפנים), שלט צבעוני מעל ומדפים עם סחורה בפנים
+// סוגי חנויות: בגדים, נעליים, אלקטרוניקה, בית קפה, צעצועים וממתקים
+const SHOP_TYPES = ['clothes', 'shoes', 'tech', 'cafe', 'toys'];
+const SKIN_M = '#EDE7DC'; // בובות ראווה לבנות
+
+// בובת ראווה: בסיס, מוט, רגליים, גוף בבגד צבעוני וראש
+function mannequin(parts, x, y, z, color, pants = '#3A4250') {
+  parts.push(cyl(0.22, 0.25, 0.06, '#8E959C', 8, x, y, z));
+  parts.push(box(0.1, 0.8, 0.12, pants, x, y + 0.06, z - 0.08), box(0.1, 0.8, 0.12, pants, x, y + 0.06, z + 0.08));
+  parts.push(box(0.26, 0.6, 0.38, color, x, y + 0.86, z));
+  parts.push(box(0.1, 0.5, 0.1, color, x, y + 0.95, z - 0.25), box(0.1, 0.5, 0.1, color, x, y + 0.95, z + 0.25));
+  parts.push(cyl(0.05, 0.05, 0.1, SKIN_M, 5, x, y + 1.46, z), ball(0.13, SKIN_M, x, y + 1.66, z, 1));
+}
+
+// סמל פשוט על השלט (בלי טקסט): חולצה, נעל, מסך, כוס, כדור
+// facing: true = הסמל פונה אל הרץ (על שלט תלוי), false = על חזית החנות
+function shopIcon(parts, type, x, y, z, facing = false) {
+  const from = parts.length;
+  drawIcon(parts, type, 0, 0, 0);
+  for (let i = from; i < parts.length; i++) {
+    parts[i].scale(1, 1.5, 1.5); // גדול יותר, כדי שיהיה ברור מרחוק
+    if (facing) parts[i].rotateY(Math.PI / 2);
+    parts[i].translate(x, y, z);
+  }
+}
+function drawIcon(parts, type, x, y, z) {
+  const W = '#FFFFFF';
+  const t = 0.08;
+  if (type === 'clothes') {
+    parts.push(box(t, 0.34, 0.3, W, x, y - 0.17, z), box(t, 0.12, 0.5, W, x, y + 0.05, z));
+  } else if (type === 'shoes') {
+    parts.push(box(t, 0.14, 0.5, W, x, y - 0.12, z), box(t, 0.22, 0.18, W, x, y - 0.02, z + 0.16));
+  } else if (type === 'tech') {
+    parts.push(box(t, 0.3, 0.46, W, x, y - 0.17, z), box(t * 1.2, 0.2, 0.36, '#1B2333', x, y - 0.12, z));
+  } else if (type === 'cafe') {
+    parts.push(box(t, 0.26, 0.26, W, x, y - 0.17, z), box(t, 0.12, 0.08, W, x, y - 0.1, z - 0.18));
+    for (const dz of [-0.06, 0.06]) parts.push(box(t, 0.12, 0.03, W, x, y + 0.12, z + dz));
+  } else {
+    parts.push(ball(0.17, W, x, y, z, 0));
+  }
+}
+
+// חנות: מסגרת, ויטרינת זכוכית, שלט עם סמל, ובפנים תצוגה לפי סוג החנות
 function shopFront(parts, side, z0, w, k, y = 0, depth = 3.4) {
   const [sign, inside] = SHOPS[k % SHOPS.length];
+  const type = SHOP_TYPES[k % SHOP_TYPES.length];
   const x = side * EDGE;
   const zc = z0 - w / 2;
   const h = FLOOR_H - 0.4;
-  // פנים החנות: קיר אחורי ורצפה
-  parts.push(box(0.2, h, w, inside, x + side * depth, y, zc));
-  parts.push(box(depth, 0.06, w, '#EDE7DC', x + side * depth / 2, y, zc));
-  // מדפים וסחורה
-  for (let i = 0; i < 3; i++) {
-    const zz = z0 - 0.7 - i * ((w - 1.4) / 2);
-    parts.push(box(0.5, 1.4, 0.9, '#9A8F80', x + side * (depth - 0.45), y, zz));
-    for (let j = 0; j < 3; j++) parts.push(box(0.3, 0.28, 0.25, SHOPS[(k + i + j) % SHOPS.length][0], x + side * (depth - 0.5), y + 0.25 + j * 0.42, zz + (j - 1) * 0.26));
+  const back = x + side * depth; // הקיר האחורי
+  const at = (d) => x + side * d; // עומק מתוך החנות
+  // פנים החנות: קיר אחורי, רצפה, ומנורות תלויות
+  parts.push(box(0.2, h, w, inside, back, y, zc));
+  parts.push(box(depth, 0.06, w, type === 'cafe' ? '#C9A27A' : '#EDE7DC', at(depth / 2), y, zc));
+  parts.push(box(depth, 0.1, w, '#F6F1E6', at(depth / 2), y + h - 1.0, zc)); // תקרה נמוכה בתוך החנות
+  for (let zz = z0 - 1.2; zz > z0 - w + 0.6; zz -= 1.8) parts.push(box(0.5, 0.05, 0.5, '#FFF6D6', at(depth / 2), y + h - 1.05, zz));
+  const n = Math.max(2, Math.floor((w - 1) / 1.6));
+  const step = (w - 1.2) / (n - 1);
+  if (type === 'clothes') {
+    // מתלה עם בגדים תלויים לאורך הקיר, ושתי בובות ראווה בוויטרינה
+    parts.push(rod([at(depth - 0.6), y + 1.7, z0 - 0.5], [at(depth - 0.6), y + 1.7, z0 - w + 0.5], 0.03, '#8E959C'));
+    for (let zz = z0 - 0.7, i = 0; zz > z0 - w + 0.6; zz -= 0.28, i++) {
+      parts.push(box(0.5, 0.75, 0.12, SHOPS[(k + i) % SHOPS.length][0], at(depth - 0.6), y + 0.9, zz));
+    }
+    mannequin(parts, at(0.9), y, z0 - w * 0.3, sign);
+    mannequin(parts, at(1.0), y, z0 - w * 0.65, SHOPS[(k + 3) % SHOPS.length][0]);
+  } else if (type === 'shoes') {
+    // קיר מדפים עם זוגות נעליים, וספסלי מדידה
+    for (let r = 0; r < 4; r++) {
+      parts.push(box(0.4, 0.05, w - 0.6, '#B9AE9C', at(depth - 0.3), y + 0.5 + r * 0.55, zc));
+      for (let zz = z0 - 0.6, i = 0; zz > z0 - w + 0.6; zz -= 0.5, i++) {
+        const c = SHOPS[(k + r + i) % SHOPS.length][0];
+        parts.push(box(0.3, 0.14, 0.12, c, at(depth - 0.3), y + 0.55 + r * 0.55, zz - 0.07), box(0.3, 0.14, 0.12, c, at(depth - 0.3), y + 0.55 + r * 0.55, zz + 0.08));
+      }
+    }
+    parts.push(box(0.6, 0.45, 1.6, '#3A4250', at(1.6), y, zc));
+    parts.push(box(0.8, 0.5, 0.8, '#F4EFE6', at(0.8), y, z0 - w * 0.3), box(0.3, 0.16, 0.12, sign, at(0.8), y + 0.5, z0 - w * 0.3));
+  } else if (type === 'tech') {
+    // מסכים מוארים על הקיר האחורי, ושולחנות תצוגה עם טלפונים
+    for (let i = 0; i < n; i++) {
+      const zz = z0 - 0.6 - i * step;
+      parts.push(box(0.1, 0.8, 1.2, '#1B2333', back - side * 0.12, y + 1.3, zz), box(0.04, 0.66, 1.06, i % 2 ? '#7FD0F0' : '#9EE6C8', back - side * 0.18, y + 1.37, zz));
+    }
+    for (const f of [0.35, 0.7]) {
+      const zz = z0 - w * f;
+      parts.push(box(0.9, 0.85, 1.4, '#F4F1EC', at(1.6), y, zz));
+      for (let j = -1; j <= 1; j++) parts.push(box(0.2, 0.03, 0.12, '#1B2333', at(1.6), y + 0.85, zz + j * 0.4));
+    }
+  } else if (type === 'cafe') {
+    // דלפק עם מכונת קפה וויטרינת מאפים, ושולחנות קטנים עם כיסאות
+    parts.push(box(0.8, 1.05, w - 1.2, '#7A5A3E', at(depth - 0.7), y, zc), box(0.9, 0.06, w - 1.1, '#EDE7DC', at(depth - 0.7), y + 1.05, zc));
+    parts.push(box(0.5, 0.5, 0.7, '#8E959C', at(depth - 0.7), y + 1.1, z0 - 1.0), box(0.5, 0.3, 1.0, '#F4E1D2', at(depth - 0.7), y + 1.1, z0 - w + 1.4));
+    for (let i = 0; i < n - 1; i++) {
+      const zz = z0 - 1.0 - i * step;
+      parts.push(cyl(0.38, 0.38, 0.05, '#F4EFE6', 8, at(1.4), y + 0.75, zz), cyl(0.05, 0.05, 0.75, '#4A4F57', 5, at(1.4), y, zz));
+      for (const dz of [-0.55, 0.55]) parts.push(box(0.38, 0.45, 0.38, sign, at(1.4), y, zz + dz), box(0.38, 0.45, 0.06, sign, at(1.4), y + 0.45, zz + dz * 1.3));
+    }
+  } else {
+    // צעצועים וממתקים: מדפים צבעוניים, כדורים, ודובי גדול בוויטרינה
+    for (let r = 0; r < 3; r++) {
+      parts.push(box(0.5, 0.05, w - 0.6, '#F4EFE6', at(depth - 0.35), y + 0.6 + r * 0.7, zc));
+      for (let zz = z0 - 0.6, i = 0; zz > z0 - w + 0.6; zz -= 0.45, i++) {
+        const c = SHOPS[(k + r * 2 + i) % SHOPS.length][0];
+        parts.push(i % 2 ? ball(0.17, c, at(depth - 0.35), y + 0.82 + r * 0.7, zz, 0) : box(0.3, 0.4, 0.3, c, at(depth - 0.35), y + 0.65 + r * 0.7, zz));
+      }
+    }
+    const zb = z0 - w * 0.35;
+    const bear = '#B07A4A';
+    parts.push(box(0.9, 0.5, 0.9, '#F4EFE6', at(0.9), y, zb));
+    parts.push(ball(0.38, bear, at(0.9), y + 0.85, zb, 1), ball(0.27, bear, at(0.9), y + 1.42, zb, 1));
+    for (const dz of [-0.2, 0.2]) parts.push(ball(0.1, bear, at(0.9), y + 1.64, zb + dz, 0));
+    parts.push(ball(0.1, '#E6C9A8', at(0.9) - side * 0.22, y + 1.36, zb, 0));
   }
-  // דוכן תצוגה בוויטרינה
-  parts.push(box(1.0, 0.9, 1.0, '#F4EFE6', x + side * 0.9, y, zc), box(0.6, 0.5, 0.4, sign, x + side * 0.9, y + 0.9, zc));
-  // מסגרת: עמודים, קורה ושלט
+  // מסגרת: עמודים, ויטרינת זכוכית (משקופים דקים ופס עליון כחלחל), פתח כניסה ושלט עם סמל
   for (const zz of [z0 - 0.1, z0 - w + 0.1]) parts.push(box(0.35, h, 0.3, '#EFEAE0', x, y, zz));
+  const doorZ = z0 - w * 0.75;
+  for (const zz of [z0 - w * 0.5, doorZ + 0.7, doorZ - 0.7]) parts.push(box(0.1, h - 0.9, 0.08, '#8E959C', x, y, zz));
+  parts.push(box(0.06, 0.6, w - 0.4, '#BCD8DE', x, y + h - 1.5, zc)); // פס זכוכית עליון
+  parts.push(box(0.04, 0.02, 1.4, '#5E656D', at(0.5), y, doorZ), box(1.0, 0.015, 1.3, '#5E656D', at(0.5), y + 0.01, doorZ)); // שטיח כניסה
   parts.push(box(0.4, 0.9, w, sign, x + side * 0.05, y + h - 0.9, zc));
-  parts.push(box(0.42, 0.18, w * 0.5, '#FFFFFF', x + side * 0.02, y + h - 0.55, zc)); // פס בהיר בשלט, בלי טקסט
+  shopIcon(parts, type, x - side * 0.2, y + h - 0.45, zc);
+  // שלט תלוי שבולט מהחזית ופונה אל הרץ, עם הסמל של החנות
+  const bx = x - side * 0.75;
+  const bz = z0 - 0.5;
+  parts.push(rod([bx - side * 0.3, y + h + 0.6, bz], [bx - side * 0.3, y + h, bz], 0.02, '#8E959C'), rod([bx + side * 0.3, y + h + 0.6, bz], [bx + side * 0.3, y + h, bz], 0.02, '#8E959C'));
+  parts.push(box(1.0, 0.95, 0.1, sign, bx, y + h - 0.95, bz));
+  shopIcon(parts, type, bx, y + h - 0.47, bz + 0.07, true);
   // מסגרת ויטרינה דקה למטה
   parts.push(box(0.12, 0.25, w - 0.4, '#C9C2B6', x, y, zc));
 }
@@ -135,6 +240,48 @@ export function buildMallChunk(length, variant) {
 }
 
 // הגשר מעל רחוב דיזנגוף: מעבר מזוגג, ודרך החלונות רואים את הרחוב למטה (כביש, מכוניות, עצים ובניינים)
+// גג תל אביבי: גג בהיר עם מעקה, דודי שמש עם קולטים כהים, ועוד אחד מאלה: פרגולה עם שמשייה וצמחים, חדר יציאה לגג, או מזגנים ואנטנה
+function rooftop(parts, s, x, y, z, w, i) {
+  const roofs = ['#F2EEE6', '#E8D9C2', '#EFE7DA', '#E5C7A8'];
+  parts.push(box(6, 0.2, w - 0.5, roofs[i % roofs.length], x, y, z));
+  // מעקה גג
+  for (const dz of [-(w - 0.5) / 2, (w - 0.5) / 2]) parts.push(box(6.1, 0.7, 0.18, '#D6CEC0', x, y, z + dz));
+  parts.push(box(0.18, 0.7, w - 0.5, '#D6CEC0', x - s * 3, y, z));
+  // דודי שמש: קולט כהה משופע ודוד לבן
+  const n = 1 + (i % 3);
+  for (let j = 0; j < n; j++) {
+    const zz = z - (w - 2) / 2 + 1 + j * 1.6;
+    const panel = new THREE.BoxGeometry(1.1, 0.06, 1.3);
+    panel.rotateZ(s * 0.6);
+    panel.translate(x + s * 1.6, y + 0.85, zz);
+    parts.push(paint(panel, '#2C3E66'), box(0.06, 0.6, 0.06, '#8E959C', x + s * 1.9, y + 0.2, zz));
+    const tank = new THREE.CylinderGeometry(0.32, 0.32, 1.3, 8);
+    tank.rotateX(Math.PI / 2);
+    tank.translate(x + s * 2.3, y + 1.15, zz);
+    parts.push(paint(tank, '#F7F4EE'));
+  }
+  const extra = i % 3;
+  const z2 = z + (w - 2) / 2 - 1.6;
+  if (extra === 0) {
+    // פרגולה מעץ עם שמשייה צבעונית ועציצים
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) parts.push(box(0.12, 2.2, 0.12, '#9A7550', x - s * 0.8 + dx, y + 0.2, z2 + dz));
+    for (let k = -1; k <= 1; k++) parts.push(box(2.3, 0.1, 0.12, '#9A7550', x - s * 0.8, y + 2.4, z2 + k * 0.9));
+    parts.push(cyl(0.04, 0.04, 2.0, '#EFEAE0', 5, x - s * 2.2, y + 0.2, z2), cyl(0.05, 1.1, 0.4, SHOPS[i % SHOPS.length][0], 8, x - s * 2.2, y + 2.1, z2));
+    for (let k = 0; k < 3; k++) parts.push(box(0.5, 0.4, 0.5, '#B07A4A', x - s * (0.2 + k * 0.6), y + 0.2, z2 + 1.4), ball(0.35, '#4E8A45', x - s * (0.2 + k * 0.6), y + 0.85, z2 + 1.4, 0));
+  } else if (extra === 1) {
+    // חדר יציאה לגג עם דלת ואנטנה
+    parts.push(box(2.2, 2.2, 2.4, '#E4DCCB', x - s * 1.0, y + 0.2, z2), box(0.05, 1.6, 0.8, '#5E7B8A', x - s * 1.0 + s * 1.12, y + 0.2, z2));
+    parts.push(rod([x - s * 1.0, y + 2.4, z2], [x - s * 1.0, y + 4.0, z2], 0.03, '#8E959C'), box(0.05, 0.05, 0.9, '#8E959C', x - s * 1.0, y + 3.6, z2));
+  } else {
+    // מזגנים וצלחת לוויין
+    for (let k = 0; k < 3; k++) parts.push(box(0.8, 0.6, 0.6, '#DCDFE2', x - s * (0.3 + k * 0.95), y + 0.2, z2), cyl(0.2, 0.2, 0.05, '#8E959C', 8, x - s * (0.3 + k * 0.95), y + 0.8, z2));
+    const dish = new THREE.CylinderGeometry(0.5, 0.15, 0.2, 8);
+    dish.rotateZ(-s * 0.9);
+    dish.translate(x - s * 2.3, y + 1.0, z2 + 1.2);
+    parts.push(paint(dish, '#F2EEE6'), box(0.06, 0.8, 0.06, '#8E959C', x - s * 2.3, y + 0.2, z2 + 1.2));
+  }
+}
+
 export function buildBridgeChunk(length, variant, bridgeHeight = 12) {
   const parts = [];
   mallFloor(parts, length, -EDGE - 0.3, EDGE + 0.3);
@@ -165,12 +312,11 @@ export function buildBridgeChunk(length, variant, bridgeHeight = 12) {
     // בניינים מעבר לרחוב, עם שורות חלונות ומרפסות
     for (let z = 0, i = variant * 2; z < length; i++) {
       const w = 9 + (i * 7) % 5;
-      const h = 6 + ((i * 11) % 5); // נמוכים מהגשר: רואים את הגגות למטה, ואת השמיים מעליהם
+      const h = 8 + ((i * 11) % 4) * 0.8; // מעט נמוכים מהגשר: רואים את הגגות ממש מתחת לחלונות, ואת השמיים מעליהם
       const col = ['#EDE6DA', '#E4DCCB', '#F1ECE3', '#DCD5C8'][i % 4];
       parts.push(box(6, h, w - 0.5, col, s * 12.5, y, -z - w / 2));
       for (let yy = 3; yy < h - 1; yy += 3) parts.push(box(6.1, 0.7, w - 1.2, '#AFB9C2', s * 12.5, y + yy, -z - w / 2));
-      parts.push(box(6.2, 0.3, w - 0.3, '#CFC6B4', s * 12.5, y + h, -z - w / 2)); // מעקה גג
-      if (i % 2) parts.push(box(1.6, 1.2, 1.6, '#F2EEE6', s * 12, y + h + 0.3, -z - w / 2), cyl(0.5, 0.5, 1.0, '#C9CDD2', 8, s * 13.5, y + h + 0.3, -z - 2)); // דוד שמש ומכונות על הגג
+      rooftop(parts, s, s * 12.5, y + h, -z - w / 2, w, i);
       parts.push(box(1, 3.2, w - 0.5, SHOPS[i % SHOPS.length][0], s * 9.6, y, -z - w / 2)); // חנויות בקומת הרחוב
       z += w;
     }

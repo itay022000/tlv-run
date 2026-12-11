@@ -279,8 +279,8 @@ export function planForks({ C, rnd, speed, start, end, allLanes, obstacles, extr
     prev = correct;
     const fork = { correct, liar: i === n - 1, closedLane: -1, slamAt: -1, decided: false };
     obstacles.push({ d, kind: 'block', def: forkDivider, lanes: [1], challenge: true, noTrail: true, fork });
-    // פופקורן בדרך הנכונה, בתוך ההתפצלות
-    for (let k = 0; k < I.trailLength; k++) extraItems.push({ d: d + 2.5 + k * I.spacing, lane: correct, h: I.height });
+    // פופקורן בדרך הנכונה, בתוך ההתפצלות. לא בפיצול של הילד המטעה: השובל היה מסגיר את ההטעיה
+    if (!fork.liar) for (let k = 0; k < I.trailLength; k++) extraItems.push({ d: d + 2.5 + k * I.spacing, lane: correct, h: I.height });
     // מכשול אחד בין הפיצולים
     if (i < n - 1 && rnd.chance(C.betweenChance)) {
       const kind = rnd.chance(0.5) ? 'low' : 'high';
