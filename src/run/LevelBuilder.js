@@ -218,6 +218,11 @@ export function buildLevel(level) {
 
   items.push(...extraItems);
   items.sort((a, b) => a.d - b.d);
+  // מגנט רק כשיש מה למשוך: לפחות שובל אחד בטווח שהמגנט יהיה פעיל
+  for (const b of bonuses) {
+    const reach = b.d + B.seconds * speed + B.magnetRange;
+    b.magnetOk = items.filter((it) => it.d > b.d && it.d < reach).length >= B.magnetMinItems;
+  }
   items.forEach((it, i) => { it.id = i; it.collected = false; });
   obstacles.sort((a, b) => a.d - b.d);
   obstacles.forEach((o, i) => { o.id = i; });

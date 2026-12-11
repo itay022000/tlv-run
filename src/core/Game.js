@@ -141,7 +141,9 @@ export class Game {
         b.collected = false;
         const prev = all.slice(0, i).map((x) => x.type);
         const allSame = i === all.length - 1 && i >= 2 && prev.every((t) => t === prev[0]);
-        b.type = allSame ? pick(BONUS_TYPES.filter((t) => t !== prev[0])) : pick(BONUS_TYPES);
+        // מגנט רק בבונוס שאחריו יש פריטים לאסוף
+        const types = BONUS_TYPES.filter((t) => t !== 'magnet' || b.magnetOk !== false);
+        b.type = pick(allSame ? types.filter((t) => t !== prev[0]) : types);
       });
       this.cpReached = false;
       this.cpCount = 0;
