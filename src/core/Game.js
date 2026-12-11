@@ -172,6 +172,7 @@ export class Game {
       if (o.fork && (full || o.d > distance)) Object.assign(o.fork, { decided: false, closedLane: -1, slamAt: -1 });
     }
     this.deadEnd = null;
+    this.guided = null; // אחרי מבוי סתום: הרץ מובל לבד בדרך הנכונה עד שעובר את השער
     this.world.turnK = 0;
     this.setVeil(0);
     this.lastKidLine = -99;
@@ -667,7 +668,14 @@ export class Game {
       if (de.t >= C.fadeSeconds) this.returnToFork();
     } else if (de.phase === 'back') {
       this.setVeil(Math.max(0, 1 - de.t / C.fadeSeconds));
-      if (de.t >= C.fadeSeconds) { this.setVeil(0); this.deadEnd = null; }
+      if (de.t >= C.fadeSeconds) {
+        this.setVeil(0);
+        this.deadEnd = null;
+        // מעבר אוטומטי לדרך הנכונה. מכאן ועד אחרי השער אי אפשר לעבור נתיב, כדי לא להיתקע שוב באותו תריס
+        this.guided = de.o;
+        const f = de.o.fork;
+        if (this.runner.lane !== f.correct) this.runner.startLaneChange(f.correct, C.guideLaneSeconds * Math.abs(this.runner.lane - f.correct));
+      }
     }
   }
 
@@ -692,6 +700,15 @@ export class Game {
     de.phase = 'back';
     de.t = 0;
     this.input.clear();
+  }
+
+  // שליטה בפיצולים: במבוי הסתום הרץ חוזר לבד, ובתוך ההתפצלות (או בהובלה אחרי מבוי סתום) אי אפשר לעבור נתיב
+  gateInput() {
+    if (this.guided && this.runner.d > this.guided.d + this.levelCfg.challenge.branchMeters) this.guided = null;
+    if (this.deadEnd) this.input.clear();
+    else if (this.guided || this.inBranch()) {
+      for (const q of [...this.input.pending()]) if (q.cmd === 'left' || q.cmd === 'right') this.input.consume(q);
+    }
   }
 
   // מסך כהה רגעי במעבר חזרה לפיצול
@@ -739,11 +756,7 @@ export class Game {
       if (this.tutorial) this.timeScale = this.tutorial.update(dt);
       if (this.state === 'running') {
         if (this.tutorial) this.tutorial.filterInput(this.input);
-        if (this.deadEnd) this.input.clear(); // במבוי הסתום הרץ חוזר לבד
-        else if (this.inBranch()) {
-          // בתוך ההתפצלות אי אפשר לעבור נתיב
-          for (const q of [...this.input.pending()]) if (q.cmd === 'left' || q.cmd === 'right') this.input.consume(q);
-        }
+        this.gateInput();
         this.runner.handleInput(this.input, this.events);
       }
       let left = dt * this.timeScale;
