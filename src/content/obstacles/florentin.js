@@ -1,7 +1,7 @@
 // מכשולי פלורנטין (שלב 7, השלב האחרון):
-//  - ארגזי בירה ריקים (low): ערימת ארגזי פלסטיק צבעוניים עם בקבוקים ריקים. קופצים מעליהם. בנתיב אחד או על כל הנתיבים.
+//  - ארגזי בירה ריקים (low): קיר ארגזי פלסטיק מלאים בבקבוקים ריקים. קופצים מעליהם. בנתיב אחד או על כל הנתיבים.
 //  - שרשרת נורות של בר (high): חוט עליון בין שני עמודונים, ושרשראות נורות זוהרות שמשתלשלות ממנו עד גובה הראש. גולשים מתחתיהן.
-//  - קטנוע שחונה (block, סטטי): עוברים נתיב. לפעמים שני קטנועים זה לצד זה, על שני נתיבים.
+//  - קטנוע שחונה לרוחב הנתיב (block, סטטי): עוברים נתיב. לפעמים שני קטנועים זה לצד זה, על שני נתיבים.
 // אתגר הדקה ה-90 "שלוש לפנות בוקר": הברים מתרוקנים, וחבורות של מבלים באות ממול, שרות ומתחבקות.
 //  - כל חבורה (2-4 מבלים) בנתיב אחד קבוע, והולכת לאט לקראת הרץ. רגע לפני שהרץ מגיע אליה, המוזיקה של הבר שלה
 //    מתגברת מהצד שלו, והדלת של הבר נפתחת ושופכת אור צבעוני לרחוב.
@@ -13,54 +13,73 @@ import { box, cyl, ball, rod, merge, mergeLit, paint, mesh } from '../../art/kit
 import { buildPartyGroup, animatePartyGroup, lightPool, NEON, WALL_X } from '../../art/florentin.js';
 
 const P = () => CONFIG.levels.florentin;
-const CRATES = ['#F2C230', '#2E8B57', '#D9483B', '#2F6FB5'];
+
+// מכווץ / מזיז גאומטריה (לחלקים עגלגלים: גוף הקטנוע, המושב, הקסדה)
+const sc = (geo, sx, sy, sz, x, y, z) => { geo.scale(sx, sy, sz); geo.translate(x, y, z); return geo; };
 
 function wheel(r, w, color, x, y, z) {
-  const g = new THREE.CylinderGeometry(r, r, w, 10);
+  const g = new THREE.CylinderGeometry(r, r, w, 12);
   g.rotateZ(Math.PI / 2);
   g.translate(x, y, z);
   return paint(g, color);
 }
 
 // ---------- ארגזי בירה ----------
-// ארגז אחד: דפנות עם פתחים, וארבעה בקבוקים ריקים מבצבצים
-function crate(x, y, z, col, ry) {
-  const w = 0.5;
-  const d = 0.36;
-  const parts = [box(w, 0.04, d, col)];
-  for (const yy of [0.04, 0.17]) {
-    parts.push(box(w, 0.08, 0.04, col, 0, yy, d / 2 - 0.02), box(w, 0.08, 0.04, col, 0, yy, -d / 2 + 0.02));
-    parts.push(box(0.04, 0.08, d, col, w / 2 - 0.02, yy, 0), box(0.04, 0.08, d, col, -w / 2 + 0.02, yy, 0));
-  }
-  for (const s of [-1, 1]) for (const t of [-1, 1]) parts.push(box(0.04, 0.27, 0.04, col, s * (w / 2 - 0.02), 0, t * (d / 2 - 0.02)));
-  for (let k = 0; k < 4; k++) parts.push(cyl(0.035, 0.04, 0.3, k % 2 ? '#3E7A3A' : '#6B4A23', 5, -0.15 + (k % 2) * 0.3, 0.02, k < 2 ? -0.08 : 0.08));
-  const g = merge(parts);
+// קיר ארגזים מסודר, בצבע אחד בכל נתיב: שלושה ארגזים בשורה ועוד שניים מעליהם. החזית עם חור ידית ופסים.
+// הארגזים העליונים מלאים בבקבוקים ריקים, ועוד בקבוקים ופחיות מעוכות מסביב
+function crateFront(col, dark, x, y, z, ry = 0) {
+  const W = 0.6, D = 0.4, H = 0.27;
+  const p = [];
+  p.push(box(W, H, D, col, 0, 0, 0));
+  // חזית: ידית גדולה (חור כהה), שני פסים אופקיים בולטים ומסגרת
+  p.push(box(0.24, 0.06, 0.01, '#14161E', 0, H - 0.1, D / 2 + 0.003));
+  for (const yy of [0.05, 0.12]) p.push(box(W - 0.08, 0.025, 0.012, dark, 0, yy, D / 2 + 0.005));
+  for (const sx of [-1, 1]) p.push(box(0.03, H - 0.02, 0.014, dark, sx * (W / 2 - 0.04), 0.01, D / 2 + 0.006));
+  // שפה עליונה בהירה ותוך הארגז כהה
+  p.push(box(W + 0.02, 0.03, D + 0.02, col, 0, H - 0.03, 0), box(W - 0.06, 0.012, D - 0.06, '#1B1D24', 0, H - 0.008, 0));
+  const g = merge(p);
   g.rotateY(ry);
   g.translate(x, y, z);
   return g;
 }
-
 export const beerCrates = {
   id: 'beerCrates',
   kind: 'low',
   hitbox: { yMin: 0, yMax: 0.6, depth: 0.8 },
   build(width) {
-    const laneW = CONFIG.lanes.width;
-    const n = Math.max(1, Math.round(width / laneW));
-    const parts = [];
-    const pools = [];
+    const LANE = CONFIG.lanes.width;
+    const n = Math.max(1, Math.round(width / LANE));
+    const solid = [], halo = [];
+    const pal = [['#F2C230', '#B8901E'], ['#2E8B57', '#1E5E3A'], ['#D9483B', '#9E3027']];
     for (let i = 0; i < n; i++) {
-      const cx = -width / 2 + laneW * (i + 0.5);
-      // שורה של שלושה ארגזים, ועוד אחד או שניים מעליהם
-      [-0.55, 0, 0.55].forEach((dx, j) => parts.push(crate(cx + dx, 0, ((i + j) % 2) * 0.08, CRATES[(i + j) % 4], ((i * 3 + j) % 3 - 1) * 0.08)));
-      parts.push(crate(cx - 0.27, 0.28, 0.02, CRATES[(i + 2) % 4], 0.12));
-      if (i % 2 === 0) parts.push(crate(cx + 0.3, 0.28, -0.04, CRATES[(i + 3) % 4], -0.1));
-      // בקבוק שהתגלגל לרצפה
-      parts.push(wheel(0.04, 0.24, '#4E8A45', cx + 0.75, 0.04, 0.32));
-      // כתם אור מתחת: בלילה רואים את המכשול בבירור
-      lightPool(pools, cx, 0, 1.3, '#FFC97A');
+      const cx = -width / 2 + LANE * (i + 0.5);
+      const [col, dark] = pal[i % 3];
+      // שלושה ארגזים בשורה, ועוד שניים מעליהם (קצת עקומים)
+      for (const [dx, y, ry] of [[-0.64, 0, 0.04], [0, 0, -0.03], [0.64, 0, 0.05], [-0.33, 0.27, -0.06], [0.33, 0.27, 0.07]]) solid.push(crateFront(col, dark, cx + dx, y, 0, ry));
+      // בקבוק: גוף, כתף, צוואר ופקק (y = תחתית הבקבוק)
+      const bottle = (bx, by, bz, k) => {
+        const bc = ['#6B3F17', '#2F6B33', '#7A4A1C', '#3C7A3A'][k % 4];
+        solid.push(cyl(0.036, 0.038, 0.2, bc, 6, bx, by, bz), cyl(0.016, 0.036, 0.05, bc, 6, bx, by + 0.2, bz), cyl(0.016, 0.016, 0.09, bc, 6, bx, by + 0.25, bz));
+        if (k % 5 !== 2) solid.push(cyl(0.02, 0.02, 0.018, k % 3 ? '#D9D2C0' : '#C9A04E', 6, bx, by + 0.34, bz));
+      };
+      // הארגזים העליונים מלאים בבקבוקים ריקים (שורות של 5 על 3, חסרים כמה)
+      for (const [ox, oy] of [[-0.33, 0.29], [0.33, 0.29]]) {
+        for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) {
+          const k = a * 3 + b + i * 7 + (ox > 0 ? 4 : 0);
+          if (k % 7 === 3) continue;
+          bottle(cx + ox - 0.22 + a * 0.11, oy, -0.11 + b * 0.11, k);
+        }
+      }
+      // בקבוקים שעומדים על הארגזים התחתונים, בקצוות
+      for (const [bx, bz, k] of [[-0.86, 0.05, 1], [-0.78, -0.1, 2], [0.8, 0.08, 3], [0.88, -0.08, 0], [0.72, 0.12, 5]]) bottle(cx + bx, 0.27, bz, k + i);
+      // בקבוקים שעומדים ונפלו על הרצפה, לפני הארגזים
+      for (const [bx, bz, k] of [[-0.5, 0.4, 0], [0.42, 0.36, 1]]) bottle(cx + bx, 0, bz, k + i);
+      // פחיות מעוכות ובקבוק שהתגלגל
+      for (const [px, pz, c] of [[-0.9, 0.4, '#C9CED6'], [0.15, 0.45, '#E63946'], [0.95, 0.3, '#19A8B8']]) solid.push(cyl(0.04, 0.045, 0.05, c, 7, cx + px, 0, pz));
+      solid.push(wheel(0.034, 0.22, '#2F6B33', cx + 0.6, 0.034, 0.5), wheel(0.034, 0.22, '#6B3F17', cx - 0.15, 0.034, 0.55));
+      lightPool(halo, cx, 0, 1.3, '#FFC97A');
     }
-    return mergeLit(parts, [], pools);
+    return mergeLit(solid, [], halo);
   },
 };
 
@@ -91,39 +110,57 @@ export const stringLights = {
   },
 };
 
-// ---------- קטנוע חונה ----------
+// ---------- קטנוע חונה: וספה עם ארגז משלוחים (בלי מותג), קסדה ולוחית רישוי צהובה ----------
 function scooter(col, flip, x) {
   const s = flip ? -1 : 1;
-  const parts = [];
-  parts.push(box(0.36, 0.12, 1.3, '#2A2D38', 0, 0.25, 0)); // רצפה
-  parts.push(box(0.5, 0.36, 0.7, col, 0, 0.32, 0.38 * s), ball(0.27, col, 0, 0.6, 0.42 * s)); // כיסוי אחורי עגלגל
-  parts.push(box(0.46, 0.85, 0.16, col, 0, 0.3, -0.5 * s)); // מגן קדמי
-  parts.push(box(0.36, 0.12, 0.62, '#1B1B1B', 0, 0.78, 0.34 * s)); // מושב
-  parts.push(box(0.08, 0.35, 0.08, '#5A5E6A', 0, 1.1, -0.55 * s), box(0.62, 0.06, 0.08, '#5A5E6A', 0, 1.42, -0.55 * s)); // כידון
-  parts.push(box(0.2, 0.16, 0.12, col, 0, 1.28, -0.6 * s)); // פנס
-  for (const m of [-1, 1]) parts.push(rod([m * 0.28, 1.46, -0.55 * s], [m * 0.34, 1.62, -0.52 * s], 0.012, '#5A5E6A', 3), box(0.1, 0.07, 0.03, '#5A5E6A', m * 0.35, 1.58, -0.52 * s));
-  for (const z of [-0.55, 0.55]) parts.push(wheel(0.22, 0.14, '#14161E', 0, 0.22, z), wheel(0.1, 0.16, '#9AA0AA', 0, 0.22, z));
-  parts.push(rod([-0.12, 0.22, 0.1], [-0.32, 0.0, 0.15], 0.02, '#5A5E6A', 3)); // רגלית
-  // פנס קדמי ופנס אחורי דולקים
-  const glow = [box(0.15, 0.12, 0.04, '#FFF2C0', 0, 1.3, -0.67 * s), box(0.24, 0.08, 0.04, '#FF2A3A', 0, 0.62, 0.76 * s)];
-  const halo = [ball(0.3, '#FFF2C0', 0, 1.36, -0.72 * s)];
-  // נשען על הרגלית. מחזיר שלוש גאומטריות (רגיל, זוהר, הילה) כדי לאחד כמה קטנועים
-  return [parts, glow, halo].map((l) => merge(l).rotateZ(0.07).translate(x, 0, 0));
+  const p = [], glow = [], halo = [];
+  // רצפה ושלדה
+  p.push(box(0.34, 0.08, 0.75, '#2A2D38', 0, 0.26, -0.05 * s));
+  // גוף אחורי עגלגל (אליפסואיד), עם פס כרום
+  p.push(sc(new THREE.IcosahedronGeometry(1, 2), 0.3, 0.26, 0.48, 0, 0.55, 0.42 * s));
+  p[p.length - 1] = paint(p[p.length - 1], col);
+  p.push(box(0.62, 0.03, 0.05, '#C9CED6', 0, 0.48, 0.12 * s));
+  // מגן רגליים קדמי מעוגל, והכנף מעל הגלגל
+  p.push(box(0.5, 0.7, 0.1, col, 0, 0.3, -0.45 * s, 0));
+  p.push(paint(sc(new THREE.IcosahedronGeometry(1, 1), 0.17, 0.12, 0.26, 0, 0.36, -0.62 * s), col));
+  // עמוד ההגה, כידון, פנס עגול ומראות
+  p.push(box(0.1, 0.5, 0.12, col, 0, 0.92, -0.5 * s));
+  p.push(box(0.6, 0.07, 0.1, '#2A2D38', 0, 1.47, -0.5 * s), box(0.24, 0.14, 0.18, col, 0, 1.42, -0.52 * s));
+  for (const m of [-1, 1]) p.push(box(0.06, 0.06, 0.12, '#1B1B1B', m * 0.33, 1.47, -0.5 * s), rod([m * 0.22, 1.5, -0.5 * s], [m * 0.3, 1.72, -0.46 * s], 0.012, '#9AA0AA', 3), ball(0.06, '#9AA0AA', m * 0.31, 1.74, -0.46 * s));
+  const hl = new THREE.CylinderGeometry(0.075, 0.075, 0.04, 10); hl.rotateX(Math.PI / 2); hl.translate(0, 1.42, -0.62 * s);
+  glow.push(paint(hl, '#FFF2C0'));
+  halo.push(ball(0.16, '#8A8470', 0, 1.42, -0.68 * s, 1));
+  // מושב
+  p.push(paint(sc(new THREE.IcosahedronGeometry(1, 2), 0.16, 0.07, 0.26, 0, 0.84, 0.22 * s), '#1B1B1B'));
+  // ארגז משלוחים מאחור (בלי מותג), על מתלה
+  p.push(box(0.36, 0.04, 0.42, '#5A5E6A', 0, 0.8, 0.62 * s));
+  for (const m of [-1, 1]) p.push(box(0.03, 0.2, 0.03, '#5A5E6A', m * 0.16, 0.62, 0.78 * s));
+  p.push(box(0.46, 0.44, 0.44, '#2E3440', 0, 0.84, 0.64 * s), box(0.47, 0.06, 0.45, '#19A8B8', 0, 1.08, 0.64 * s));
+  // פנס אחורי ולוחית רישוי צהובה
+  glow.push(box(0.16, 0.05, 0.03, '#FF2A3A', 0, 0.62, 0.9 * s));
+  p.push(box(0.26, 0.11, 0.02, '#F5C518', 0, 0.42, 0.88 * s), box(0.2, 0.02, 0.021, '#1B1B1B', 0, 0.465, 0.885 * s));
+  // קסדה על המושב
+  p.push(paint(sc(new THREE.IcosahedronGeometry(1, 1), 0.15, 0.13, 0.16, 0.02, 1.36, 0.64 * s), '#F4EFE6'), box(0.2, 0.06, 0.04, '#14161E', 0.02, 1.33, 0.5 * s));
+  // גלגלים קטנים עם חישוק
+  for (const z of [-0.58, 0.5]) p.push(wheel(0.2, 0.12, '#14161E', 0, 0.2, z * s), wheel(0.11, 0.13, '#C9CED6', 0, 0.2, z * s));
+  // רגלית צד
+  p.push(rod([-0.12, 0.26, 0.0], [-0.3, 0.0, 0.05], 0.02, '#5A5E6A', 3));
+  return [p, glow, halo].map((l) => merge(l).rotateZ(0.08).translate(x, 0, 0));
 }
-
+// חונה לרוחב הנתיב (כמו האופניים בנמל): מאחורי הרץ רואים אותו מהצד. בשני נתיבים: שני קטנועים זה לצד זה
 export const parkedScooter = {
   id: 'parkedScooter',
   kind: 'block',
-  hitbox: { yMin: 0, yMax: 1.6, depth: 1.5 },
+  hitbox: { yMin: 0, yMax: 1.6, depth: 0.9 },
   build(width) {
     const laneW = CONFIG.lanes.width;
     const n = Math.max(1, Math.round(width / laneW));
-    const cols = ['#E63946', '#19A8B8', '#F2C230', '#F4EFE6'];
+    const cols = ['#E63946', '#F2C230', '#19A8B8', '#F4EFE6'];
     const lists = [[], [], []];
     for (let i = 0; i < n; i++) {
-      const geos = scooter(cols[(i * 2 + 1) % cols.length], i % 2 === 1, -width / 2 + laneW * (i + 0.5));
-      geos.forEach((g, k) => lists[k].push(g));
-      lightPool(lists[2], -width / 2 + laneW * (i + 0.5), 0, 1.3, '#FFC97A'); // כתם אור מתחת: בלילה רואים אותו בבירור
+      const cx = -width / 2 + laneW * (i + 0.5);
+      scooter(cols[i % cols.length], i % 2 === 1, 0).forEach((g, k) => { g.rotateY((Math.PI / 2) * (i % 2 ? -1 : 1)); g.translate(cx, 0, 0); lists[k].push(g); });
+      lightPool(lists[2], cx, 0, 1.3, '#FFC97A'); // כתם אור מתחת: בלילה רואים אותו בבירור
     }
     return mergeLit(...lists);
   },
