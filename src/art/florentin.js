@@ -33,17 +33,6 @@ export function haloMaterial() {
 export const glowMesh = (geo) => new THREE.Mesh(geo, glowMaterial());
 export const haloMesh = (geo) => new THREE.Mesh(geo, haloMaterial());
 
-// צינור ניאון לאורך קשת (חצי עיגול) בגובה y0, ברדיוס r
-function arcTube(parts, r, y0, color, thick = 0.07, seg = 18, z = 0) {
-  let prev = null;
-  for (let i = 0; i <= seg; i++) {
-    const a = Math.PI * (i / seg);
-    const p = [Math.cos(a) * r, y0 + Math.sin(a) * r, z];
-    if (prev) parts.push(rod(prev, p, thick, color, 5));
-    prev = p;
-  }
-}
-
 // ---------- חבורת מבלים ----------
 const OUTFITS = [
   { shirt: '#19E3D6', pants: '#7FA6D8', hat: 'cap', capColor: '#1B2333' },
@@ -113,55 +102,63 @@ export function animatePartyGroup(root, time) {
   }
 }
 
-// ---------- קו הסיום: שער ניאון ----------
+// ---------- קו הסיום: גרסה משודרגת וצבעונית של שער הסיום הרגיל ----------
+// אותה צורה: שני עמודים, קורה עליונה עם משבצות ופס משבצות על הרצפה. אבל הכל זוהר: פסי ניאון בצבעים,
+// משבצות צבעוניות זוהרות, נורות לאורך הקורה (כמו שלט של תיאטרון) ושרשרת נורות שמשתלשלת מתחתיה
 export function buildNeonFinish() {
   const root = new THREE.Group();
   const solid = [];
   const glow = [];
   const halo = [];
-  const W = 4.6;
-  // עמודים כהים ובסיסים
+  const W = 4.5;
+  const top = 4.6; // תחתית הקורה (כמו בשער הרגיל)
+  const COLS = ['#FF6B35', '#19E3D6', '#FFC93C', '#FF3D8B', '#9B7BFF', '#7CFF6B'];
+  // עמודים: כהים, עם פסי ניאון בצבעים מתחלפים
   for (const x of [-W, W]) {
-    solid.push(box(0.5, 0.4, 0.5, '#2A2F3E', x, 0, 0), box(0.3, 5.4, 0.3, '#1B2333', x, 0.4, 0));
-    // פסי ניאון לאורך העמודים
-    glow.push(box(0.06, 5.0, 0.06, '#19E3D6', x - Math.sign(x) * 0.17, 0.6, 0.16));
-    halo.push(box(0.5, 5.2, 0.05, '#19E3D6', x - Math.sign(x) * 0.17, 0.5, 0.2));
-  }
-  // שלוש קשתות ניאון: כתום, טורקיז, זהב
-  arcTube(glow, W, 5.4, '#FF6B35', 0.09);
-  arcTube(glow, W - 0.35, 5.4, '#19E3D6', 0.07);
-  arcTube(glow, W - 0.7, 5.4, '#FFC93C', 0.07);
-  // הילה רחבה מאחורי הקשתות
-  for (let i = 0; i < 3; i++) arcTube(halo, W - 0.35, 5.4, ['#FF6B35', '#19E3D6', '#FFC93C'][i], 0.35 - i * 0.08, 18, -0.05 * i);
-  // קורה עליונה עם משבצות זוהרות
-  solid.push(box(2 * W + 0.4, 0.6, 0.3, '#1B2333', 0, 5.1, 0));
-  for (let c = 0; c < 14; c++) glow.push(box(0.6, 0.25, 0.05, c % 2 ? '#FFFFFF' : '#FF3D8B', -W + 0.35 + c * 0.66, 5.27, 0.17));
-  // שרשראות נורות צבעוניות שמשתלשלות בין העמודים
-  for (let k = 0; k < 2; k++) {
-    const y = 4.6 - k * 0.5;
-    const n = 18;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const x = -W + 2 * W * t;
-      const yy = y - Math.sin(Math.PI * t) * (0.9 + k * 0.3);
-      if (i > 0) {
-        const tp = (i - 1) / n;
-        solid.push(rod([-W + 2 * W * tp, y - Math.sin(Math.PI * tp) * (0.9 + k * 0.3), 0.1], [x, yy, 0.1], 0.01, '#1B2333', 4));
-      }
-      glow.push(ball(0.08, NEON[(i + k * 3) % NEON.length], x, yy - 0.08, 0.1));
+    solid.push(cyl(0.22, 0.24, 5.2, '#1B2333', 6, x, 0, 0));
+    for (let k = 0; k < 6; k++) {
+      const c = COLS[k % COLS.length];
+      glow.push(cyl(0.245, 0.245, 0.32, c, 6, x, 0.4 + k * 0.74, 0));
+      halo.push(cyl(0.45, 0.45, 0.5, c, 6, x, 0.3 + k * 0.74, 0));
     }
   }
-  // פס משבצות זוהר על הרצפה
-  const cols = 12;
-  const w = (2 * W) / cols;
+  // קורה עליונה כהה ועבה יותר, עם משבצות זוהרות בכל הצבעים
+  solid.push(box(2 * W + 0.9, 1.3, 0.3, '#1B2333', 0, top, 0));
+  const n = 13;
+  const cw = (2 * W) / n;
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < n; c++) {
+      const col = (r + c) % 2 ? '#FFFFFF' : COLS[(c + r) % COLS.length];
+      glow.push(box(cw - 0.06, 0.42, 0.05, col, -W + cw / 2 + c * cw, top + 0.2 + r * 0.46, 0.16));
+    }
+  }
+  halo.push(box(2 * W + 1.6, 2.0, 0.05, '#FF3D8B', 0, top - 0.35, 0.05));
+  // נורות לאורך השוליים של הקורה, כמו שלט של תיאטרון
+  for (let c = 0; c <= 26; c++) {
+    const x = -W - 0.35 + c * ((2 * W + 0.7) / 26);
+    for (const y of [top + 0.06, top + 1.24]) glow.push(ball(0.06, c % 2 ? '#FFE9A8' : '#FFFFFF', x, y, 0.17));
+  }
+  // שרשרת נורות צבעונית שמשתלשלת מתחת לקורה
+  const m = 20;
+  let prev = null;
+  for (let i = 0; i <= m; i++) {
+    const t = i / m;
+    const p = [-W + 2 * W * t, top - 0.05 - Math.sin(Math.PI * t) * 0.8, 0.1];
+    if (prev) solid.push(rod(prev, p, 0.012, '#1B2333', 4));
+    glow.push(ball(0.08, COLS[i % COLS.length], p[0], p[1] - 0.09, p[2]));
+    prev = p;
+  }
+  // פס משבצות על הרצפה: משבצות לבנות וצבעוניות זוהרות
+  const cols = 10;
+  const w = (2 * W - 0.2) / cols;
   for (let r = 0; r < 2; r++) {
     for (let c = 0; c < cols; c++) {
-      const g = box(w, 0.025, 0.5, (r + c) % 2 ? '#FFFFFF' : '#FF3D8B', -W + w / 2 + c * w, 0.0, -r * 0.5);
-      ((r + c) % 2 ? glow : solid).push(g);
-      if (!((r + c) % 2)) halo.push(box(w, 0.03, 0.5, '#FF3D8B', -W + w / 2 + c * w, 0.0, -r * 0.5));
+      const white = (r + c) % 2;
+      const col = white ? '#FFFFFF' : COLS[(c + r * 3) % COLS.length];
+      glow.push(box(w, 0.025, 0.55, col, -W + 0.1 + w / 2 + c * w, 0.0, -r * 0.55));
     }
   }
-  halo.push(box(2 * W, 0.02, 2.4, '#FF3D8B', 0, 0.01, -0.5));
+  halo.push(box(2 * W, 0.02, 2.2, '#FFC93C', 0, 0.01, -0.3));
   root.add(mesh(merge(solid)), glowMesh(merge(glow)), haloMesh(merge(halo)));
   return root;
 }
