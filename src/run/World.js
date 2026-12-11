@@ -24,7 +24,8 @@ export class World {
     // תאורה: לכל שלב משלו (ברירת מחדל: שמש בוקר מהמזרח, משמאל), בלי צללים אמיתיים
     const light = colors.light || { hemi: ['#FFFFFF', '#C9A27A', 1.5], sun: ['#FFF1DA', 1.6], sunOffset: [-6, 10, 4] };
     this.sunOffset = light.sunOffset;
-    this.scene.add(new THREE.HemisphereLight(...light.hemi));
+    this.hemi = new THREE.HemisphereLight(...light.hemi);
+    this.scene.add(this.hemi);
     const sun = new THREE.DirectionalLight(...light.sun);
     sun.position.set(...light.sunOffset);
     this.scene.add(sun);
@@ -39,6 +40,9 @@ export class World {
     this.buildMarkers();
     this.buildChallengeProp();
     this.buildChaser();
+    this.buildFinale();
+    this.buildRain();
+    this.buildCrowd();
     this.buildRunnerView();
     this.confetti = new Confetti(this.scene, 140, CONFIG.fx.confettiMinHeight);
 
@@ -132,6 +136,118 @@ export class World {
       this.scoops.push({ mesh: m, v: new THREE.Vector3() });
     }
     this.cartT = -1;
+  }
+
+  // הסיום בשוק הכרמל: רוכל עם מטאטא ליד קו הסיום, שופך את המים על הרץ (קישוט, לא פוגע)
+  buildFinale() {
+    const ch = this.level.challenge;
+    if (!ch || !ch.buildFinale) return;
+    this.finale = ch.buildFinale();
+    const edge = this.track.laneX(this.track.laneCount - 1) + this.track.laneWidth / 2;
+    this.finale.position.set(edge + 0.45, 0, -this.plan.length - 2); // בין שפת המסלול לעמוד של קו הסיום, קצת אחריו
+    this.scene.add(this.finale);
+    this.splashT = -1;
+  }
+
+  updateFinale(dt, runner) {
+    if (!this.finale) return;
+    const near = runner.d > this.plan.length - 70;
+    this.finale.visible = near;
+    if (!near) { this.splashT = -1; return; }
+    if (this.splashT < 0 && runner.d >= this.plan.length - 0.3) this.splashT = 0;
+    else if (this.splashT >= 0) this.splashT += dt;
+    // מיקום הרץ יחסית לרוכל (ההורה מסובב רק את הדמות, לא את העמוד והטיפות)
+    this.level.challenge.animateFinale(this.finale, {
+      time: this.time, dt, splashT: this.splashT,
+      dx: runner.x - this.finale.position.x, dz: -runner.d - this.finale.position.z,
+    });
+  }
+
+  // אנשים בתפאורה (הרוכלים בדוכני שוק הכרמל): מאגר קטן שממוחזר לאורך השלב, לפני הרץ. קישוט, לא פוגעים
+  buildCrowd() {
+    const cr = this.level.scenery.crowd;
+    if (!cr) return;
+    this.crowd = [];
+    for (let j = 0; j < cr.count; j++) {
+      const p = cr.build(j);
+      p.visible = false;
+      this.scene.add(p);
+      this.crowd.push({ p, k: null });
+    }
+  }
+
+  updateCrowd(runner) {
+    if (!this.crowd) return;
+    const cr = this.level.scenery.crowd;
+    const n = this.crowd.length;
+    const base = Math.floor((runner.d - 8) / cr.spacing);
+    for (let j = 0; j < n; j++) {
+      // כל אחד מהמאגר אחראי על משבצות קבועות (k % n === j), כך שאף אחד לא "קופץ" מול המצלמה
+      let k = base + ((j - base) % n + n) % n;
+      const slot = this.crowd[j];
+      const z = k * cr.spacing + ((k * 37) % 7) * 0.35;
+      const side = k % 2 ? 1 : -1;
+      const on = z >= cr.from && z < this.plan.length + 20;
+      slot.p.visible = on;
+      if (!on) continue;
+      slot.p.position.set(side * cr.x, 0, -z);
+      cr.animate(slot.p, { time: this.time, i: j, side, dz: z - runner.d });
+    }
+  }
+
+  // גשם (בשוק הכרמל, רק באתגר): קווים דקים שיורדים סביב המצלמה. מספר הטיפות מוגבל, והשמיים מתכהים בהדרגה
+  buildRain() {
+    const R = this.level.scenery.rain;
+    if (!R) return;
+    const n = R.drops;
+    const pos = new Float32Array(n * 6);
+    this.rainDrops = [];
+    for (let i = 0; i < n; i++) {
+      this.rainDrops.push({ x: (Math.random() - 0.5) * 22, y: Math.random() * 10, z: -Math.random() * 46 + 4, zw: undefined });
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#D6E4EE', transparent: true, opacity: 0.55 }));
+    this.rain.frustumCulled = false;
+    this.rain.visible = false;
+    this.scene.add(this.rain);
+    this.rainK = 0;
+    this.baseFog = new THREE.Color(this.level.colors.fog);
+    this.darkFog = new THREE.Color(R.darkFog);
+    this.baseHemi = this.hemi.intensity;
+    this.baseSun = this.sun.intensity;
+  }
+
+  updateRain(dt, runner) {
+    if (!this.rain) return;
+    const R = this.level.scenery.rain;
+    const p = this.plan;
+    const start = p.challengeAt - (p.speed || 10) * R.leadSeconds;
+    // עוצמה: מתחילה קצת לפני האתגר ועולה עד הסוף
+    const target = runner.d < start ? 0 : Math.min(1, R.minK + (1 - R.minK) * (runner.d - start) / (p.length - start));
+    this.rainK += (target - this.rainK) * (1 - Math.exp(-dt * 1.5));
+    const k = this.rainK;
+    this.rain.visible = k > 0.02;
+    this.scene.fog.color.copy(this.baseFog).lerp(this.darkFog, k * R.darken);
+    this.scene.background.copy(this.scene.fog.color);
+    this.hemi.intensity = this.baseHemi * (1 - k * R.darken * 0.5);
+    this.sun.intensity = this.baseSun * (1 - k * R.darken * 0.8);
+    this.sky.material.color.setScalar(1 - k * R.darken * 0.6);
+    if (!this.rain.visible) return;
+    const arr = this.rain.geometry.attributes.position.array;
+    const count = Math.floor(this.rainDrops.length * k);
+    const cz = -Math.max(runner.d, 0);
+    for (let i = 0; i < count; i++) {
+      const q = this.rainDrops[i];
+      q.y -= R.fallSpeed * dt;
+      if (q.y < 0) { q.y += 10; q.x = (Math.random() - 0.5) * 22; }
+      // הטיפה נשארת במקומה בעולם; כשהרץ עובר אותה היא חוזרת לפנים
+      if (q.zw === undefined) q.zw = cz + q.z;
+      if (q.zw > cz + 6) q.zw -= 48;
+      arr.set([q.x, q.y, q.zw, q.x + 0.05, q.y + R.length, q.zw], i * 6);
+    }
+    this.rain.geometry.setDrawRange(0, count * 2);
+    this.rain.geometry.attributes.position.needsUpdate = true;
   }
 
   // רודף בשניות האחרונות של השלב (הצ'יוואווה עם הסוודר ברוטשילד): קישוט מאחורי הרץ, לא פוגע
@@ -295,6 +411,8 @@ export class World {
 
   // מנקה הכל וממשיך מנקודה מסוימת (חזרה לנקודת שמירה / התחלה מחדש)
   resetFrom(distance) {
+    if (this.rainDrops) { for (const q of this.rainDrops) q.zw = undefined; if (distance < this.plan.challengeAt) this.rainK = 0; }
+    this.splashT = -1;
     const ds = this.level.scenery.descent;
     this.descentK = ds && distance >= this.plan.length * ds.from ? 1 : 0;
     for (const a of this.activeObstacles) this.releaseObstacleMesh(a.mesh);
@@ -366,6 +484,9 @@ export class World {
     this.spawnAndCull(d, viewFactor);
     this.updateCart(dt);
     this.updateChaser(dt, runner, speed);
+    this.updateFinale(dt, runner);
+    this.updateRain(dt, runner);
+    this.updateCrowd(runner);
     this.confetti.update(dt);
 
     // מקטעי תפאורה
@@ -466,6 +587,8 @@ export class World {
     // הדמות
     const rv = this.runnerView;
     rv.root.position.set(runner.x, runner.y, -d);
+    // אחרי שהמים נשפכו עליו בקו הסיום: הרץ מתנער
+    if (this.splashT > 0.25 && this.splashT < 1.4) rv.root.position.x += Math.sin(this.splashT * 40) * 0.06 * (1.4 - this.splashT);
     rv.animate({
       speedFactor: runner.speedFactor(),
       airborne: runner.airborne,

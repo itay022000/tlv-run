@@ -3,6 +3,7 @@ import { harbor } from './harbor.js';
 import { promenade } from './promenade.js';
 import { rothschild } from './rothschild.js';
 import { jaffa } from './jaffa.js';
+import { carmel } from './carmel.js';
 
-export const LEVELS = [harbor, promenade, rothschild, jaffa];
+export const LEVELS = [harbor, promenade, rothschild, jaffa, carmel];
 export const levelById = (id) => LEVELS.find((l) => l.id === id);

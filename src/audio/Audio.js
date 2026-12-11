@@ -467,6 +467,33 @@ export class Audio {
     [0, 0.15, 0.32, 0.6, 0.75].forEach((dl, i) => this.voice(250 + (i % 2) * 40, 0.13, dl, 0, 0.055, 900 + (i % 3) * 200));
   }
 
+  // שוק הכרמל (כל הצלילים זמניים עד שלב בנייה 12)
+  sfx_vendor({ pan = 0 } = {}) { // הרוכל קורא לפני שהוא יוצא לנתיב (זמני: במקום "רק היום!", "הכל בעשר!", "מה בשבילך אחי?")
+    if (!this.begin(0.8, 2)) return;
+    const v = this.variant('vendor');
+    const syl = [[0, 0.16, 0.3], [0, 0.13, 0.26, 0.42], [0, 0.12, 0.24, 0.4, 0.52]][v];
+    syl.forEach((dl, i) => this.voice(210 + (i === syl.length - 1 ? 60 : (i % 2) * 25), 0.12, dl, pan, 0.06, 800 + (i % 3) * 250));
+  }
+  sfx_bubble({ pan = 0 } = {}) { // בעבוע של מים שמצטברים על היריעה, ואז "פלופ" כבד
+    if (!this.begin(0.9, 2)) return;
+    [0, 0.12, 0.22, 0.34, 0.42].forEach((dl, i) => this.tone({ type: 'sine', f0: 380 + i * 60, f1: 620 + i * 80, dur: 0.07, peak: 0.07, delay: dl, pan }));
+    this.tone({ type: 'sine', f0: 160, f1: 60, dur: 0.3, peak: 0.16, delay: 0.55, pan });
+    this.noise({ dur: 0.3, peak: 0.08, f: 900, f1: 300, q: 0.8, delay: 0.55 });
+  }
+  sfx_rain({ strength = 0.5 } = {}) { // רחש גשם ברקע (שקט, לא חוסם אזהרות)
+    if (!this.begin(1.4, 0)) return;
+    this.noise({ dur: 1.3, peak: 0.02 + 0.04 * strength, f: 5200, f1: 4200, q: 0.4, type: 'highpass' });
+  }
+  sfx_broom() { // הרוכל עם המטאטא (זמני: במקום "רגע, אני אסדר את זה!")
+    if (!this.begin(1, 2)) return;
+    [0, 0.14, 0.3, 0.44, 0.58, 0.72].forEach((dl, i) => this.voice(230 + (i % 2) * 35, 0.12, dl, 0.4, 0.055, 850 + (i % 3) * 220));
+  }
+  sfx_splash() { // שפריץ: המים נשפכים על הרץ
+    if (!this.begin(0.8, 3)) return;
+    this.noise({ dur: 0.6, peak: 0.25, f: 2500, f1: 600, q: 0.6 });
+    this.tone({ type: 'sine', f0: 200, f1: 70, dur: 0.35, peak: 0.12 });
+  }
+
   sfx_ui() {
     if (!this.begin(0.1, 2)) return;
     this.tone({ type: 'sine', f0: 660, f1: 700, dur: 0.06, peak: 0.06 });
