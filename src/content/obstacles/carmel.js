@@ -1,5 +1,5 @@
 // מכשולי שוק הכרמל (שלב 5):
-//  - אבטיחים (low): ערימה על משטח עץ, או עגלת יד עמוסה. קופצים מעליהם. בנתיב אחד או על כל הנתיבים.
+//  - אבטיחים (low): ערימה על משטח עץ, עם אבטיח חצוי ושלט קרטון. קופצים מעליהם. בנתיב אחד או על כל הנתיבים.
 //  - יריעה שצנחה נמוך (high): בד שנקרע מהתקרה ותלוי נמוך. גולשים מתחתיו.
 //  - רוכל שמושיט טעימה (block, נע): עומד ליד הדוכן, ורגע לפני שהרץ מגיע יוצא לנתיב עם מגש ונשאר שם.
 //    לפניו נשמעת קריאה: "רק היום!", "הכל בעשר!", "מה בשבילך אחי?". עוברים נתיב.
@@ -74,40 +74,12 @@ function palletPile(cx, w) {
   parts.push(box(0.38, 0.26, 0.02, '#D8C29A', cx - w / 2 + 0.15, 0.78, 0.36));
   return parts;
 }
-// עגלת יד מעץ עם שני גלגלים וידיות, עמוסה אבטיחים
-function cartPile(cx, w) {
-  const parts = [];
-  const cw = Math.min(w, 1.9);
-  const reps = Math.max(1, Math.round(w / 2.2));
-  const span = w / reps;
-  for (let r = 0; r < reps; r++) {
-    const x0 = cx - w / 2 + span * (r + 0.5);
-    parts.push(box(cw - 0.2, 0.06, 0.9, '#9A7448', x0, 0.22, 0));
-    for (const s of [-1, 1]) parts.push(box(0.05, 0.14, 0.9, '#7A5A36', x0 + s * (cw / 2 - 0.12), 0.28, 0));
-    parts.push(box(cw - 0.2, 0.14, 0.05, '#7A5A36', x0, 0.28, 0.45), box(cw - 0.2, 0.14, 0.05, '#7A5A36', x0, 0.28, -0.45));
-    for (const s of [-1, 1]) {
-      const wh = new THREE.CylinderGeometry(0.2, 0.2, 0.06, 12);
-      wh.rotateZ(Math.PI / 2);
-      wh.translate(x0 + s * (cw / 2 - 0.05), 0.2, 0);
-      parts.push(paint(wh, '#3A3F4A'));
-      parts.push(rod([x0 + s * (cw / 2 - 0.3), 0.3, 0.45], [x0 + s * (cw / 2 - 0.3), 0.5, 0.95], 0.03, '#7A5A36')); // ידיות
-    }
-    const n = Math.max(2, Math.round((cw - 0.3) / 0.42));
-    for (let i = 0; i < n; i++) {
-      const x = x0 - (cw - 0.6) / 2 + i * ((cw - 0.6) / Math.max(1, n - 1));
-      watermelon(parts, x, 0.42, -0.2, 0.17, i * 0.2);
-      watermelon(parts, x + 0.05, 0.42, 0.2, 0.17, -i * 0.15);
-    }
-    halfMelon(parts, x0 + cw / 2 - 0.4, 0.5, 0.1);
-  }
-  return parts;
-}
 export const watermelons = {
   id: 'watermelons',
   kind: 'low',
   hitbox: { yMin: 0, yMax: 0.6, depth: 0.8 },
   build(width) {
-    return merge(P().melonStyle === 'cart' ? cartPile(0, width - 0.2) : palletPile(0, width - 0.2));
+    return merge(palletPile(0, width - 0.2));
   },
 };
 
