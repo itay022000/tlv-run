@@ -1,11 +1,12 @@
 // בונה מראש את "ציר הזמן" של שלב: איפה כל מכשול, פריט ובונוס, לפי חוקי האפיון.
-// המסלול קבוע לכל שלב (seed קבוע), ולכן זהה בכל ריצה. רק סוג הבונוס מוגרל בכל ריצה (ב-Game).
+// המסלול נבנה מחדש בכל ריצה (seed חדש), לפי אותם חוקים: המבנה (נקודת שמירה, אתגר, בונוסים) קבוע, והנתיבים משתנים.
+// בחזרה לנקודת השמירה המסלול לא משתנה. סוג הבונוס מוגרל בנפרד (ב-Game).
 import { CONFIG } from '../config.js';
 import { createRandom } from '../core/Random.js';
 
-export function buildLevel(level) {
+export function buildLevel(level, seed) {
   const L = CONFIG.levels[level.id];
-  const rnd = createRandom(L.seed);
+  const rnd = createRandom(seed ?? L.seed);
   const speed = L.speed || CONFIG.run.baseSpeed; // המהירות עולה קלות משלב לשלב (האפיון, החלטה 1)
   const length = speed * CONFIG.run.levelSeconds; // ריצה נקייה = בדיוק 90 שניות
   const checkpoint = length * L.checkpointFraction;

@@ -131,6 +131,10 @@ export class Game {
 
   // ---------- זרימת ריצה ----------
   resetRun(distance, full) {
+    // ריצה חדשה בשלב: מסלול חדש (נתיבי המכשולים והשובלים). לא בדמו, ולא בחזרה לנקודת השמירה
+    if (full && this.plan === this.main.plan) {
+      Object.assign(this.plan, buildLevel(this.level, Math.floor(Math.random() * 1e9)));
+    }
     if (full) {
       for (const it of this.plan.items) it.collected = false;
       for (const o of this.plan.obstacles) o.hit = false;
