@@ -110,7 +110,37 @@ export function material() {
   return sharedMat;
 }
 
+// ---------- אור בלילה (פלורנטין) ----------
+// ניאון ונורות: זוהרים בעצמם, לא מושפעים מהאור בסצנה
+let glowMat = null;
+export function glowMaterial() {
+  if (!glowMat) glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  return glowMat;
+}
+// הילה רכה סביב ניאון ופנסים: שקופה ומוסיפה אור
+let haloMat = null;
+export function haloMaterial() {
+  if (!haloMat) {
+    haloMat = new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+  }
+  return haloMat;
+}
+// מאחד שלוש רשימות (רגיל, זוהר, הילה) לגאומטריה אחת עם שלוש קבוצות חומר. mesh() מזהה אותה לבד
+export function mergeLit(solid, glow = [], halo = []) {
+  const lists = [solid, glow, halo].map((l) => (l.length ? l : [box(0.001, 0.001, 0.001, '#000000', 0, -50, 0)]));
+  const g = mergeGeometries(lists.map((l) => merge(l)), true);
+  g.userData.lit = true;
+  return g;
+}
+
 export function mesh(geo) {
+  if (geo.userData && geo.userData.lit) {
+    const lm = new THREE.Mesh(geo, [material(), glowMaterial(), haloMaterial()]);
+    lm.matrixAutoUpdate = true;
+    return lm;
+  }
   const m = new THREE.Mesh(geo, material());
   m.matrixAutoUpdate = true;
   return m;
