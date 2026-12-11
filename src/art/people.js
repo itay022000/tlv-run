@@ -32,8 +32,9 @@ export function buildPerson(o = {}) {
   }
   body.push(box(0.42, 0.56, 0.25, shirt, 0, 0.98, 0));
   if (o.belly) {
-    const b = ball(0.2, skin, 0, 1.1, 0.1, 1);
+    const b = ball(0.2, skin, 0, 0, 0, 1);
     b.scale(1, 1, 0.8);
+    b.translate(0, 1.1, 0.1);
     body.push(b);
   }
   if (o.sleeveless && !o.speedo) {
@@ -55,8 +56,9 @@ export function buildPerson(o = {}) {
   if (o.mustache) body.push(box(0.14, 0.035, 0.04, o.hair || DARK, 0, 1.62, 0.15));
   // שיער וכובעים
   const hair = o.hair || HAIRS[0];
-  const cap = ball(0.17, hair, 0, 1.76, -0.02, 1);
-  cap.scale(1, 0.7, 1);
+  const cap = ball(0.17, hair, 0, 0, 0, 1);
+  cap.scale(1, 0.7, 1); // משטחים לפני ההזזה למקום, אחרת השיער "נופל" לחזה
+  cap.translate(0, 1.76, -0.02);
   body.push(cap);
   if (o.bun) body.push(ball(0.08, hair, 0, 1.86, -0.12));
   if (o.headband) body.push(box(0.34, 0.05, 0.34, o.headband, 0, 1.77, 0));
