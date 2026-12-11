@@ -45,6 +45,8 @@ export function buildPerson(o = {}) {
       body.push(ball(0.025, '#FFC93C', Math.sin(a) * 0.12, 1.42 - Math.cos(a) * 0.1, 0.13));
     }
   }
+  // ראש: בילדים הראש גדול יותר ביחס לגוף (headScale)
+  const bodyEnd = body.length;
   body.push(cyl(0.07, 0.08, 0.1, skin, 6, 0, 1.53, 0));
   body.push(ball(0.16, skin, 0, 1.7, 0, 1));
   // עיניים
@@ -67,6 +69,14 @@ export function buildPerson(o = {}) {
   }
   if (o.item === 'camera') {
     body.push(box(0.2, 0.13, 0.1, DARK, 0, 1.62, 0.24), cyl(0.045, 0.045, 0.07, '#5E6B78', 8, 0, 1.62, 0.3));
+  }
+  const hs = o.headScale || 1;
+  if (hs !== 1) {
+    for (let i = bodyEnd; i < body.length; i++) {
+      body[i].translate(0, -1.53, 0);
+      body[i].scale(hs, hs, hs);
+      body[i].translate(0, 1.53, 0);
+    }
   }
   person.add(mesh(merge(body)));
 

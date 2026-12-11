@@ -19,8 +19,8 @@ export const DIZENGOFF_COLORS = {
 };
 
 export const EDGE = 4.6; // שפת המעבר (שמאל: חנויות, ימין: מעקה)
-const CEIL = 6.2; // גובה התקרה מעל המעבר
-const FLOOR_H = 4.6; // גובה קומה באטריום
+export const CEIL = 7.8; // גובה התקרה מעל המעבר
+const FLOOR_H = 5.4; // גובה קומה באטריום
 // חזיתות חנויות: צבע השלט, צבע הפנים והסחורה (בלי טקסט ובלי לוגואים)
 const SHOPS = [
   ['#E63946', '#F4E1D2'], ['#12A4B4', '#DDEFF1'], ['#FFC93C', '#F6EBD0'], ['#3D6BC8', '#E1E6F2'],
@@ -138,7 +138,7 @@ export function buildMallChunk(length, variant) {
 export function buildBridgeChunk(length, variant, bridgeHeight = 12) {
   const parts = [];
   mallFloor(parts, length, -EDGE - 0.3, EDGE + 0.3);
-  const H = 4.6;
+  const H = 6.4; // גובה התקרה בגשר
   for (const s of [-1, 1]) {
     const x = s * (EDGE + 0.3);
     parts.push(box(0.25, 0.2, length, '#E2DCD0', x, 0, -length / 2)); // שפה נמוכה: חלונות מהרצפה ועד התקרה

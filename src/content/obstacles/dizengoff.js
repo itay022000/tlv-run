@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../../config.js';
 import { box, cyl, ball, rod, merge, mesh, paint } from '../../art/kit.js';
 import { buildPerson, walk } from '../../art/people.js';
-import { SHOPPER_COLORS } from '../../art/dizengoff.js';
+import { SHOPPER_COLORS, CEIL } from '../../art/dizengoff.js';
 
 const P = () => CONFIG.levels.dizengoff;
 const BAG_COLORS = ['#E63946', '#FFC93C', '#12A4B4', '#FFFFFF', '#FF8FB1', '#1B2333', '#7BC67E', '#F4EFE6'];
@@ -61,7 +61,7 @@ export const hangingPlants = {
     const w = width - 0.2;
     // אדנית תלויה מהתקרה בכבלים
     parts.push(box(w, 0.45, 0.7, '#E9E2D4', 0, 3.0, 0), box(w + 0.1, 0.08, 0.78, '#B9A88E', 0, 3.45, 0));
-    for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) parts.push(rod([x, 3.5, 0], [x, 6.2, 0], 0.015, '#8E959C', 4));
+    for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) parts.push(rod([x, 3.5, 0], [x, CEIL, 0], 0.015, '#8E959C', 4));
     // עלים על האדנית
     for (let x = -w / 2 + 0.3; x < w / 2; x += 0.55) parts.push(ball(0.3, (x * 10) % 2 > 1 ? '#4E8A45' : '#5F9C4E', x, 3.5, 0, 0));
     // ענפים ארוכים שמשתלשלים עד גובה הראש
@@ -118,10 +118,13 @@ export const kioskCart = {
 
 // ---------- ילדי הסנטר ----------
 // ילד סנטר מריר: בגדים שחורים, ראש מורכן לטלפון, פרצוף חמוץ. הילד המטעה: צבעוני, כובע הפוך וחיוך זדוני
+// ילדים בני 12-13 בערך: נמוכים, וראש גדול יחסית לגוף
+const KID_HEIGHT = 1.3;
+const KID_HEAD = 1.3;
 function buildKid(liar) {
   const o = liar
-    ? { skin: '#E0AC83', shirt: '#FFC93C', pants: '#12A4B4', hair: '#A0703C', hat: 'cap', capColor: '#E63946', shoes: '#FF8FB1', height: 1.6 }
-    : { skin: '#F2C9A5', shirt: '#1E1F26', pants: '#1E1F26', hair: '#1B1B1B', shoes: '#1E1F26', height: 1.65 };
+    ? { skin: '#E0AC83', shirt: '#FFC93C', pants: '#12A4B4', hair: '#A0703C', hat: 'cap', capColor: '#E63946', shoes: '#FF8FB1', height: KID_HEIGHT - 0.04, headScale: KID_HEAD }
+    : { skin: '#F2C9A5', shirt: '#1E1F26', pants: '#1E1F26', hair: '#1B1B1B', shoes: '#1E1F26', height: KID_HEIGHT, headScale: KID_HEAD };
   const p = buildPerson(o);
   const { person, arms } = p.userData.person;
   const face = [];
@@ -133,6 +136,14 @@ function buildKid(liar) {
     face.push(box(0.1, 0.025, 0.03, '#7A4A3A', 0, 1.63, 0.155)); // פה חמוץ
     face.push(box(0.09, 0.025, 0.03, '#1B1B1B', -0.06, 1.77, 0.15, 0.3), box(0.09, 0.025, 0.03, '#1B1B1B', 0.06, 1.77, 0.15, -0.3)); // גבות מכווצות
     face.push(box(0.36, 0.2, 0.2, '#1E1F26', 0, 1.62, -0.12)); // קפוצ'ון
+  }
+  // הפנים גדלות יחד עם הראש (הפסים בחולצה נשארים במקום)
+  for (const g of face) {
+    const bb = (g.computeBoundingBox(), g.boundingBox);
+    if (bb.min.y < 1.5) continue;
+    g.translate(0, -1.53, 0);
+    g.scale(KID_HEAD, KID_HEAD, KID_HEAD);
+    g.translate(0, 1.53, 0);
   }
   person.add(mesh(merge(face)));
   // טלפון ביד שמאל (הילד הישר) עם מסך מואר
