@@ -53,8 +53,16 @@ export const popcornSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
   <path d="M8 12.5 L9 25 M12 12.5 V25 M16 12.5 L15 25" stroke="#E63946" stroke-width="2.4"/>
 </svg>`;
 
+// בירה: כוס זכוכית עם ידית, בירה בצבע ענבר וקצף לבן
+export const beerSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
+  <path d="M17 12 H20 A2.5 2.5 0 0 1 22.5 14.5 V18 A2.5 2.5 0 0 1 20 20.5 H17" fill="none" stroke="#1B2333" stroke-width="2.2"/>
+  <path d="M5 9 H17.5 V24 A2 2 0 0 1 15.5 26 H7 A2 2 0 0 1 5 24 Z" fill="#F2A72E" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M8.5 13 V22.5 M12.5 13 V22.5" stroke="#FFD27A" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M4 9.5 C3.5 5.5 7 4.5 8.5 5.8 C9.5 3.5 13.5 3.5 14.5 5.6 C16.5 4.6 19 6 18.5 9.5 Z" fill="#FFFFFF" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
+</svg>`;
+
 // סמל הפריט של כל שלב (מונה הפריטים, ההישגים שלי)
-export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg, jaffa: orangeSvg, carmel: spiceSvg, dizengoff: popcornSvg };
+export const ITEM_ICONS = { harbor: iceCreamSvg, promenade: popsicleSvg, rothschild: coffeeSvg, jaffa: orangeSvg, carmel: spiceSvg, dizengoff: popcornSvg, florentin: beerSvg };
 
 export const pauseSvg = `<svg viewBox="0 0 22 22" aria-hidden="true">
   <rect x="3.5" y="2.5" width="5" height="17" rx="1.6" fill="#FFF4E2" stroke="#1B2333" stroke-width="1.5"/>

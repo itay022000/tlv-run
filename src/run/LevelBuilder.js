@@ -201,7 +201,9 @@ export function buildLevel(level, seed) {
   };
 
   // השלב הרגיל: שובל כל כמה שניות
-  for (let s = speed * 1.2; s < challengeAt - trailSpan; s += I.trailEverySeconds * speed) trailFor(s, true);
+  // שלב צפוף במכשולים יכול לקבוע שובל בתדירות גבוהה יותר (בפלורנטין), כדי שמספר הפריטים יישאר דומה
+  const every = L.trailEverySeconds || I.trailEverySeconds;
+  for (let s = speed * 1.2; s < challengeAt - trailSpan; s += every * speed) trailFor(s, true);
   // האתגר: פחות שובלים, ורק כאלה שקשורים למכשולי האתגר (קשת מעל נמוך, גלישה מתחת לגבוה, זיגזג בחוסם)
   if (C) {
     const chal = obstacles.filter((o) => o.challenge && !o.noTrail);

@@ -529,6 +529,25 @@ export class Audio {
     [0, 0.16, 0.36].forEach((dl, i) => this.voice(170 - i * 12, 0.14, dl, 0.3, 0.06, 600));
   }
 
+  // פלורנטין (כל הצלילים זמניים עד שלב בנייה 12)
+  sfx_barMusic({ pan = 0 } = {}) { // המוזיקה של הבר מתגברת מהצד שלו: קצב עמום (בס ותוף) שהולך ומתחזק
+    if (!this.begin(1.3, 2)) return;
+    for (let i = 0; i < 6; i++) {
+      const dl = i * 0.2;
+      const peak = 0.06 + i * 0.03;
+      this.tone({ type: 'sine', f0: 95, f1: 45, dur: 0.16, peak, delay: dl, pan });
+      if (i % 2) this.noise({ dur: 0.06, peak: peak * 0.5, f: 1800, q: 1.2, delay: dl + 0.1 });
+      this.tone({ type: 'triangle', f0: [196, 233, 262, 233][i % 4], dur: 0.12, peak: peak * 0.35, delay: dl + 0.02, pan });
+    }
+  }
+  sfx_cheers() { // החבורה בקו הסיום: תרועה וקריאה (זמני: במקום השורות מהאפיון)
+    if (!this.begin(1.2, 3)) return;
+    this.noise({ dur: 0.9, peak: 0.12, f: 1400, q: 0.5 });
+    [0, 0.12, 0.24, 0.4].forEach((dl, i) => this.voice(240 + i * 30, 0.14, dl, 0.4, 0.05, 900 + i * 150));
+    this.tone({ type: 'sine', f0: 1800, f1: 1750, dur: 0.12, peak: 0.05, delay: 0.55 }); // "צ'ינג" של כוסות
+    this.tone({ type: 'sine', f0: 2400, dur: 0.15, peak: 0.04, delay: 0.6 });
+  }
+
   sfx_ui() {
     if (!this.begin(0.1, 2)) return;
     this.tone({ type: 'sine', f0: 660, f1: 700, dur: 0.06, peak: 0.06 });

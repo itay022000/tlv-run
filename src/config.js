@@ -389,6 +389,37 @@ export const CONFIG = {
         finaleCallSeconds: 1.2, // ביציאה: "אל תחזור." כך-וכך שניות לפני קו הסיום
       },
     },
+    florentin: {
+      seed: 7007,
+      spacingStart: 2.8, // שניות בין מכשולים בתחילת השלב (האפיון: 2.8)
+      spacingEnd: 1.8, // שניות בין מכשולים לפני אתגר הסיום (האפיון: 1.8)
+      challengeStartFraction: 0.78,
+      checkpointFraction: 0.5,
+      checkpointClearSeconds: 1.5,
+      tripSeconds: 0.9, // משך מעידה בשלב (האפיון: 0.9)
+      speed: 14, // מהירות הריצה (מ'/ש'). בשוק ובסנטר: 13.4
+      // קטנועים חונים זה לצד זה, על שני נתיבים: לכל היותר פעם ב-15-20 שניות
+      doubleBlock: { minGapSeconds: 15, maxGapSeconds: 20, chance: 0.6 },
+      // מכשולים משולבים: כמו בשלבים הקודמים, מעט ורק בחצי השני של השלב
+      combos: { fromFraction: 0.5, max: 3, minGapSeconds: 8, chance: 0.5 },
+      mix: { low: 0.34, high: 0.3, block: 0.36 },
+      fullWidthChance: 0.3, // ארגזי בירה / שרשרת נורות על כל הנתיבים
+      trailEverySeconds: 2.3, // שובל פריטים כל כך-וכך שניות (ברירת המחדל: items.trailEverySeconds). השלב צפוף, אז שובלים בתדירות גבוהה יותר
+      // אתגר הדקה ה-90: שלוש לפנות בוקר
+      challenge: {
+        leadInSeconds: 1.8, // מתחילת האתגר ועד החבורה הראשונה
+        spacingStart: 2.0, // שניות בין חבורות בתחילת האתגר
+        spacingEnd: 1.4, // שניות בין חבורות בסוף
+        pairsFromFraction: 0.4, // מאיזה חלק של האתגר יש לפעמים שתי חבורות יחד (תמיד נשאר נתיב פנוי)
+        pairChance: 0.5,
+        walkSpeed: 1.3, // מהירות ההליכה של החבורות לקראת הרץ (מ'/ש')
+        warnSeconds: 1.5, // המוזיקה של הבר מתגברת כך-וכך שניות לפני שהרץ מגיע לחבורה
+        doorBehindMeters: 1.5, // הדלת המוארת: קצת מאחורי המקום שבו החבורה הייתה כשהמוזיקה התחילה
+        doorEarlyMeters: 6, // הדלת נפתחת קצת לפני שהמוזיקה מתחילה
+        trailEverySeconds: 5, // שובל פריטים באתגר
+        finaleCallSeconds: 1.2, // החבורה בקו הסיום קוראת שורה כך-וכך שניות לפני הקו
+      },
+    },
   },
 
   // --- אודיו (זמני) ---

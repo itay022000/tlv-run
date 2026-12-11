@@ -555,6 +555,8 @@ export class Game {
     if (ch && ch.finaleSound && !this.finaleCalled && r.d >= this.plan.length - C.finaleCallSeconds * this.levelSpeed()) {
       this.finaleCalled = true;
       this.audio.play(ch.finaleSound);
+      // פלורנטין: שורה אחת באקראי מהחבורה בקו הסיום (עד שלב בנייה 12: בועת טקסט)
+      if (ch.finaleLines) Screens.showBubble(this.ui, ch.finaleLines[Math.floor(Math.random() * ch.finaleLines.length)], { seconds: 2.2, tone: 'praise' });
     }
     if (ch && ch.finaleSplash && !this.splashed && r.d >= this.plan.length - 0.3) {
       this.splashed = true;
@@ -578,7 +580,7 @@ export class Game {
       if (o.d - r.d > ws * Math.max(1, speed)) break; // המכשולים ממוינים לפי מרחק
       o.warned = true;
       // הילד בפיצול: הצליל מגיע מהצד שאליו הוא מצביע
-      const pan = o.fork ? ((o.fork.liar ? 2 - o.fork.correct : o.fork.correct) === 0 ? -0.6 : 0.6) : this.world.obstacleCenterX(o) / 4;
+      const pan = o.pan != null ? o.pan : o.fork ? ((o.fork.liar ? 2 - o.fork.correct : o.fork.correct) === 0 ? -0.6 : 0.6) : this.world.obstacleCenterX(o) / 4;
       this.audio.play(o.fork?.liar ? 'liarPoint' : sound, { pan });
     }
   }
