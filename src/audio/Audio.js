@@ -610,7 +610,7 @@ export class Audio {
   // ----- מסך הסיום: "טינג" לכל כוכב (השלישי גבוה יותר), ופתיחת דמות חדשה -----
   sfx_star({ i = 0 } = {}) { // נצנוץ קליל: שני תווים קטנים ומהירים שמתגלגלים מעלה. בשלישי: עוד תו קטן למעלה
     if (!this.begin(0.5, 2)) return;
-    const base = [659, 740, 831][i] || 659;
+    const base = [494, 554, 622][i] || 494; // קצת נמוך יותר
     this.tone({ type: 'sine', f0: base, dur: 0.12, peak: 0.032, attack: 0.006 });
     this.tone({ type: 'sine', f0: base * 1.5, dur: 0.16, peak: 0.028, attack: 0.006, delay: 0.035 });
     if (i === 2) this.tone({ type: 'sine', f0: base * 2, dur: 0.22, peak: 0.022, attack: 0.01, delay: 0.09 });
