@@ -8,6 +8,7 @@ import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
 
 export const promenade = {
   id: 'promenade',
+  steps: 'sand', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 2,
   name: 'הטיילת',
   item: { name: 'ארטיק קרח', plural: 'ארטיקים' },

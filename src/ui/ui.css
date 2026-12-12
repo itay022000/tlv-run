@@ -655,3 +655,13 @@ html, body {
 .char-chip { position: relative; }
 .new-badge { position: absolute; top: -8px; right: -4px; background: var(--heart, #E63946); color: #fff; font-weight: 900; font-size: 12px; padding: 2px 7px; border-radius: 10px; border: 2px solid #1B2333; box-shadow: 0 2px 0 #0F1522; animation: newPulse 1.2s ease-in-out infinite; pointer-events: none; }
 @keyframes newPulse { 50% { transform: scale(1.12); } }
+
+/* בועת משפט של דמות במשחק: לבנה, קטנה יותר, בצד של הדובר */
+.tut-bubble.speech {
+  top: calc(var(--safe-top) + 26%); background: #fff; color: var(--night); border-color: var(--night);
+  font-size: 17px; padding: 8px 14px; max-width: 64%;
+}
+.tut-bubble.speech::after {
+  content: ''; position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%);
+  border: 9px solid transparent; border-top-color: var(--night); border-bottom: 0;
+}

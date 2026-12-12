@@ -9,6 +9,7 @@ import { buildCheckpoint } from '../../art/harbor.js';
 
 export const florentin = {
   id: 'florentin',
+  steps: 'asphalt', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 7,
   name: 'פלורנטין',
   item: { name: 'בירה', plural: 'בירות' },
@@ -20,8 +21,7 @@ export const florentin = {
     buildFinale: buildCheerGroup,
     animateFinale: animateCheerGroup,
     finaleSound: 'cheers',
-    // השורות מהאפיון. עד שלב בנייה 12 (סאונד) הן מוצגות כבועת טקסט, עם צליל זמני של תרועה
-    finaleLines: ['יאללה, הביתה!', 'תל אביב, לילה טוב!', 'איזה לילה!', 'לחיים!', 'עוד סיבוב!', 'מי בא לאפטר?'],
+    // השורות מהאפיון: src/content/voices.js (החבורה, group)
   },
   colors: FLORENTIN_COLORS,
   scenery: {

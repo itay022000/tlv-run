@@ -12,6 +12,7 @@ const L = () => CONFIG.levels.jaffa;
 
 export const jaffa = {
   id: 'jaffa',
+  steps: 'stone', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 4,
   name: 'יפו',
   item: { name: 'תפוז יפו', plural: 'תפוזים' },

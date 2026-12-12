@@ -8,6 +8,7 @@ import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
 
 export const carmel = {
   id: 'carmel',
+  steps: 'wet', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 5,
   name: 'שוק הכרמל',
   item: { name: 'שקית תבלינים', plural: 'שקיות תבלינים' },

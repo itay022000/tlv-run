@@ -300,7 +300,6 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, on
           <input type="range" min="0" max="100" step="5" value="${pct(st.music)}" data-k="music" />
           <output class="ltr">${pct(st.music)}</output>
         </label>
-        <p class="tag-temp">המוזיקה תגיע בשלב בנייה 12</p>
         <label class="slider">
           <span>עוצמת אפקטים</span>
           <input type="range" min="0" max="100" step="5" value="${pct(st.sfx)}" data-k="sfx" />

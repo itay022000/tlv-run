@@ -1,8 +1,24 @@
-// אודיו: ⚠️ כל הצלילים כאן זמניים! נוצרים בקוד (Web Audio), בלי שום קובץ חיצוני.
-// יוחלפו בשלב בנייה 12 (סאונד), בכפוף לחוק זכויות היוצרים.
-// חוקים מהאפיון שכבר מיושמים: לא יותר מ-3 צלילים בבת אחת, לכל צליל 3 וריאציות בלי חזרה ברצף,
-// צלילים רכים ושקטים, בלי קפיצות עוצמה.
+// אודיו: כל הצלילים נוצרים בקוד (Web Audio), בלי שום קובץ חיצוני. עבודה מקורית של הפרויקט.
+// חוקים מהאפיון: לא יותר מ-3 צלילים בבת אחת, לכל צליל 3 וריאציות בלי חזרה ברצף,
+// צלילים רכים ושקטים, בלי קפיצות עוצמה. סדר עוצמות: אזהרות, אפקטים, ואז המוזיקה ברקע.
+// המוזיקה: src/audio/Music.js. המשפטים מוצגים בבועות (src/content/voices.js), בלי קול:
+// לאזהרות יש צליל קצר בלי מילים (cue), ושאר המשפטים הם בועה בלבד (החלטה 70).
 import { CONFIG } from '../config.js';
+import { Music } from './Music.js';
+import { SPEAKERS } from '../content/voices.js';
+
+const VARY = [1, 1.045, 0.96];
+
+// צעדים לפי קרקע: f תדר הרחש, dur אורך, q חדות, thump "בום" נמוך של עץ / אבן, vol עוצמה יחסית
+const STEPS = {
+  wood: { f: 700, dur: 0.07, q: 1.8, thump: 140, vol: 1.1 }, // דק עץ בנמל
+  sand: { f: 2600, dur: 0.11, q: 0.5, type: 'highpass', vol: 0.8 }, // הטיילת: מדרכה עם חול
+  gravel: { f: 3200, dur: 0.09, q: 0.6, vol: 1 }, // שביל השדרה ברוטשילד
+  stone: { f: 1500, dur: 0.05, q: 2.5, thump: 200, vol: 1 }, // אבן ביפו
+  asphalt: { f: 1100, dur: 0.06, q: 1.2, vol: 0.9 },
+  tile: { f: 2200, dur: 0.04, q: 3, thump: 260, vol: 0.9 }, // הקניון
+  wet: { f: 1800, dur: 0.1, q: 0.8, vol: 1 }, // שוק רטוב
+};
 
 export class Audio {
   constructor() {
@@ -14,7 +30,14 @@ export class Audio {
     this.lastCollect = 0;
     this.noiseBuf = null;
     this.sfxVolume = CONFIG.settings.sfxVolume;
+    this.musicVolume = CONFIG.settings.musicVolume;
     this.muted = false;
+    this.music = null; // נוצר בלחיצה הראשונה (unlock)
+    this.musicBus = null;
+    this.onSpeak = null; // המשחק מציג את המשפט בבועה
+    this.lastLine = {};
+    this.vf = 1; // וריאציית הטון של הצליל הנוכחי
+    this.stepT = 0;
     // בטלפון הצליל "נרדם" כשעוברים לאפליקציה אחרת, נועלים את המסך או מקבלים שיחה.
     // לכן מעירים אותו בכל נגיעה או מקש, ולא רק בלחיצה על "שחק"
     const wake = () => {
@@ -26,10 +49,18 @@ export class Audio {
   }
 
   // עוצמת האפקטים והשתקה, מתוך מסך ההגדרות
-  setVolume(sfxVolume, muted) {
+  setVolume(sfxVolume, muted, musicVolume = this.musicVolume) {
     this.sfxVolume = sfxVolume;
+    this.musicVolume = musicVolume;
     this.muted = muted;
     if (this.master) this.master.gain.setTargetAtTime(this.gainValue(), this.ctx.currentTime, 0.03);
+    if (this.musicBus) this.musicBus.gain.setTargetAtTime(muted ? 0 : CONFIG.audio.masterVolume, this.ctx.currentTime, 0.03);
+    this.music?.setVolume(musicVolume);
+  }
+
+  // הנמכה של המוזיקה לרגע, כדי שאזהרה או משפט יבלטו
+  duckMusic(seconds = CONFIG.audio.duckSeconds) {
+    if (this.music?.song) this.music.duck(seconds);
   }
 
   gainValue() {
@@ -52,6 +83,12 @@ export class Audio {
         this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const data = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        // המוזיקה: ערוץ נפרד (עוצמה משלה בהגדרות), אל אותו מדחס
+        this.musicBus = this.ctx.createGain();
+        this.musicBus.gain.value = this.muted ? 0 : CONFIG.audio.masterVolume;
+        this.musicBus.connect(comp);
+        this.music = new Music(this.ctx, this.musicBus);
+        this.music.setVolume(this.musicVolume);
       }
       this.playInSilentMode();
       if (this.ctx.state !== 'running') this.ctx.resume();
@@ -127,8 +164,8 @@ export class Audio {
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     o.type = type;
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    o.frequency.setValueAtTime(f0 * this.vf, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * this.vf), t + dur);
     this.env(g, t, attack, peak, dur);
     let out = g;
     if (pan && this.ctx.createStereoPanner) {
@@ -149,8 +186,8 @@ export class Audio {
     s.buffer = this.noiseBuf;
     const filt = this.ctx.createBiquadFilter();
     filt.type = type;
-    filt.frequency.setValueAtTime(f, t);
-    if (f1) filt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    filt.frequency.setValueAtTime(f * this.vf, t);
+    if (f1) filt.frequency.exponentialRampToValueAtTime(f1 * this.vf, t + dur);
     filt.Q.value = q;
     const g = this.ctx.createGain();
     this.env(g, t, 0.01, peak, dur);
@@ -161,12 +198,68 @@ export class Audio {
     s.stop(t + dur + 0.05);
   }
 
-  // ----- האפקטים (זמניים) -----
+  // ----- משפטים: בועה, ולאזהרות צליל קצר בלי מילים -----
+  // בוחר משפט (בלי חזרה ברצף), מנגן את הצליל של הדובר (אם יש), ומבקש מהמשחק להציג בועה
+  pickLine(key, lines) {
+    if (lines.length === 1) return lines[0];
+    let i = Math.floor(Math.random() * lines.length);
+    if (i === this.lastLine[key]) i = (i + 1 + Math.floor(Math.random() * (lines.length - 1))) % lines.length;
+    this.lastLine[key] = i;
+    return lines[i];
+  }
+
+  say(speaker, { set = 'lines', text, pan = 0, delay = 0, priority = 2, cue } = {}) {
+    const S = SPEAKERS[speaker];
+    if (!S) return 0;
+    const line = text || this.pickLine(`${speaker}.${set}`, S[set]);
+    const dur = 0.4 + line.length * 0.05;
+    // הצליל רק למשפטים שהם אזהרה (lines / point)
+    const c = cue !== undefined ? cue : (set === 'lines' || set === 'point') ? S.cue : null;
+    if (c && this.begin(0.7 + delay, priority)) {
+      this[`cue_${c}`](pan, delay);
+      this.duckMusic(delay + 0.7);
+    }
+    if (this.onSpeak) setTimeout(() => this.onSpeak(line, { pan, seconds: dur }), delay * 1000);
+    return dur;
+  }
+
+  // ----- הצלילים של האזהרות (בלי מילים) -----
+  cue_crowd(pan, delay) { // רחש של קהל וצחקוק
+    this.noise({ dur: 0.5, peak: 0.07, f: 650, f1: 900, q: 0.9, delay, pan });
+    [0.12, 0.24, 0.36].forEach((d, k) => this.tone({ type: 'triangle', f0: 420 - k * 25, f1: 380 - k * 25, dur: 0.07, peak: 0.04, delay: delay + d, pan }));
+  }
+  cue_whistle(pan, delay) { // שריקה של "בוא הנה!": שני צלילים עולים
+    this.tone({ type: 'sine', f0: 1500, f1: 2100, dur: 0.16, peak: 0.07, attack: 0.02, delay, pan });
+    this.tone({ type: 'sine', f0: 1700, f1: 2500, dur: 0.24, peak: 0.07, attack: 0.02, delay: delay + 0.22, pan });
+  }
+  cue_smash(pan, delay) { // האלוף: "טק" חזק של מכת מטקות (ה"בום" מגיע אחריו, ב-sfx_champion)
+    this.tak(delay, pan, 0.16, 1150);
+  }
+  cue_clap(pan, delay) { // מחיאת כפיים כפולה של רוכל
+    [0, 0.13].forEach((d) => {
+      this.noise({ dur: 0.06, peak: 0.16, f: 1300, q: 1, delay: delay + d, pan });
+      this.noise({ dur: 0.03, peak: 0.08, f: 3000, q: 1.5, delay: delay + d + 0.008, pan });
+    });
+  }
+  cue_phone(pan, delay) { // צליל התראה רך של טלפון (ילדי הסנטר)
+    this.tone({ type: 'sine', f0: 988, dur: 0.12, peak: 0.06, attack: 0.008, delay, pan });
+    this.tone({ type: 'sine', f0: 784, dur: 0.2, peak: 0.05, attack: 0.008, delay: delay + 0.12, pan });
+  }
+  cue_phoneHappy(pan, delay) { // הילד המטעה: אותה התראה, גבוהה ועליזה
+    [1175, 1480, 1760].forEach((f, k) => this.tone({ type: 'sine', f0: f, dur: 0.1, peak: 0.05, attack: 0.006, delay: delay + k * 0.08, pan }));
+  }
+
+  // ----- האפקטים -----
   play(name, opts = {}) {
     if (!this.ctx) return;
     try {
+      // לכל צליל 3 וריאציות: הטון זז מעט בכל פעם (בלי אותה וריאציה פעמיים ברצף).
+      // צלילים שיש להם וריאציות משלהם מקבלים את זה בנוסף
+      // צליל האיסוף נשאר בדיוק כמו שהוא: הטון שלו עולה ברצף, והזזה אקראית הייתה מבלבלת אותו
+      this.vf = name === 'collect' ? 1 : VARY[this.variant(`~${name}`)];
       this[`sfx_${name}`]?.(opts);
     } catch (e) { /* אודיו לא קריטי */ }
+    this.vf = 1;
   }
 
   sfx_jump() { // "וופ" קליל
@@ -223,7 +316,7 @@ export class Audio {
     [523, 659, 784].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.18, peak: 0.08, delay: i * 0.09 }));
   }
 
-  sfx_finish() { // מנגינת ניצחון קצרה (מקורית, זמנית)
+  sfx_finish() { // מנגינת ניצחון קצרה (מקורית)
     if (!this.begin(1.2, 2)) return;
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) =>
       this.tone({ type: 'triangle', f0: f, dur: i === 5 ? 0.5 : 0.14, peak: 0.08, delay: i * 0.11 }));
@@ -322,46 +415,14 @@ export class Audio {
     [1200, 1500, 1050].forEach((f, i) => this.tone({ type: 'triangle', f0: f, f1: f * 0.9, dur: 0.12, peak: 0.03, delay: 0.25 + i * 0.09 }));
   }
 
-  // ----- הטיילת (זמני: במקום משפטים מדוברים כמו "יאללה, תתקדמו!" יגיעו קולות אמיתיים בשלב בנייה 12) -----
-  // מלמול / צחוק קצר של אנשים שבאים ממול, מהצד שלהם
-  voice(f, dur, delay, pan, peak = 0.03, vowel = 900) {
-    const t = this.ctx.currentTime + delay;
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    const filt = this.ctx.createBiquadFilter();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(f, t);
-    o.frequency.linearRampToValueAtTime(f * (0.9 + Math.random() * 0.25), t + dur);
-    filt.type = 'bandpass';
-    filt.frequency.value = vowel;
-    filt.Q.value = 2.5;
-    this.env(g, t, 0.03, peak, dur);
-    o.connect(filt);
-    filt.connect(g);
-    let out = g;
-    if (pan && this.ctx.createStereoPanner) {
-      const p = this.ctx.createStereoPanner();
-      p.pan.value = Math.max(-1, Math.min(1, pan));
-      g.connect(p);
-      out = p;
-    }
-    out.connect(this.master);
-    o.start(t);
-    o.stop(t + dur + 0.05);
-  }
-
-  sfx_crowd({ pan = 0 } = {}) {
-    if (!this.begin(0.8, 1)) return;
+  // ----- הטיילת -----
+  sfx_crowd({ pan = 0 } = {}) { // אנשים ממול: "יאללה, תתקדמו!", "סליחה, סליחה...", או צחוק קצר
     const v = this.variant('crowd');
-    if (v === 2) {
-      // צחוק קצר: "הה-הה-הה"
-      for (let i = 0; i < 4; i++) this.voice(260 - i * 12, 0.09, i * 0.13, pan, 0.035, 1100);
-    } else {
-      // מלמול של משפט קצר, בשני קולות
-      const base = v === 0 ? 180 : 230;
-      const syl = [0, 0.14, 0.26, 0.42, 0.55];
-      syl.forEach((dl, i) => this.voice(base * (1 + (i % 2) * 0.12), 0.11, dl, pan, 0.028, 700 + (i % 3) * 250));
-    }
+    if (v === 2) { // צחוק קצר: רק הצליל, בלי בועה
+      if (!this.begin(0.6, 2)) return;
+      this.cue_crowd(pan, 0);
+      this.duckMusic(0.6);
+    } else this.say('crowd', { text: SPEAKERS.crowd.lines[v], pan });
   }
 
   // "טק-טק" של מטקות: רגוע בהתחלה, מהיר בסוף המסדרון
@@ -380,16 +441,13 @@ export class Audio {
     const v = this.variant('takFast');
     [0, 0.15, 0.3].forEach((dl, i) => this.tak(dl, i % 2 ? -pan : pan, 0.09, 1350 + v * 80));
   }
-  // האלוף בספידו: "הופ!" ואז "בום" עמוק של מכה חזקה
-  sfx_champion() {
+  sfx_champion() { // האלוף בספידו: "הופ!" ואז "בום" עמוק של מכה חזקה
+    this.say('champion', { pan: 0.4 });
     if (!this.begin(1.0, 2)) return;
-    this.voice(210, 0.18, 0, 0.4, 0.05, 800);
-    this.voice(260, 0.12, 0.05, 0.4, 0.04, 1200);
-    this.tak(0.55, 0.3, 0.14, 1100);
-    this.tone({ type: 'sine', f0: 120, f1: 45, dur: 0.45, peak: 0.22, delay: 0.56 });
+    this.tone({ type: 'sine', f0: 120, f1: 45, dur: 0.45, peak: 0.22, delay: 0.03 });
   }
 
-  // ----- רוטשילד (זמני: יוחלפו בצלילים אמיתיים בשלב בנייה 12) -----
+  // ----- רוטשילד -----
   bell(delay, pan, f = 2400, dur = 0.35, peak = 0.06) {
     this.tone({ type: 'sine', f0: f, dur, peak, delay, pan });
     this.tone({ type: 'sine', f0: f * 2.76, dur: dur * 0.5, peak: peak * 0.35, delay, pan });
@@ -422,23 +480,22 @@ export class Audio {
     this.woof(0, pan, f);
     if (v !== 1) this.woof(0.17, pan, f * 1.05);
   }
-  sfx_bono({ pan = 0 } = {}) { // "בו-נו!" (זמני: במקום הקריאה "בונו! בונו, תחזור!")
-    if (!this.begin(0.8, 2)) return;
-    this.voice(240, 0.16, 0, pan, 0.05, 700);
-    this.voice(300, 0.24, 0.2, pan, 0.05, 1000);
+  sfx_bono({ pan = 0 } = {}) { // הבעלים רצים אחרי הכלבים: "בונו! בונו, תחזור!", "לולה, בואי!", "צ'ומפי, די!"
+    this.say('owner', { pan });
   }
   sfx_yip() { // הצ'יוואווה: נביחות קטנות וגבוהות
     if (!this.begin(0.8, 2)) return;
     [0, 0.14, 0.4].forEach((dl) => this.woof(dl, 0, 620, 0.06));
   }
 
-  // יפו (כל הצלילים זמניים עד שלב בנייה 12)
+  // ----- יפו -----
   sfx_collapse() { // דוכן העתיקות קורס מאחור: רעש נפילה, ואז "הסחורה שלי!"
-    if (!this.begin(1.6, 3)) return;
-    this.noise({ dur: 0.7, peak: 0.28, f: 500, f1: 120, q: 0.6, type: 'lowpass' });
-    [0.05, 0.18, 0.3, 0.46].forEach((dl, i) => this.noise({ dur: 0.12, peak: 0.12, f: 1600 + i * 500, q: 3, delay: dl }));
+    if (!this.begin(0.8, 3)) return;
+    const v = this.variant('collapse');
+    this.noise({ dur: 0.7, peak: 0.28, f: 500 + v * 60, f1: 120, q: 0.6, type: 'lowpass' });
+    [0.05, 0.18, 0.3, 0.46].forEach((dl, i) => this.noise({ dur: 0.12, peak: 0.12, f: 1600 + i * 500 + v * 150, q: 3, delay: dl }));
     this.tone({ type: 'triangle', f0: 140, f1: 55, dur: 0.5, peak: 0.18, delay: 0.02 });
-    [0, 0.13, 0.27, 0.45].forEach((dl, i) => this.voice(330 - i * 15, 0.12, 0.75 + dl, 0, 0.06, 1000 + (i % 2) * 300));
+    this.say('seller', { text: SPEAKERS.seller.lines[0], delay: 0.75, priority: 3 });
   }
   sfx_creak({ pan = 0 } = {}) { // כורסה: חריקת עץ
     if (!this.begin(0.5, 2)) return;
@@ -462,17 +519,13 @@ export class Audio {
     this.tone({ type: 'square', f0: 1250, f1: 1180, dur: 0.25, peak: 0.04, pan });
     this.tone({ type: 'sine', f0: 1870, dur: 0.3, peak: 0.05, pan });
   }
-  sfx_seller() { // המוכר רץ אחרי הסחורה וצועק (זמני)
-    if (!this.begin(1, 2)) return;
-    [0, 0.15, 0.32, 0.6, 0.75].forEach((dl, i) => this.voice(250 + (i % 2) * 40, 0.13, dl, 0, 0.055, 900 + (i % 3) * 200));
+  sfx_seller() { // המוכר רץ אחרי הסחורה וצועק: "זה יישבר!", "הכל נופל!", "הסחורה שלי!"
+    this.say('seller', { pan: -0.3 });
   }
 
-  // שוק הכרמל (כל הצלילים זמניים עד שלב בנייה 12)
-  sfx_vendor({ pan = 0 } = {}) { // הרוכל קורא לפני שהוא יוצא לנתיב (זמני: במקום "רק היום!", "הכל בעשר!", "מה בשבילך אחי?")
-    if (!this.begin(0.8, 2)) return;
-    const v = this.variant('vendor');
-    const syl = [[0, 0.16, 0.3], [0, 0.13, 0.26, 0.42], [0, 0.12, 0.24, 0.4, 0.52]][v];
-    syl.forEach((dl, i) => this.voice(210 + (i === syl.length - 1 ? 60 : (i % 2) * 25), 0.12, dl, pan, 0.06, 800 + (i % 3) * 250));
+  // ----- שוק הכרמל -----
+  sfx_vendor({ pan = 0 } = {}) { // הרוכל קורא לפני שהוא יוצא לנתיב: "רק היום!", "הכל בעשר!", "מה בשבילך אחי?"
+    this.say('vendor', { pan });
   }
   sfx_bubble({ pan = 0 } = {}) { // בעבוע של מים שמצטברים על היריעה, ואז "פלופ" כבד
     if (!this.begin(0.9, 2)) return;
@@ -484,9 +537,8 @@ export class Audio {
     if (!this.begin(1.4, 0)) return;
     this.noise({ dur: 1.3, peak: 0.02 + 0.04 * strength, f: 5200, f1: 4200, q: 0.4, type: 'highpass' });
   }
-  sfx_broom() { // הרוכל עם המטאטא (זמני: במקום "רגע, אני אסדר את זה!")
-    if (!this.begin(1, 2)) return;
-    [0, 0.14, 0.3, 0.44, 0.58, 0.72].forEach((dl, i) => this.voice(230 + (i % 2) * 35, 0.12, dl, 0.4, 0.055, 850 + (i % 3) * 220));
+  sfx_broom() { // הרוכל עם המטאטא: "רגע, אני אסדר את זה!"
+    this.say('broom', { pan: 0.4 });
   }
   sfx_splash() { // שפריץ: המים נשפכים על הרץ
     if (!this.begin(0.8, 3)) return;
@@ -494,42 +546,35 @@ export class Audio {
     this.tone({ type: 'sine', f0: 200, f1: 70, dur: 0.35, peak: 0.12 });
   }
 
-  // דיזנגוף סנטר (כל הצלילים זמניים עד שלב בנייה 12)
-  sfx_kidPoint({ pan = 0 } = {}) { // ילד הסנטר מצביע (זמני: במקום "אוף... משם.", "משם. די.", "ברור שמשם.")
-    if (!this.begin(0.9, 2)) return;
-    this.voice(190, 0.3, 0, pan, 0.06, 600); // "אוף..." נמוך ומשועמם
-    [0.45, 0.6].forEach((dl, i) => this.voice(175 - i * 15, 0.13, dl, pan, 0.055, 650));
+  // ----- דיזנגוף סנטר -----
+  sfx_kidPoint({ pan = 0 } = {}) { // ילד הסנטר מצביע: "אוף... משם." ועוד. הקול מגיע מהצד שאליו הוא מצביע
+    const v = this.variant('kidPoint');
+    // וריאציה רביעית מהאפיון: אנחה ואז הכיוון במילים
+    if (v === 2 && Math.random() < 0.5) this.say('kid', { text: SPEAKERS.kid.sigh[pan < 0 ? 'left' : 'right'], pan, cue: 'phone' });
+    else this.say('kid', { text: SPEAKERS.kid.point[v], pan, cue: 'phone' });
   }
-  sfx_liarPoint({ pan = 0 } = {}) { // הילד המטעה (זמני: במקום "משם, בטח!") גבוה ונלהב
-    if (!this.begin(0.8, 2)) return;
-    [0, 0.12, 0.26, 0.4].forEach((dl, i) => this.voice(330 + (i % 2) * 60, 0.11, dl, pan, 0.06, 1300));
+  sfx_liarPoint({ pan = 0 } = {}) { // הילד המטעה: "משם, בטח!" גבוה ונלהב
+    this.say('liar', { set: 'point', pan });
   }
-  sfx_kidPass() { // משפט מריר כשעוברים לידם (זמני: "עוד אחד שהלך לאיבוד.", "כל יום אותו דבר.")
-    if (!this.begin(1, 1)) return;
-    const v = this.variant('kidPass');
-    const n = [4, 5, 6][v];
-    for (let i = 0; i < n; i++) this.voice(185 - i * 4, 0.11, i * 0.13, -0.2, 0.04, 600 + (i % 2) * 150);
+  sfx_kidPass() { // משפט מריר כשעוברים לידם
+    this.say('kid', { set: 'pass', pan: -0.2, priority: 1 });
   }
-  sfx_told() { // "אמרתי לך" (זמני)
-    if (!this.begin(0.8, 2)) return;
-    [0, 0.14, 0.3].forEach((dl, i) => this.voice(180 - i * 10, 0.13, dl, 0, 0.06, 620));
+  sfx_told() { // אחרי בחירה לא נכונה: "אמרתי לך."
+    this.say('kid', { set: 'told' });
   }
-  sfx_liarBack() { // "סתם. משם." עם צחקוק (זמני)
-    if (!this.begin(1.2, 2)) return;
-    [0, 0.12, 0.24].forEach((dl, i) => this.voice(340 + i * 30, 0.08, dl, 0, 0.05, 1400));
-    [0.55, 0.7].forEach((dl) => this.voice(260, 0.12, dl, 0, 0.055, 1000));
+  sfx_liarBack() { // אחרי שחוזרים: "סתם. משם." עם צחקוק
+    this.say('liar', { set: 'back' });
   }
   sfx_shutter({ pan = 0 } = {}) { // תריס מתכת נסגר: "טררראח"
     if (!this.begin(0.8, 3)) return;
     this.noise({ dur: 0.35, peak: 0.16, f: 1500, f1: 500, q: 1.5, pan });
     this.tone({ type: 'square', f0: 120, f1: 70, dur: 0.25, peak: 0.07, delay: 0.3, pan });
   }
-  sfx_dontComeBack() { // ביציאה: "אל תחזור." (זמני) יבש ונמוך
-    if (!this.begin(0.9, 2)) return;
-    [0, 0.16, 0.36].forEach((dl, i) => this.voice(170 - i * 12, 0.14, dl, 0.3, 0.06, 600));
+  sfx_dontComeBack() { // ביציאה מהסנטר: "אל תחזור." יבש ונמוך
+    this.say('kid', { set: 'exit', pan: 0.3 });
   }
 
-  // פלורנטין (כל הצלילים זמניים עד שלב בנייה 12)
+  // ----- פלורנטין -----
   sfx_barMusic({ pan = 0 } = {}) { // המוזיקה של הבר מתגברת מהצד שלו: קצב עמום (בס ותוף) שהולך ומתחזק
     if (!this.begin(1.3, 2)) return;
     for (let i = 0; i < 6; i++) {
@@ -540,12 +585,43 @@ export class Audio {
       this.tone({ type: 'triangle', f0: [196, 233, 262, 233][i % 4], dur: 0.12, peak: peak * 0.35, delay: dl + 0.02, pan });
     }
   }
-  sfx_cheers() { // החבורה בקו הסיום: תרועה וקריאה (זמני: במקום השורות מהאפיון)
+  sfx_cheers() { // החבורה בקו הסיום: תרועה, "צ'ינג" של כוסות, ושורה אחת מהאפיון
+    if (this.begin(1.2, 3)) {
+      const v = this.variant('cheers');
+      this.noise({ dur: 0.9, peak: 0.1, f: 1300 + v * 150, q: 0.5 });
+      this.tone({ type: 'sine', f0: 1800 + v * 60, f1: 1750, dur: 0.12, peak: 0.05, delay: 0.15 });
+      this.tone({ type: 'sine', f0: 2400 + v * 60, dur: 0.15, peak: 0.04, delay: 0.2 });
+    }
+    this.say('group', { pan: 0.4, delay: 0.3, priority: 3 });
+  }
+
+  // ----- צעדים: שקטים מאוד, לפי סוג הקרקע בשלב. לא תופסים מקום של צליל אחר -----
+  step(surface, level = 1) {
+    if (!this.ctx || this.ctx.state !== 'running' || this.voices >= CONFIG.audio.maxVoices) return;
+    const S = STEPS[surface] || STEPS.asphalt;
+    const peak = Math.max(0.0002, CONFIG.audio.stepVolume * S.vol * level);
+    const k = (this.stepT++ % 2) ? 1 : 0.9; // רגל ימין ושמאל נשמעות קצת אחרת
+    const r = 0.92 + Math.random() * 0.16;
+    this.noise({ dur: S.dur, peak, f: S.f * k * r, q: S.q, type: S.type || 'bandpass' });
+    if (S.thump) this.tone({ type: 'sine', f0: S.thump * r, f1: S.thump * 0.6, dur: 0.06, peak: peak * 1.4 });
+  }
+
+  // ----- מסך הסיום: "טינג" לכל כוכב (השלישי גבוה יותר), ופתיחת דמות חדשה -----
+  // "פלינג" של פעמון: עגול, קופץ קצת למעלה. שלושת הכוכבים עולים בסולם (דו, מי, סול), ובשלישי אקורד קטן ושמח
+  sfx_star({ i = 0 } = {}) {
+    if (!this.begin(0.9, 2)) return;
+    const f = [523, 659, 784][i] || 523;
+    this.tone({ type: 'sine', f0: f * 0.92, f1: f, dur: 0.05, peak: 0.05, attack: 0.004 });
+    this.tone({ type: 'sine', f0: f, dur: 0.4, peak: 0.07, attack: 0.004, delay: 0.04 });
+    this.tone({ type: 'sine', f0: f * 3, dur: 0.12, peak: 0.008, attack: 0.004, delay: 0.04 });
+    if (i === 2) [1.25, 1.5, 2].forEach((m, k) => this.tone({ type: 'sine', f0: f * m, dur: 0.35, peak: 0.035, attack: 0.008, delay: 0.16 + k * 0.06 }));
+  }
+
+  sfx_unlock() { // דמות חדשה נפתחה: עלייה חגיגית ונצנוץ
     if (!this.begin(1.2, 3)) return;
-    this.noise({ dur: 0.9, peak: 0.12, f: 1400, q: 0.5 });
-    [0, 0.12, 0.24, 0.4].forEach((dl, i) => this.voice(240 + i * 30, 0.14, dl, 0.4, 0.05, 900 + i * 150));
-    this.tone({ type: 'sine', f0: 1800, f1: 1750, dur: 0.12, peak: 0.05, delay: 0.55 }); // "צ'ינג" של כוסות
-    this.tone({ type: 'sine', f0: 2400, dur: 0.15, peak: 0.04, delay: 0.6 });
+    [523, 659, 784, 1047].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.16, peak: 0.07, delay: i * 0.08 }));
+    this.tone({ type: 'triangle', f0: 1319, dur: 0.6, peak: 0.08, delay: 0.34 });
+    [0.4, 0.5, 0.6, 0.7].forEach((dl, i) => this.tone({ type: 'sine', f0: 2637 + i * 220, dur: 0.1, peak: 0.025, delay: dl }));
   }
 
   sfx_ui() {

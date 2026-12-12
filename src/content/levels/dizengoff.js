@@ -18,6 +18,7 @@ const highest = () => Math.max(...L().ramps.map((r) => r[1]));
 
 export const dizengoff = {
   id: 'dizengoff',
+  steps: 'tile', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 6,
   name: 'דיזנגוף סנטר',
   item: { name: 'פופקורן', plural: 'פופקורן' },
