@@ -1,6 +1,6 @@
 // דיוקנאות פשוטים של 7 הדמויות (SVG מקורי, צויר לפרויקט), לפי פרק "דמויות" באפיון:
 // לכל דמות 2–3 פרטים מזהים. דמות נעולה מוצגת כצללית (CSS).
-// המודלים התלת-ממדיים והמראה הסופי ייבנו בשלב בנייה 11.
+// תואמים למודלים התלת-ממדיים (src/art/runner.js).
 
 const INK = '#1B2333';
 const S = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -22,17 +22,19 @@ const PORTRAITS = {
     <path d="M31 40 Q30 21 50 21 Q70 21 69 40 Q63 30 50 31 Q38 30 31 40 Z" fill="#2B2118" ${S}/>
     ${eyes()}${smile}`,
 
-  // המצילה: חולצת "מציל" אדומה, משרוקית על שרוך, שיער אסוף
+  // המצילה: גופייה אדומה, מצחייה לבנה, קוקו ארוך, משרוקית
   lifeguard: () => `
-    ${body('#E63946')}
-    <path d="M40 72 L50 92 L60 72" fill="none" stroke="#FFF4E2" stroke-width="2.4"/>
-    <rect x="45" y="90" width="12" height="7" rx="3" fill="#FFC93C" ${S} stroke-width="2.4"/>
-    <text x="35" y="86" font-size="9" font-weight="900" fill="#FFF4E2" font-family="system-ui, sans-serif">מציל</text>
-    ${neck('#C98E66')}
-    <circle cx="50" cy="20" r="8" fill="#7A4A2A" ${S}/>
-    ${head('#C98E66')}
-    <path d="M31 41 Q31 22 50 22 Q69 22 69 41 Q60 32 50 33 Q40 32 31 41 Z" fill="#7A4A2A" ${S}/>
-    ${eyes()}${smile}`,
+    <path d="M58 24 Q80 30 74 64 Q70 52 62 40 Z" fill="#5A2E16" ${S}/>
+    ${body('#C68A5E')}
+    <path d="M32 104 V84 Q34 76 40 74 Q50 84 60 74 Q66 76 68 84 V104 Z" fill="#E63946" ${S}/>
+    <path d="M42 72 L50 88 L58 72" fill="none" stroke="#FFC93C" stroke-width="2.4"/>
+    <rect x="45" y="86" width="10" height="6" rx="3" fill="#FFC93C" ${S} stroke-width="2.2"/>
+    ${neck('#C68A5E')}${head('#C68A5E')}
+    <path d="M31 41 Q31 24 50 24 Q69 24 69 41 Q60 33 50 34 Q40 33 31 41 Z" fill="#5A2E16" ${S}/>
+    <path d="M30 31 Q50 24 70 31 V36 H30 Z" fill="#FFFFFF" ${S} stroke-width="2.4"/>
+    <path d="M28 35 H72 Q76 36 72 39 H28 Q24 36 28 35 Z" fill="#FFFFFF" ${S} stroke-width="2.4"/>
+    <path d="M40 40 L44 41 M60 40 L56 41" ${S} stroke-width="2"/>
+    ${eyes(44)}<path d="M44 50 Q50 55 56 50" fill="none" stroke="#C0404A" stroke-width="2.6" stroke-linecap="round"/>`,
 
   // ההייטקיסט: קפוצ'ון אפור עם כובע מאחור, כוס קפה ביד
   hitech: () => `
@@ -58,41 +60,44 @@ const PORTRAITS = {
     <path d="M47 49 H53" ${S} stroke-width="2"/>
     <path d="M45 56 Q50 59 55 56" fill="none" ${S} stroke-width="2.2"/>`,
 
-  // הסבתא: מטפחת, שמלה פרחונית
+  // הסבתא: שיער אפור בפקעת, משקפיים עגולים, קרדיגן ורוד מעל חולצה לבנה, לחיים ורודות
   grandma: () => `
-    ${body('#12A4B4')}
-    <circle cx="32" cy="88" r="3.5" fill="#FFC93C"/><circle cx="50" cy="96" r="3.5" fill="#FF6B35"/>
-    <circle cx="68" cy="86" r="3.5" fill="#FFF4E2"/><circle cx="42" cy="80" r="3" fill="#FFF4E2"/>
-    <circle cx="60" cy="100" r="3" fill="#FFC93C"/>
-    ${neck('#E8BE98')}
-    <path d="M28 46 Q26 18 50 18 Q74 18 72 46 L66 62 H34 Z" fill="#E63946" ${S}/>
-    ${head('#E8BE98')}
-    <path d="M30 40 Q30 20 50 20 Q70 20 70 40 Q62 28 50 28 Q38 28 30 40 Z" fill="#E63946" ${S}/>
-    <circle cx="40" cy="27" r="2" fill="#FFF4E2"/><circle cx="56" cy="25" r="2" fill="#FFF4E2"/>
+    ${body('#F4EFE6')}
+    <path d="M12 104 C12 78 30 69 44 69 L46 104 Z M88 104 C88 78 70 69 56 69 L54 104 Z" fill="#E8A0A8" ${S}/>
+    ${neck('#D2A07C')}
+    <circle cx="50" cy="22" r="8" fill="#D8D8D8" ${S}/>
+    ${head('#D2A07C')}
+    <path d="M31 40 Q30 22 50 22 Q70 22 69 40 Q62 30 50 31 Q38 30 31 40 Z" fill="#D8D8D8" ${S}/>
+    <circle cx="35" cy="49" r="3.6" fill="#E88A8A" opacity="0.8"/><circle cx="65" cy="49" r="3.6" fill="#E88A8A" opacity="0.8"/>
+    <circle cx="43" cy="43" r="5.5" fill="none" ${S} stroke-width="2.2"/><circle cx="57" cy="43" r="5.5" fill="none" ${S} stroke-width="2.2"/>
+    <path d="M48.5 43 H51.5" ${S} stroke-width="2"/>
     ${eyes()}${smile}`,
 
-  // ילדת הסנטר: בגדים שחורים, שיער צבוע, פרצוף חמוץ
+  // ילדת הסנטר: בגדים שחורים, שיער שחור ארוך וחלק עם קצוות סגולים ופוני, פרצוף חמוץ
   center: () => `
-    ${body('#262A33')}
-    ${neck('#E8C4A6')}
-    <path d="M28 66 Q24 30 50 22 Q76 30 72 66 Z" fill="#B04ADB" ${S}/>
-    ${head('#E8C4A6')}
-    <path d="M31 42 Q30 22 50 22 Q70 22 69 42 Q62 30 46 32 Q36 33 31 42 Z" fill="#B04ADB" ${S}/>
-    <path d="M38 38 L46 40 M62 38 L54 40" ${S} stroke-width="2.4"/>
-    <circle cx="43" cy="44" r="2.2" fill="${INK}"/><circle cx="57" cy="44" r="2.2" fill="${INK}"/>
-    ${frown}`,
+    <path d="M28 70 Q24 28 50 22 Q76 28 72 70 Z" fill="#1B1B22" ${S}/>
+    <path d="M27 62 Q26 70 29 74 H39 V62 Z M73 62 Q74 70 71 74 H61 V62 Z" fill="#D45CF0" ${S} stroke-width="2.4"/>
+    ${body('#16181F')}
+    ${neck('#F0C6A0')}${head('#F0C6A0')}
+    <path d="M31 44 Q30 22 50 22 Q70 22 69 40 Q60 30 52 33 Q42 36 36 44 Q34 40 31 44 Z" fill="#1B1B22" ${S}/>
+    <path d="M38 39 L46 41 M62 39 L54 41" ${S} stroke-width="2.4"/>
+    <circle cx="43" cy="45" r="2.2" fill="${INK}"/><circle cx="57" cy="45" r="2.2" fill="${INK}"/>
+    <path d="M44 54 Q50 49.5 56 54" fill="none" ${S} stroke-width="2.4"/>`,
 
-  // ההיפסטר: זקן, כובע גרב, משקפיים עבים
+  // ההיפסטר: פקעת שיער, זקן מלא, משקפיים עגולים, חולצת טי זיתית וקעקועים
   hipster: () => `
-    ${body('#3F6B4E')}
-    ${neck('#D9A27A')}${head('#D9A27A')}
-    <path d="M32 44 Q32 66 50 67 Q68 66 68 44 Q64 54 50 54 Q36 54 32 44 Z" fill="#5A3A22" ${S}/>
-    <path d="M30 36 Q29 14 50 14 Q71 14 70 36 Z" fill="#FFC93C" ${S}/>
-    <path d="M29 33 H71 V39 H29 Z" fill="#E0A82A" ${S} stroke-width="2.4"/>
-    <rect x="35" y="40" width="12" height="9" rx="2.5" fill="none" ${S} stroke-width="3.2"/>
-    <rect x="53" y="40" width="12" height="9" rx="2.5" fill="none" ${S} stroke-width="3.2"/>
-    <path d="M47 44 H53" ${S} stroke-width="2.4"/>
-    <circle cx="41" cy="44.5" r="1.8" fill="${INK}"/><circle cx="59" cy="44.5" r="1.8" fill="${INK}"/>`,
+    ${body('#D9A27A')}
+    <path d="M24 104 V84 Q28 74 38 71 Q50 76 62 71 Q72 74 76 84 V104 Z" fill="#6B7A3A" ${S}/>
+    <path d="M18 92 L24 90 M17 98 L23 96" stroke="#2E3A5A" stroke-width="3"/>
+    <path d="M82 92 L76 90 M83 98 L77 96" stroke="#2E3A5A" stroke-width="3"/>
+    ${neck('#D9A27A')}
+    <circle cx="50" cy="18" r="7" fill="#3A2616" ${S}/>
+    ${head('#D9A27A')}
+    <path d="M31 38 Q31 22 50 22 Q69 22 69 38 Q60 30 50 30 Q40 30 31 38 Z" fill="#3A2616" ${S}/>
+    <path d="M32 44 Q30 70 50 72 Q70 70 68 44 Q64 54 50 54 Q36 54 32 44 Z" fill="#3A2616" ${S}/>
+    <circle cx="42" cy="43" r="6" fill="none" ${S} stroke-width="2.6"/><circle cx="58" cy="43" r="6" fill="none" ${S} stroke-width="2.6"/>
+    <path d="M48 43 H52" ${S} stroke-width="2.2"/>
+    <circle cx="42" cy="43.5" r="1.8" fill="${INK}"/><circle cx="58" cy="43.5" r="1.8" fill="${INK}"/>`,
 };
 
 export function portraitSvg(id) {

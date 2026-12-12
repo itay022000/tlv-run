@@ -35,6 +35,7 @@ export class Game {
     this.track = new Track();
     this.plan = buildLevel(level);
     this.levelCfg = CONFIG.levels[level.id];
+    this.perks = {}; // היתרונות של הדמות שנבחרה (נקבעים בתחילת כל שלב)
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -133,11 +134,11 @@ export class Game {
   resetRun(distance, full) {
     // ריצה חדשה בשלב: מסלול חדש (נתיבי המכשולים והשובלים). לא בדמו, ולא בחזרה לנקודת השמירה
     if (full && this.plan === this.main.plan) {
-      Object.assign(this.plan, buildLevel(this.level, Math.floor(Math.random() * 1e9)));
+      Object.assign(this.plan, buildLevel(this.level, Math.floor(Math.random() * 1e9), { extraBonusFraction: this.perks.extraBonusFraction }));
     }
     if (full) {
       for (const it of this.plan.items) it.collected = false;
-      for (const o of this.plan.obstacles) o.hit = false;
+      for (const o of this.plan.obstacles) { o.hit = false; o.warned = false; o.marked = false; }
       // סוג כל בונוס מוגרל מחדש בכל ריצה (המיקום קבוע). אסור שכל הבונוסים בשלב יהיו זהים:
       // אם השניים הראשונים זהים, השלישי חייב להיות שונה
       const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -159,6 +160,7 @@ export class Game {
       // חזרה לנקודת שמירה: פריטים ובונוסים שנאספו אחריה נאבדים ויופיעו שוב
       for (const it of this.plan.items) if (it.d > distance) it.collected = false;
       for (const b of this.plan.bonuses) if (b.d > distance) b.collected = false;
+      for (const o of this.plan.obstacles) if (o.d > distance) { o.warned = false; o.marked = false; } // האזהרות והסימנים יחזרו
       this.count = this.cpReached ? this.cpCount : 0;
       this.bonusCount = this.cpReached ? this.cpBonusCount : 0;
     }
@@ -193,6 +195,8 @@ export class Game {
     this.useWorld(this.main.world, this.main.plan);
     if (level !== this.level) this.loadLevel(level);
     this.character = characterId;
+    this.applyPerks(CONFIG.perks[characterId] || {});
+    this.world.setCharacter(characterId || 'runner');
     this.clearOverlays();
     this.hud.setTutorial(false);
     this.resetRun(0, true);
@@ -202,6 +206,18 @@ export class Game {
     this.state = 'intro';
     this.input.clear();
     this.levelNameEl = Screens.showLevelName(this.ui, levelMeta(level.id));
+  }
+
+  // היתרונות של הדמות (שלב בנייה 11): פרמטרים בלבד, מ-config.js
+  applyPerks(p) {
+    this.perks = p;
+    const s = this.runner.stats;
+    s.laneChangeDuration = CONFIG.laneChange.duration * (p.laneChangeFactor || 1);
+    s.slideDuration = CONFIG.slide.duration * (p.slideFactor || 1);
+    for (const w of [...(this.worlds ? this.worlds.values() : [this.main]), { world: this.world }]) {
+      w.world.warnExtra = p.warnExtraSeconds || 0;
+      w.world.lowSlide = !!p.slideFactor;
+    }
   }
 
   // שלב אחר: המסלול והעולם שלו (נבנים בפעם הראשונה בלבד)
@@ -245,6 +261,7 @@ export class Game {
     if (this.level !== harbor) this.loadLevel(harbor);
     this.useWorld(this.tutWorld, this.tutPlan);
     this.character = 'runner';
+    this.applyPerks({}); // בדמו אין יתרונות: כולם לומדים את אותו משחק
     this.clearOverlays();
     this.resetRun(0, true);
     this.plan.bonuses.forEach((b) => { b.type = 'shield'; }); // בדמו תמיד המגן
@@ -346,7 +363,9 @@ export class Game {
 
   // ---------- בונוסים ----------
   startBonus(type) {
-    this.bonus = { type, t: CONFIG.bonus.seconds, ticks: 0 };
+    // המצילה: המגן שלה נמשך יותר
+    const total = type === 'shield' && this.perks.shieldSeconds ? this.perks.shieldSeconds : CONFIG.bonus.seconds;
+    this.bonus = { type, t: total, total, ticks: 0 };
     this.audio.play('bonus', { type });
     this.world.setBonus(type, this.bonus.t);
     this.hud.setBonus(type, 1, false);
@@ -374,7 +393,7 @@ export class Game {
     if (b.ticks === 1 && b.t <= W / 2) { b.ticks = 2; this.audio.play('tick'); }
     if (b.t <= 0) { this.endBonus(); return; }
     this.world.setBonus(b.type, b.t);
-    this.hud.setBonus(b.type, b.t / CONFIG.bonus.seconds, b.t < W);
+    this.hud.setBonus(b.type, b.t / b.total, b.t < W);
   }
 
   get bonusType() { return this.bonus ? this.bonus.type : null; }
@@ -396,7 +415,7 @@ export class Game {
     this.hud.setHearts(this.hearts);
     const dir = side ? Math.sign(this.track.laneX(this.runner.lane) - this.track.laneX(this.runner.fromLane)) : 0;
     if (!active.data.def.noKnock) this.world.knockObstacle(active, dir); // האדנית בפיצול לא עפה
-    this.runner.trip(this.levelCfg.tripSeconds);
+    this.runner.trip(this.levelCfg.tripSeconds * (this.perks.tripFactor || 1)); // הרץ: מעידה קצרה יותר
     if (side) this.runner.bumpBack(this.runner.fromLane);
     if (last) this.startOops();
   }
@@ -499,6 +518,8 @@ export class Game {
       if (it.collected) continue;
       if (magnet && it.d > r.d - 1 && it.d - r.d < CONFIG.bonus.magnetRange) {
         // מגנט: מושך פריטים מכל הנתיבים ומכל גובה
+      } else if (this.perks.adjacentPickup && it.d >= r.prevD - R && it.d <= r.d + R && it.lane !== r.lane && Math.abs(this.track.laneX(it.lane) - r.x) <= CONFIG.lanes.width + R) {
+        // הסבתא: פריטים מהנתיב הצמוד עפים אליה, בכל גובה
       } else {
         if (it.d < r.prevD - R || it.d > r.d + R) continue;
         if (Math.abs(this.track.laneX(it.lane) - r.x) > R) continue;
@@ -571,12 +592,24 @@ export class Game {
         this.audio.play('rain', { strength: Math.max(0.3, k) });
       }
     }
+    // ההיפסטר: סימן "!" לפני כל מכשול. מכשול עם אזהרה: יחד עם האזהרה (שמגיעה אליו שנייה מוקדם יותר).
+    // מכשול בלי אזהרה: לפי markSeconds
+    if (this.perks.warnExtraSeconds) {
+      for (const o of this.plan.obstacles) {
+        if (o.marked || o.d < r.d) continue;
+        const hasWarn = o.warnSound || o.def.warnSound;
+        const base = hasWarn ? (typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1) + this.perks.warnExtraSeconds : this.perks.markSeconds;
+        if (o.d - r.d > base * Math.max(1, speed)) continue;
+        o.marked = true;
+        this.world.addWarnMark(o);
+      }
+    }
     // לפי המסלול (ולא לפי מה שכבר על המסך): יש אזהרות שנשמעות רגע לפני שהמכשול מופיע
     for (const o of this.plan.obstacles) {
       if (o.d < r.d) continue;
       const sound = o.warnSound || o.def.warnSound;
       if (!sound || o.warned || o.hit) continue;
-      const ws = typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1;
+      const ws = (typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1) + (this.perks.warnExtraSeconds || 0);
       if (o.d - r.d > ws * Math.max(1, speed)) break; // המכשולים ממוינים לפי מרחק
       o.warned = true;
       // הילד בפיצול: הצליל מגיע מהצד שאליו הוא מצביע

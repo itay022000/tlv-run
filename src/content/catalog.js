@@ -40,7 +40,7 @@ export const CHARACTERS = [
   {
     id: 'hitech', name: 'ההייטקיסט', level: 'rothschild',
     look: 'קפוצ\'ון, תיק גב וכוס קפה',
-    perk: 'מעבר נתיב מהיר יותר',
+    perk: 'מעבר נתיב מהיר פי שניים',
     tagline: 'רגיל לקפוץ בין משימות.',
     condition: `אוספים ${U.hitechItems} פריטים בסך הכל`,
     progress: (s) => ({ have: totalItems(s), need: U.hitechItems }),
@@ -67,7 +67,7 @@ export const CHARACTERS = [
   {
     id: 'center', name: 'ילדת הסנטר', level: 'dizengoff',
     look: 'בגדים שחורים, שיער צבוע ופרצוף חמוץ',
-    perk: 'גלישה ארוכה ונמוכה יותר',
+    perk: 'גלישה ארוכה ונמוכה יותר: עוברת שני מכשולים גבוהים בגלישה אחת',
     tagline: 'אני פה רק כי אין איפה לשבת.',
     condition: 'מסיימים את הסנטר בלי לאבד אף לב',
     progress: (s) => ({ have: s.levels.dizengoff?.flawless ? 1 : 0, need: 1 }),
@@ -75,7 +75,7 @@ export const CHARACTERS = [
   {
     id: 'hipster', name: 'ההיפסטר', level: 'florentin',
     look: 'זקן, כובע גרב ומשקפיים עבים',
-    perk: 'רואה מכשולים מוקדם יותר, כשנייה נוספת',
+    perk: 'סימן אזהרה על הרצפה לפני כל מכשול, והאזהרות מגיעות שנייה מוקדם יותר',
     tagline: 'המכשולים? מכיר אותם מהדמו.',
     condition: 'עוברים את כל 7 אתגרי הדקה ה-90 בלי פגיעה, כל אתגר בנפרד',
     progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.cleanChallenge).length, need: 7 }),

@@ -650,3 +650,8 @@ html, body {
 
 /* מעבר כהה רגעי: חזרה מהמבוי הסתום לפיצול (דיזנגוף סנטר) */
 .veil { position: absolute; inset: 0; background: #1B2333; opacity: 0; pointer-events: none; z-index: 5; display: none; }
+
+/* דמות חדשה שנפתחה: תג על כרטיס הדמות במפה ועל האריח שלה, עד שנכנסים למסך הדמויות */
+.char-chip { position: relative; }
+.new-badge { position: absolute; top: -8px; right: -4px; background: var(--heart, #E63946); color: #fff; font-weight: 900; font-size: 12px; padding: 2px 7px; border-radius: 10px; border: 2px solid #1B2333; box-shadow: 0 2px 0 #0F1522; animation: newPulse 1.2s ease-in-out infinite; pointer-events: none; }
+@keyframes newPulse { 50% { transform: scale(1.12); } }

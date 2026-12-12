@@ -4,7 +4,7 @@
 import { CONFIG } from '../config.js';
 import { createRandom } from '../core/Random.js';
 
-export function buildLevel(level, seed) {
+export function buildLevel(level, seed, opts = {}) {
   const L = CONFIG.levels[level.id];
   const rnd = createRandom(seed ?? L.seed);
   const speed = L.speed || CONFIG.run.baseSpeed; // המהירות עולה קלות משלב לשלב (האפיון, החלטה 1)
@@ -28,6 +28,10 @@ export function buildLevel(level, seed) {
   const cmb = L.combos;
   let combosLeft = cmb ? cmb.max : 0;
   let nextComboAt = cmb ? challengeAt * cmb.fromFraction : Infinity;
+  // זוגות של מכשולים גבוהים ברצף: מהטיילת ואילך (בשלבים עם מכשולים משולבים)
+  const HP = CONFIG.highPairs;
+  let pairsLeft = cmb ? HP.max : 0;
+  let nextPairAt = challengeAt * HP.fromFraction;
   while (d < challengeAt) {
     if (Math.abs(d - checkpoint) < cpClear) {
       d = checkpoint + cpClear + 0.01; // מעט מעבר, כדי שעיגול של מספרים עשרוניים לא ייתקע כאן
@@ -70,6 +74,16 @@ export function buildLevel(level, seed) {
       combosLeft--;
       nextComboAt = d + speed * cmb.minGapSeconds;
     }
+    const pairD = d + HP.gapSeconds * speed;
+    if (kind === 'high' && !main.combo && pairsLeft > 0 && d >= nextPairAt && pairD < challengeAt - speed && Math.abs(pairD - checkpoint) >= cpClear && rnd.chance(HP.chance)) {
+      // מכשול גבוה שני, באותם נתיבים, קצת אחרי הראשון
+      const second = { d: pairD, kind: 'high', def, lanes: [...main.lanes], pair: true };
+      main.pair = true;
+      obstacles.push(second);
+      pairsLeft--;
+      nextPairAt = d + speed * HP.minGapSeconds;
+      d = second.d;
+    }
     d += spacingSec * speed;
   }
 
@@ -94,12 +108,14 @@ export function buildLevel(level, seed) {
     checkpoint - B.beforeCheckpointSeconds * speed,
     challengeAt - B.beforeChallengeSeconds * speed,
   ];
+  // מוכר הפשפשים: בונוס רביעי בין נקודת השמירה לאתגר
+  if (opts.extraBonusFraction) targets.push(length * opts.extraBonusFraction);
   // הבונוס נגמר לפני האתגר, גם בסקייטבורד (שמכפיל את המהירות)
   const lastBonusD = challengeAt - B.seconds * B.skateSpeedFactor * speed - speed;
   for (const target of targets) {
     const win = B.searchSeconds * speed;
     const near = obstacles
-      .filter((o) => !o.challenge && !o.bonus && !o.combo && o.kind !== 'block' && Math.abs(o.d - target) < win && o.d < lastBonusD)
+      .filter((o) => !o.challenge && !o.bonus && !o.combo && !o.pair && o.kind !== 'block' && Math.abs(o.d - target) < win && o.d < lastBonusD)
       .sort((a, b) => Math.abs(a.d - target) - Math.abs(b.d - target));
     const o = near.find((x) => x.kind === 'low' && x.lanes.length === 1)
       || near.find((x) => x.kind === 'high' && x.lanes.length === 1)

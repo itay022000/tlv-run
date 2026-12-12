@@ -20,7 +20,7 @@ function fresh() {
     selectedLevel: 'harbor', // השלב האחרון שנבחר במפה
     settings: { music: CONFIG.settings.musicVolume, sfx: CONFIG.settings.sfxVolume, muted: false },
     tutorialDone: false, // ההדרכה "חימום על המזח" הוצגה (או שדילגו עליה)
-    testUnlock: false, // זמני, לבדיקות: כל השלבים שכבר נבנו פתוחים (5 לחיצות על הלוגו במפה). יוסר בשלב הליטוש
+    testUnlock: false, // זמני, לבדיקות: כל השלבים שכבר נבנו וכל הדמויות פתוחים (כפתור בהגדרות). יוסר בשלב הליטוש
   };
 }
 
@@ -94,15 +94,16 @@ export class Save {
     return p.have >= p.need;
   }
 
-  isUnlocked(id) { return this.data.unlocked.includes(id); }
+  isUnlocked(id) { return !!this.data.testUnlock || this.data.unlocked.includes(id); } // במצב בדיקה (זמני) כל הדמויות פתוחות
 
   // דמות נפתחת רק כשמשיגים את ההישג וגם עוברים את השלב שלה. מחזיר את הדמויות שנפתחו עכשיו
   checkUnlocks() {
     const added = [];
     for (const ch of CHARACTERS) {
-      if (this.isUnlocked(ch.id)) continue;
+      if (this.data.unlocked.includes(ch.id)) continue; // לפי ההתקדמות האמיתית, גם במצב בדיקה
       if (this.achieved(ch) && this.data.levels[ch.level]?.done) {
         this.data.unlocked.push(ch.id);
+        this.data.newChars = [...(this.data.newChars || []), ch.id]; // מסומנות "חדש!" עד שנכנסים למסך הדמויות
         added.push(ch);
       }
     }
@@ -137,8 +138,14 @@ export class Save {
   }
 
   setCharacter(id) { this.data.character = id; this.write(); }
+  clearNewChars() { if (this.data.newChars?.length) { this.data.newChars = []; this.write(); } }
   setSelectedLevel(id) { this.data.selectedLevel = id; this.write(); }
   setSettings(patch) { Object.assign(this.data.settings, patch); this.write(); }
-  setTestUnlock(on) { this.data.testUnlock = on; this.write(); }
+  setTestUnlock(on) {
+    this.data.testUnlock = on;
+    // כשסוגרים את מצב הבדיקה: דמות שעוד לא נפתחה באמת מתחלפת בחזרה לרץ
+    if (!on && !this.data.unlocked.includes(this.data.character)) this.data.character = 'runner';
+    this.write();
+  }
   setTutorialDone() { if (!this.data.tutorialDone) { this.data.tutorialDone = true; this.write(); } }
 }

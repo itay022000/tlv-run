@@ -8,6 +8,20 @@ import { buildBlobShadow } from '../art/harbor.js';
 import { buildBonusPickup, buildShieldBubble, skateGeo, magnetGeo, Confetti, BONUS_TYPES } from '../art/bonuses.js';
 import { createRandom } from '../core/Random.js';
 
+// סימן האזהרה של ההיפסטר: עיגול זוהר על הרצפה, ובתוכו "!"
+const WARN_RING = new THREE.MeshBasicMaterial({ color: '#FFC93C', transparent: true, opacity: 0.85, depthWrite: false });
+const WARN_FILL = new THREE.MeshBasicMaterial({ color: '#FFC93C', transparent: true, opacity: 0.22, depthWrite: false });
+function buildWarnMark() {
+  const g = new THREE.Group();
+  const flat = (geo, mat, y) => { const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2), mat); m.position.y = y; m.renderOrder = 2; return m; };
+  g.add(flat(new THREE.CircleGeometry(0.85, 24), WARN_FILL, 0));
+  g.add(flat(new THREE.RingGeometry(0.72, 0.9, 24), WARN_RING, 0.005));
+  // "!" שקורא נכון מעיני הרץ (החלק הארוך רחוק יותר)
+  g.add(flat(new THREE.PlaneGeometry(0.2, 0.62).translate(0, 0.16, 0), WARN_RING, 0.01));
+  g.add(flat(new THREE.CircleGeometry(0.12, 12).translate(0, -0.36, 0), WARN_RING, 0.01));
+  return g;
+}
+
 export class World {
   constructor(level, plan, track, debug) {
     this.level = level;
@@ -344,8 +358,12 @@ export class World {
   }
 
   buildRunnerView() {
-    this.runnerView = buildRunner();
-    this.scene.add(this.runnerView.root);
+    // מחזיק קבוע (המגן, הסקייטבורד והמגנט נתלים עליו), והדמות עצמה בתוכו: מתחלפת לפי הדמות שנבחרה
+    const holder = new THREE.Group();
+    this.character = null;
+    this.runnerView = { root: holder, animate: (state, dt) => this.charView.animate(state, dt) };
+    this.setCharacter('runner');
+    this.scene.add(holder);
     // מה שרואים על הדמות כשבונוס פעיל
     this.shieldBubble = buildShieldBubble();
     this.shieldBubble.visible = false;
@@ -364,6 +382,45 @@ export class World {
       this.runnerBox = new THREE.Box3Helper(new THREE.Box3(), 0x00ff66);
       this.scene.add(this.runnerBox);
     }
+  }
+
+  // הדמות שרצה בשלב (שלב בנייה 11): כל דמות עם המודל שלה
+  setCharacter(id) {
+    if (id === this.character) return;
+    if (this.charView) this.runnerView.root.remove(this.charView.root);
+    this.character = id;
+    this.charView = buildRunner(id);
+    this.runnerView.root.add(this.charView.root);
+  }
+
+  // ---------- ההיפסטר: סימן "!" זוהר על הרצפה, בנתיב שבו המכשול יעבור ----------
+  addWarnMark(o) {
+    if (!this.warnMarks) this.warnMarks = [];
+    // קצת לפני המכשול (לכיוון הרץ), כדי שהמכשול עצמו לא יסתיר את הסימן
+    const d = o.d - CONFIG.view.warnMarkAheadMeters;
+    for (const lane of o.lanes) {
+      const m = buildWarnMark();
+      m.position.set(this.track.laneX(lane), this.heightAt(d) + 0.05, -d);
+      this.scene.add(m);
+      this.warnMarks.push({ mesh: m, d, t: 0 });
+    }
+  }
+
+  updateWarnMarks(runnerD) {
+    if (!this.warnMarks?.length) return;
+    this.warnMarks = this.warnMarks.filter((w) => {
+      if (runnerD > w.d + 1) { this.scene.remove(w.mesh); return false; }
+      w.t += 1 / 60;
+      // מופיע בקפיצה קטנה, ואז פועם
+      const pop = Math.min(1, w.t * 5);
+      w.mesh.scale.setScalar(pop * (1 + Math.sin(this.time * 9) * 0.08));
+      return true;
+    });
+  }
+
+  clearWarnMarks() {
+    for (const w of this.warnMarks || []) this.scene.remove(w.mesh);
+    this.warnMarks = [];
   }
 
   // ---------- מכשולים ופריטים ----------
@@ -435,6 +492,7 @@ export class World {
 
   // מנקה הכל וממשיך מנקודה מסוימת (חזרה לנקודת שמירה / התחלה מחדש)
   resetFrom(distance) {
+    this.clearWarnMarks();
     if (this.rainDrops) { for (const q of this.rainDrops) q.zw = undefined; if (distance < this.plan.challengeAt) this.rainK = 0; }
     this.splashT = -1;
     const ds = this.level.scenery.descent;
@@ -571,6 +629,7 @@ export class World {
           runnerX: runner.x - a.mesh.position.x, // יחסית למרכז המכשול
           speed,
           data: a.data,
+          warnExtra: this.warnExtra || 0, // ההיפסטר: אזהרות שנראות (כמו הדלת של הבר) מגיעות מוקדם יותר
         });
       }
       if (a.knock) {
@@ -641,8 +700,10 @@ export class World {
       vy: runner.vy,
       lean: runner.lean,
       riding: this.activeBonus?.type === 'skate',
+      lowSlide: this.lowSlide,
     }, dt);
     this.updateBonusLook(dt);
+    this.updateWarnMarks(d);
     // הבהוב בזמן מעידה / חסינות
     const flashing = runner.invulnerable;
     rv.root.visible = !flashing || Math.floor(this.time * CONFIG.hit.flashHz * 2) % 2 === 0;
