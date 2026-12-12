@@ -27,15 +27,17 @@ const SONGS = {
     melody: { inst: 'lead', oct: 1, density: 0.45, seed: 11, vol: 0.55, wave: 'triangle' },
     challenge: { tom: '..........x.x.xx', hat: 'xxxxxxxxxxxxxxxx' },
   },
-  // 2. הטיילת: קיץ, גיטרה וכלי הקשה
+  // 2. הטיילת: חוף תל אביבי בצהריים. טרופי וקליל: סטיל-דראם, גיטרה על ההקשה החלשה,
+  // ו"טק-טק" של מטקות (בלוק עץ) בתוך הקצב
   promenade: {
-    bpm: 100, root: 55, scale: [0, 2, 4, 5, 7, 9, 11],
-    chords: [0, 3, 4, 3], // I IV V IV
-    drums: { kick: 'x......x..x.....', bongoHi: '..x...x...x.x.x.', bongoLo: 'x.....x.....x...', shaker: 'xoxoxoxoxoxoxoxo' },
-    bass: { pattern: 'x.....x.x.....x.', inst: 'roundBass', oct: -2 },
-    harmony: { inst: 'guitar', pattern: 'x.xx.xx.x.xx.xx.', strum: true, oct: 0, bright: 0.7, vol: 0.6 },
-    melody: { inst: 'guitarLead', oct: 1, density: 0.35, seed: 23, vol: 0.55 },
-    challenge: { tom: '.....x.x.....xxx', hat: '..x...x...x...x.' },
+    bpm: 108, root: 55, scale: [0, 2, 4, 5, 7, 9, 11],
+    chords: [0, 4, 5, 3], // I V vi IV
+    drums: { kick: 'x.......x.......', snare: '....x.......x...', block: '......x......x..', shaker: 'xoxoxoxoxoxoxoxo', hat: '..x...x...x...x.' },
+    bass: { pattern: 'x..x....x..x..x.', inst: 'roundBass', oct: -2 },
+    harmony: { inst: 'skank', pattern: '..x...x...x...x.', oct: 0, vol: 0.7 },
+    pad: { vol: 0.15 },
+    melody: { inst: 'steelpan', oct: 1, density: 0.55, seed: 29, vol: 0.8 },
+    challenge: { tom: '.....x.x.....xxx', block: '..x.x.x...x.x.x.' },
   },
   // 3. רוטשילד: אינדי עירוני עם גרוב
   rothschild: {
@@ -68,17 +70,17 @@ const SONGS = {
     melody: { inst: 'accordion', oct: 1, density: 0.55, seed: 53, vol: 0.45 },
     challenge: { tom: '.x.x.x.x.x.xxxxx', hat: 'x.x.x.x.x.x.x.x.' },
   },
-  // 6. דיזנגוף סנטר: מוזיקת קניון רטרו, שהולכת ומשתבשת
+  // 6. דיזנגוף סנטר: פאנק-דיסקו של קניון משנות ה-80, קצבי, שהולך ומשתבש לאורך השלב
   dizengoff: {
-    bpm: 92, root: 65, scale: [0, 2, 4, 5, 7, 9, 11],
+    bpm: 116, root: 65, scale: [0, 2, 4, 5, 7, 9, 11],
     chords: [0, 5, 1, 4], // Imaj7 vi ii V
     sevenths: true,
-    drums: { kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'o.o.o.o.o.o.o.o.' },
-    bass: { pattern: 'x...x.x.x...x.x.', inst: 'roundBass', oct: -2 },
-    harmony: { inst: 'ep', pattern: 'x.....x...x.....', oct: 0, vol: 0.5 },
-    melody: { inst: 'ep', oct: 1, density: 0.35, seed: 67, vol: 0.55 },
+    drums: { kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', shaker: 'o.o.o.o.o.o.o.o.' },
+    bass: { pattern: 'x.xx..x.x.xx..x.', inst: 'slapBass', oct: -2, octaves: true },
+    harmony: { inst: 'ep', pattern: '...x..x....x..x.', oct: 0, vol: 0.45 },
+    melody: { inst: 'vibes', oct: 1, density: 0.5, seed: 71, vol: 0.55 },
     glitchy: true,
-    challenge: { tom: '..........x...x.', hat: 'xxxxxxxxxxxxxxxx' },
+    challenge: { tom: '..........x.x.xx', hat: 'xxxxxxxxxxxxxxxx' },
   },
   // 7. פלורנטין: אלקטרוני לילי, "בנוי מכמה ברים": כל 8 תיבות הקצב מתחלף לבר אחר
   florentin: {
@@ -236,7 +238,8 @@ export class Music {
     }
     // בס
     if (s.bass && s.bass.pattern[i] === 'x' && !drop()) {
-      const m = chord[0] + 12 * s.bass.oct + (s.bass.inst === 'drone' ? 0 : (i === 10 && Math.floor(step / 16) % 2 ? 7 : 0));
+      let m = chord[0] + 12 * s.bass.oct + (s.bass.inst === 'drone' ? 0 : (i === 10 && Math.floor(step / 16) % 2 ? 7 : 0));
+      if (s.bass.octaves && i % 4 === 2) m += 12; // בס מקפץ באוקטבות (דיסקו)
       this.bass(s.bass.inst, t, m, sixteenth * (s.bass.inst === 'drone' ? 8 : 2), detune);
     }
     // אקורדים
@@ -314,6 +317,7 @@ export class Music {
       case 'hat': this.noiseHit(t, 0.04, 0.05 * v, { f: 8000 }); break;
       case 'shaker': this.noiseHit(t, 0.05, 0.03 * v, { type: 'bandpass', f: 6500, q: 1.2 }); break;
       case 'riq': this.noiseHit(t, 0.07, 0.035 * v, { type: 'bandpass', f: 7500, q: 2 }); this.osc('square', 3100, t, 0.03, 0.006 * v); break;
+      case 'block': this.osc('sine', 1250, t, 0.06, 0.12 * v, { f1: 1150 }); this.osc('square', 2500, t, 0.02, 0.02 * v); break; // בלוק עץ, כמו מכת מטקות
       case 'tom': this.osc('sine', 190, t, 0.2, 0.22 * v, { f1: 95 }); break;
       case 'bongoHi': this.osc('sine', 420, t, 0.12, 0.16 * v, { f1: 380 }); break;
       case 'bongoLo': this.osc('sine', 260, t, 0.16, 0.18 * v, { f1: 230 }); break;
@@ -328,6 +332,7 @@ export class Music {
     if (inst === 'synthBass') this.osc('sawtooth', f, t, dur, 0.13, { filter: 600, q: 4, detune });
     else if (inst === 'subBass') { this.osc('sine', f, t, dur, 0.28, { detune }); this.osc('square', f, t, dur * 0.5, 0.03, { filter: 400, detune }); }
     else if (inst === 'drone') this.osc('sawtooth', f, t, dur, 0.06, { a: 0.2, filter: 380, curve: 'lin', detune });
+    else if (inst === 'slapBass') { this.osc('sawtooth', f, t, Math.min(dur, 0.22), 0.14, { filter: 1400, q: 5, detune }); this.osc('sine', f, t, Math.min(dur, 0.25), 0.16, { detune }); }
     else this.osc('triangle', f, t, dur, 0.22, { detune }); // roundBass
   }
 
@@ -341,6 +346,30 @@ export class Music {
       case 'pluck': this.osc('sawtooth', f, t, Math.min(dur, 0.3), 0.07 * vol, { filter: 1800 * bright + 600, q: 2, detune }); break;
       case 'lead': this.osc(opts.wave || 'triangle', f, t, dur * 0.9, 0.12 * vol, { a: 0.01, filter: 3000, detune, curve: 'lin' }); break;
       case 'stab': for (const d of [-10, 10]) this.osc('sawtooth', f, t, 0.18, 0.06 * vol, { filter: 1400, q: 3, detune: detune + d }); break;
+      case 'steelpan': {
+        // סטיל-דראם: צליל מתכתי עגול (יסוד, אוקטבה ואוקטבה וקווינטה), תקיפה מהירה ודעיכה רכה
+        const d = Math.max(0.45, dur);
+        this.osc('sine', f, t, d, 0.13 * vol, { detune });
+        this.osc('sine', f * 2, t, d * 0.6, 0.05 * vol, { detune });
+        this.osc('sine', f * 3.01, t, d * 0.3, 0.025 * vol, { detune });
+        break;
+      }
+      case 'vibes': {
+        // ויברפון: סינוס עם רעד עדין בעוצמה
+        const d = Math.max(0.5, dur);
+        const v = this.osc('sine', f, t, d, 0.12 * vol, { detune });
+        this.osc('sine', f * 4, t, 0.08, 0.02 * vol, { detune });
+        const lfo = this.ctx.createOscillator();
+        const lg = this.ctx.createGain();
+        lfo.frequency.value = 5.5;
+        lg.gain.value = 0.035 * vol;
+        lfo.connect(lg);
+        lg.connect(v.g.gain);
+        lfo.start(t);
+        lfo.stop(t + d + 0.2);
+        break;
+      }
+      case 'skank': this.osc('square', f, t, 0.09, 0.05 * vol, { filter: 2400, detune }); break; // אקורד קצר וחד על ההקשה החלשה (כל תו של האקורד בנפרד)
       case 'accordion': for (const d of [-6, 6]) this.osc('square', f, t, dur * 0.85, 0.05 * vol, { a: 0.03, filter: 2200, detune: detune + d, curve: 'lin' }); break;
       case 'ep': {
         // פסנתר חשמלי (FM): גל סינוס שמאפנן גל סינוס, צליל של קניון משנות ה-80
