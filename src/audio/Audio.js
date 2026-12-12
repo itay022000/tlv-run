@@ -589,6 +589,25 @@ export class Audio {
     if (i === 2) this.tone({ type: 'sine', f0: f * 1.26, dur: 0.6, peak: 0.035, attack: 0.03, delay: 0.06 });
   }
 
+  // הצעות לצליל הכוכבים (טיוטה לבחירה בדף ההאזנה)
+  sfx_starOpt({ i = 0, style = 'a' } = {}) {
+    if (!this.begin(0.8, 2)) return;
+    if (style === 'a') { // מרימבה: מכה עץ חמה ועגולה, עולה בטון
+      const f = [392, 494, 587][i];
+      this.tone({ type: 'sine', f0: f, dur: 0.35, peak: 0.12, attack: 0.004 });
+      this.tone({ type: 'sine', f0: f * 4, dur: 0.06, peak: 0.02, attack: 0.002 });
+      if (i === 2) this.tone({ type: 'sine', f0: f * 1.5, dur: 0.4, peak: 0.06, attack: 0.004, delay: 0.09 });
+    } else if (style === 'b') { // "פופ" של בועה: קצר, רך ומשעשע
+      const f = [330, 392, 494][i];
+      this.tone({ type: 'sine', f0: f, f1: f * 2.2, dur: 0.12, peak: 0.12, attack: 0.005 });
+      if (i === 2) this.tone({ type: 'sine', f0: f * 1.3, f1: f * 3, dur: 0.14, peak: 0.08, attack: 0.005, delay: 0.1 });
+    } else { // נצנוץ: שלושה תווים קטנים וקלילים שמתגלגלים מעלה, רכים מאוד
+      const base = [523, 587, 659][i];
+      [1, 1.25, 1.5].forEach((m, k) => this.tone({ type: 'sine', f0: base * m, dur: 0.22, peak: 0.045, attack: 0.01, delay: k * 0.045 }));
+      if (i === 2) this.tone({ type: 'sine', f0: base * 2, dur: 0.4, peak: 0.04, attack: 0.02, delay: 0.15 });
+    }
+  }
+
   sfx_unlock() { // דמות חדשה נפתחה: עלייה חגיגית ונצנוץ
     if (!this.begin(1.2, 3)) return;
     [523, 659, 784, 1047].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.16, peak: 0.07, delay: i * 0.08 }));
