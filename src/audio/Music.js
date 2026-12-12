@@ -52,7 +52,7 @@ const SONGS = {
     bass: { pattern: 'x..x...xx.x...x.', inst: 'roundBass', oct: -2 },
     harmony: { inst: 'cleanGuitar', pattern: '..x...x...x..x..', oct: 0, bright: 0.6, vol: 0.5 },
     pad: { vol: 0.2 },
-    melody: { inst: 'guitarLead', oct: 1, density: 0.4, seed: 37, vol: 0.5 },
+    melody: { inst: 'guitarLead', oct: 1, density: 0.5, seed: 37, vol: 0.5 },
     challenge: { tom: '............xxxx', hat: '.x.x.x.x.x.x.x.x' },
   },
   // 4. יפו: מזרחי-ים תיכוני, עוד ודרבוקה (מקאם חיג'אז)
@@ -103,22 +103,23 @@ const SONGS = {
     bass: { pattern: '..x...x...x...x.', inst: 'subBass', oct: -2 },
     harmony: { inst: 'stab', pattern: '..x.....x.x.....', oct: 0, vol: 0.4 },
     pad: { vol: 0.3 },
-    melody: { inst: 'lead', oct: 1, density: 0.3, seed: 79, vol: 0.4, wave: 'square' },
+    melody: { inst: 'lead', oct: 1, density: 0.45, seed: 79, vol: 0.4, wave: 'square' },
     challenge: { tom: '............x.xx', hat: '.x.x.x.x.x.x.x.x' },
   },
 };
 export const MUSIC_LEVELS = Object.keys(SONGS);
 
 // מבנה השיר: חלקים של 8 תיבות, כדי שהמוזיקה לא תחזור על לופ קצר.
-// פתיחה פעם אחת, ואז 7 חלקים שחוזרים (בערך שתי דקות עד שהשיר חוזר על עצמו, לפי הקצב).
-// drums: full (הכל), light (בלי סנר / מחיאות), air (רק המצלתיים והשייקרים). melody: איזו מנגינה, או null
-const FORM_INTRO = { chords: 'A', drums: 'light', bass: true, melody: null };
+// פתיחה קצרה פעם אחת (INTRO_BARS תיבות), ואז 7 חלקים שחוזרים (בערך שתי דקות עד שהשיר חוזר על עצמו).
+// בכל חלק יש מנגינה. drums: full (הכל), light (בלי סנר / מחיאות), air (רק המצלתיים והשייקרים)
+const INTRO_BARS = 4;
+const FORM_INTRO = { chords: 'A', drums: 'light', bass: true, melody: 'C', soft: true };
 const FORM = [
   { chords: 'A', drums: 'full', bass: true, melody: 'A' },
   { chords: 'B', drums: 'full', bass: true, melody: 'B' },
   { chords: 'A', drums: 'full', bass: true, melody: 'A2' },
-  { chords: 'C', drums: 'air', bass: false, melody: 'C', soft: true }, // הפסקה: רגע של נשימה
-  { chords: 'C', drums: 'full', bass: true, melody: 'C', alt: true },
+  { chords: 'C', drums: 'air', bass: true, melody: 'C', soft: true }, // הפסקה: רגע רגוע יותר, אבל עם מנגינה ובס
+  { chords: 'C', drums: 'full', bass: true, melody: 'C' },
   { chords: 'B', drums: 'full', bass: true, melody: 'B2' },
   { chords: 'A', drums: 'full', bass: true, melody: 'A' },
 ];
@@ -249,8 +250,8 @@ export class Music {
     const i = step % 16;
     const bar = Math.floor(step / 16);
     // החלק בשיר: פתיחה, ואז FORM במחזור
-    const sec = bar < 8 ? FORM_INTRO : FORM[Math.floor((bar - 8) / 8) % FORM.length];
-    const barInSec = bar % 8;
+    const sec = bar < INTRO_BARS ? FORM_INTRO : FORM[Math.floor((bar - INTRO_BARS) / 8) % FORM.length];
+    const barInSec = bar < INTRO_BARS ? bar + 4 : (bar - INTRO_BARS) % 8; // בפתיחה: החצי השני של מנגינה C
     const chords = this.progs[sec.chords];
     const degree = chords[bar % chords.length];
     const chord = this.chordNotes(degree, s.sevenths);
@@ -260,10 +261,9 @@ export class Music {
     const detune = glitch ? Math.sin(t * (1.3 + glitch * 2)) * 45 * glitch : 0;
 
     // תופים
-    let drums = s.altDrums ? s.altDrums[Math.floor(bar / 8) % s.altDrums.length] : s.drums;
-    if (sec.alt && !s.altDrums) drums = { ...drums, hat: 'x.x.x.x.x.x.x.x.' }; // חלק C: מצלתיים צפופות יותר
-    // מעבר (fill) בתיבה האחרונה של כל חלק: הקצב "נשבר" לקראת החלק הבא
-    const fill = barInSec === 7 && i >= 12 && sec.drums !== 'air';
+    const drums = s.altDrums ? s.altDrums[Math.floor(bar / 8) % s.altDrums.length] : s.drums;
+    // מעבר (fill) עדין בסוף כל חלק: שתי מכות קטנות לקראת החלק הבא
+    const fill = barInSec === 7 && i >= 14 && sec.drums === 'full';
     for (const [inst, pat] of Object.entries(drums)) {
       const c = pat[i];
       if (c === '.' || drop()) continue;
@@ -272,11 +272,7 @@ export class Music {
       if (fill && inst !== 'kick' && !AIR.includes(inst)) continue;
       this.drum(inst, t, c === 'x' ? 1 : 0.55);
     }
-    if (fill) {
-      const f = drums.snare ? 'snare' : drums.tek ? 'tek' : 'tom';
-      if (i !== 13 || f !== 'tom') this.drum(f, t, 0.5 + (i - 12) * 0.15);
-      if (i === 14 && f !== 'tom') this.drum('tom', t, 0.6);
-    }
+    if (fill) this.drum(drums.snare ? 'snare' : drums.tek ? 'tek' : 'tom', t, i === 14 ? 0.45 : 0.6);
     if (this.challenge && s.challenge) {
       for (const [inst, pat] of Object.entries(s.challenge)) {
         const c = pat[i];
@@ -300,7 +296,7 @@ export class Music {
     // פד: אקורד ארוך בתחילת כל תיבה
     if (i === 0 && (s.pad || sec.soft)) this.pad(t, chord.map((n) => n - 12), sixteenth * 16, (s.pad?.vol || 0.2) * (sec.soft ? 1.4 : 1), detune);
     // מנגינה: לכל חלק מנגינה משלו (8 תיבות)
-    const mel = sec.melody && this.melodies[sec.melody][barInSec * 16 + i];
+    const mel = this.melodies[sec.melody][barInSec * 16 + i];
     if (mel && !drop()) {
       const m = s.melody;
       this.pitched(m.inst, t, mel.note + 12 * m.oct, sixteenth * mel.len, m.vol * (sec.soft ? 0.8 : 1), 0.8, detune, m);
@@ -499,7 +495,7 @@ function buildMelody(song, chords, seed, lift = 0, answerSeed) {
     for (let bar = 0; bar < count; bar++) {
       const deg = chordAt(bar);
       let r = rhythms[Math.floor(rnd() * rhythms.length)];
-      if (rnd() > m.density + 0.4) r = r.filter((_, k) => k % 2 === 0);
+      if (rnd() > m.density + 0.6) r = r.filter((_, k) => k % 2 === 0); // לפעמים תיבה דלילה יותר
       const notes = [];
       r.forEach((s, k) => {
         if (s % 8 === 0) {
