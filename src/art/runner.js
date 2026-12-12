@@ -14,9 +14,9 @@ export const LOOKS = {
   lifeguard: { skin: '#C68A5E', hair: '#5A2E16', top: '#E63946', bottom: '#E63946', shoe: '#C68A5E', sole: '#E63946', slim: true, tank: true, ponytail: true, longPony: true, visor: '#FFFFFF', rescueTube: true, whistle: true, band: '#FFFFFF', lips: true },
   hitech: { skin: '#E8B48F', hair: '#1B1B1B', top: '#7A8290', bottom: '#2F4A6B', long: true, sleeves: true, shoe: '#F4EFE6', sole: '#2A2D38', hood: true, backpack: '#2A2D38', cup: true },
   flea: { skin: '#B98058', hair: '#9A9A9A', deepCap: true, top: '#F2E6D0', bottom: '#5A4632', long: true, shoe: '#3A2E28', sole: '#1B1B1B', vest: '#3E5A3A', cap: '#6B5238', glasses: true, mustache: '#8A8A8A' },
-  grandma: { skin: '#D2A07C', hair: '#D8D8D8', top: '#2F4A6B', bottom: '#2F4A6B', shoe: '#4A3A30', sole: '#1B1B1B', dress: true, longDress: true, flowers: ['#F4EFE6', '#F4EFE6', '#C9D6E8'], cardigan: '#B89C7A', grayBun: true, roundGlasses: true, stockings: '#C49A80', trolley: true, sleeves: true, hunch: 0.12, lips: true },
+  grandma: { skin: '#D2A07C', hair: '#D8D8D8', top: '#3E6A9A', bottom: '#3E6A9A', shoe: '#4A3A30', sole: '#1B1B1B', dress: true, longDress: true, flowers: ['#F4EFE6', '#F4EFE6', '#C9D6E8'], cardigan: '#E8A0A8', blouse: '#F4EFE6', grayBun: true, roundGlasses: true, stockings: '#C49A80', trolley: true, sleeves: true, hunch: 0.06, smile: true, cheeks: '#E88A8A' },
   center: { skin: '#F0C6A0', hair: '#1B1B22', tips: '#D45CF0', top: '#16181F', bottom: '#16181F', long: true, sleeves: true, shoe: '#16181F', sole: '#F4EFE6', scale: 0.92, frown: true, longHair: true, bangs: true, slim: true },
-  hipster: { skin: '#D9A27A', hair: '#3A2616', top: '#6B7A3A', bottom: '#1B1B22', long: true, shoe: '#F4EFE6', sole: '#F4EFE6', manBun: true, beard: '#3A2616', roundGlasses: true, tattoos: '#2E3A5A', tote: '#E8DCC0', socks: '#E0A030', cuffs: '#2A2A33' },
+  hipster: { skin: '#D9A27A', hair: '#3A2616', top: '#6B7A3A', bottom: '#1B1B22', long: true, shoe: '#F4EFE6', sole: '#F4EFE6', manBun: true, beard: '#3A2616', roundGlasses: true, tattoos: '#2E3A5A', socks: '#E0A030', cuffs: '#2A2A33' },
 };
 
 function part(geo, outline = 0.045) {
@@ -83,7 +83,12 @@ export function buildRunner(characterId = 'runner') {
   if (C.vest) torsoParts.push(box(0.52, 0.5, 0.32, C.vest, 0, 0.02, 0.0), box(0.16, 0.5, 0.01, C.top, 0, 0.02, -0.165));
   if (C.flannel) for (const y of [0.12, 0.3, 0.48]) torsoParts.push(box(0.51, 0.04, 0.31, C.flannel, 0, y, 0));
   if (C.flannel) for (const x of [-0.12, 0.12]) torsoParts.push(box(0.04, 0.6, 0.31, C.flannel, x, 0, 0));
-  if (C.cardigan) torsoParts.push(box(TW + 0.03, 0.58, 0.33, C.cardigan, 0, 0.01, 0.01), box(0.18, 0.58, 0.01, C.top, 0, 0.01, -0.165));
+  if (C.cardigan) {
+    // קרדיגן פתוח: גב ושני דשים בצדדים, וחולצה בהירה באמצע
+    torsoParts[0] = box(TW, 0.6, 0.3, C.blouse || C.top, 0, 0, 0);
+    const side = (TW + 0.03) / 2 - 0.08;
+    torsoParts.push(box(TW + 0.03, 0.58, 0.2, C.cardigan, 0, 0.01, 0.06), box(0.16, 0.58, 0.33, C.cardigan, -side - 0.005, 0.01, 0.005), box(0.16, 0.58, 0.33, C.cardigan, side + 0.005, 0.01, 0.005));
+  }
   if (C.dress && !C.cardigan) C.flowers.forEach((f, i) => { for (let k = 0; k < 3; k++) torsoParts.push(box(0.06, 0.06, 0.31, f, -0.17 + ((i * 3 + k) * 0.13) % 0.36, 0.08 + ((i + k * 2) * 0.17) % 0.5, 0)); });
   const torso = part(merge(torsoParts));
   torso.position.y = 0.02;
@@ -108,7 +113,9 @@ export function buildRunner(characterId = 'runner') {
   // פנים: עיניים, ופה חמוץ לילדת הסנטר
   const face = [box(0.04, 0.05, 0.02, '#1B2333', -0.07, 0.04, -0.19), box(0.04, 0.05, 0.02, '#1B2333', 0.07, 0.04, -0.19)];
   if (C.frown) face.push(box(0.1, 0.02, 0.02, '#6A2E2E', 0, -0.07, -0.19), box(0.03, 0.02, 0.02, '#6A2E2E', -0.06, -0.09, -0.185), box(0.03, 0.02, 0.02, '#6A2E2E', 0.06, -0.09, -0.185));
+  else if (C.smile) face.push(box(0.1, 0.02, 0.02, '#A03A3A', 0, -0.09, -0.19), box(0.03, 0.02, 0.02, '#A03A3A', -0.06, -0.07, -0.185), box(0.03, 0.02, 0.02, '#A03A3A', 0.06, -0.07, -0.185)); // חיוך
   else face.push(box(0.08, 0.02, 0.02, C.lips ? '#C0404A' : '#8A3A2E', 0, -0.07, -0.19));
+  if (C.cheeks) face.push(box(0.06, 0.04, 0.02, C.cheeks, -0.12, -0.03, -0.18), box(0.06, 0.04, 0.02, C.cheeks, 0.12, -0.03, -0.18)); // לחיים ורודות
   if (C.lips) face.push(box(0.05, 0.015, 0.02, '#1B2333', -0.085, 0.075, -0.19), box(0.05, 0.015, 0.02, '#1B2333', 0.085, 0.075, -0.19)); // ריסים
   if (C.roundGlasses) for (const x of [-0.075, 0.075]) face.push(paintRing(x));
   if (C.glasses) face.push(box(0.11, 0.08, 0.02, '#1B1B1B', -0.07, 0.04, -0.205), box(0.11, 0.08, 0.02, '#1B1B1B', 0.07, 0.04, -0.205), box(0.06, 0.02, 0.02, '#1B1B1B', 0, 0.06, -0.205));
