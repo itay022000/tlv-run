@@ -608,34 +608,14 @@ export class Audio {
   }
 
   // ----- מסך הסיום: "טינג" לכל כוכב (השלישי גבוה יותר), ופתיחת דמות חדשה -----
-  sfx_star({ i = 0 } = {}) { // נצנוץ קליל: שני תווים קטנים ומהירים שמתגלגלים מעלה. בשלישי: עוד תו קטן למעלה
-    if (!this.begin(0.5, 2)) return;
-    const base = [494, 554, 622][i] || 494; // קצת נמוך יותר
-    this.tone({ type: 'sine', f0: base, dur: 0.12, peak: 0.032, attack: 0.006 });
-    this.tone({ type: 'sine', f0: base * 1.5, dur: 0.16, peak: 0.028, attack: 0.006, delay: 0.035 });
-    if (i === 2) this.tone({ type: 'sine', f0: base * 2, dur: 0.22, peak: 0.022, attack: 0.01, delay: 0.09 });
-  }
-
-  // הצעות לצליל הכוכבים, בסגנון של משחקי מובייל (טיוטה לבחירה בדף ההאזנה)
-  sfx_starOpt({ i = 0, style = 'a' } = {}) {
+  // "פלינג" של פעמון: עגול, קופץ קצת למעלה. שלושת הכוכבים עולים בסולם (דו, מי, סול), ובשלישי אקורד קטן ושמח
+  sfx_star({ i = 0 } = {}) {
     if (!this.begin(0.9, 2)) return;
-    if (style === 'a') { // "פלינג": פעמון עגול שקופץ קצת למעלה, וסולם עולה (דו, מי, סול). בשלישי: אקורד קטן ושמח
-      const f = [523, 659, 784][i];
-      this.tone({ type: 'sine', f0: f * 0.92, f1: f, dur: 0.05, peak: 0.05, attack: 0.004 });
-      this.tone({ type: 'sine', f0: f, dur: 0.4, peak: 0.07, attack: 0.004, delay: 0.04 });
-      this.tone({ type: 'sine', f0: f * 3, dur: 0.12, peak: 0.008, attack: 0.004, delay: 0.04 });
-      if (i === 2) [1.25, 1.5, 2].forEach((m, k) => this.tone({ type: 'sine', f0: f * m, dur: 0.35, peak: 0.035, attack: 0.008, delay: 0.16 + k * 0.06 }));
-    } else if (style === 'b') { // "דינג" חמים של קסילופון רך: מכה ותהודה קצרה
-      const f = [440, 554, 659][i];
-      this.tone({ type: 'triangle', f0: f, dur: 0.3, peak: 0.07, attack: 0.003 });
-      this.tone({ type: 'sine', f0: f * 2, dur: 0.15, peak: 0.02, attack: 0.003 });
-      if (i === 2) this.tone({ type: 'triangle', f0: f * 1.5, dur: 0.45, peak: 0.05, attack: 0.003, delay: 0.12 });
-    } else { // "טו-דינג": שני תווים קופצניים, כמו איסוף מטבע רך
-      const f = [392, 440, 523][i];
-      this.tone({ type: 'sine', f0: f, dur: 0.08, peak: 0.06, attack: 0.004 });
-      this.tone({ type: 'sine', f0: f * 2, dur: 0.3, peak: 0.055, attack: 0.004, delay: 0.07 });
-      if (i === 2) this.tone({ type: 'sine', f0: f * 2.5, dur: 0.4, peak: 0.04, attack: 0.006, delay: 0.17 });
-    }
+    const f = [523, 659, 784][i] || 523;
+    this.tone({ type: 'sine', f0: f * 0.92, f1: f, dur: 0.05, peak: 0.05, attack: 0.004 });
+    this.tone({ type: 'sine', f0: f, dur: 0.4, peak: 0.07, attack: 0.004, delay: 0.04 });
+    this.tone({ type: 'sine', f0: f * 3, dur: 0.12, peak: 0.008, attack: 0.004, delay: 0.04 });
+    if (i === 2) [1.25, 1.5, 2].forEach((m, k) => this.tone({ type: 'sine', f0: f * m, dur: 0.35, peak: 0.035, attack: 0.008, delay: 0.16 + k * 0.06 }));
   }
 
   sfx_unlock() { // דמות חדשה נפתחה: עלייה חגיגית ונצנוץ
