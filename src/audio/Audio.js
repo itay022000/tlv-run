@@ -1,11 +1,10 @@
 // אודיו: כל הצלילים נוצרים בקוד (Web Audio), בלי שום קובץ חיצוני. עבודה מקורית של הפרויקט.
 // חוקים מהאפיון: לא יותר מ-3 צלילים בבת אחת, לכל צליל 3 וריאציות בלי חזרה ברצף,
 // צלילים רכים ושקטים, בלי קפיצות עוצמה. סדר עוצמות: אזהרות, אפקטים, ואז המוזיקה ברקע.
-// המוזיקה: src/audio/Music.js. המשפטים: src/audio/Voice.js ו-src/content/voices.js.
-// ⚠️ ה"קול המצויר" של המשפטים זמני: לא ייכנס לגרסה הסופית (החלטה 70). הבועות נשארות.
+// המוזיקה: src/audio/Music.js. המשפטים מוצגים בבועות (src/content/voices.js), בלי קול:
+// לאזהרות יש צליל קצר בלי מילים (cue), ושאר המשפטים הם בועה בלבד (החלטה 70).
 import { CONFIG } from '../config.js';
 import { Music } from './Music.js';
-import { babble, laugh } from './Voice.js';
 import { SPEAKERS } from '../content/voices.js';
 
 const VARY = [1, 1.045, 0.96];
@@ -199,8 +198,8 @@ export class Audio {
     s.stop(t + dur + 0.05);
   }
 
-  // ----- משפטים: "קול מצויר" ובועה -----
-  // בוחר משפט (בלי חזרה ברצף), מנגן אותו בקול של הדובר, ומבקש מהמשחק להציג בועה
+  // ----- משפטים: בועה, ולאזהרות צליל קצר בלי מילים -----
+  // בוחר משפט (בלי חזרה ברצף), מנגן את הצליל של הדובר (אם יש), ומבקש מהמשחק להציג בועה
   pickLine(key, lines) {
     if (lines.length === 1) return lines[0];
     let i = Math.floor(Math.random() * lines.length);
@@ -209,16 +208,46 @@ export class Audio {
     return lines[i];
   }
 
-  say(speaker, { set = 'lines', text, pan = 0, delay = 0, priority = 2 } = {}) {
+  say(speaker, { set = 'lines', text, pan = 0, delay = 0, priority = 2, cue } = {}) {
     const S = SPEAKERS[speaker];
     if (!S) return 0;
     const line = text || this.pickLine(`${speaker}.${set}`, S[set]);
-    const est = 0.4 + line.length * 0.06;
-    if (!this.begin(est + delay, priority)) return 0;
-    const dur = babble(this.ctx, this.master, this.noiseBuf, S.voice, line, { delay, pan });
-    this.duckMusic(delay + dur);
+    const dur = 0.4 + line.length * 0.05;
+    // הצליל רק למשפטים שהם אזהרה (lines / point)
+    const c = cue !== undefined ? cue : (set === 'lines' || set === 'point') ? S.cue : null;
+    if (c && this.begin(0.7 + delay, priority)) {
+      this[`cue_${c}`](pan, delay);
+      this.duckMusic(delay + 0.7);
+    }
     if (this.onSpeak) setTimeout(() => this.onSpeak(line, { pan, seconds: dur }), delay * 1000);
     return dur;
+  }
+
+  // ----- הצלילים של האזהרות (בלי מילים) -----
+  cue_crowd(pan, delay) { // רחש של קהל וצחקוק
+    this.noise({ dur: 0.5, peak: 0.07, f: 650, f1: 900, q: 0.9, delay, pan });
+    [0.12, 0.24, 0.36].forEach((d, k) => this.tone({ type: 'triangle', f0: 420 - k * 25, f1: 380 - k * 25, dur: 0.07, peak: 0.04, delay: delay + d, pan }));
+  }
+  cue_whistle(pan, delay) { // שריקה של "בוא הנה!": שני צלילים עולים
+    this.tone({ type: 'sine', f0: 1500, f1: 2100, dur: 0.16, peak: 0.07, attack: 0.02, delay, pan });
+    this.tone({ type: 'sine', f0: 1700, f1: 2500, dur: 0.24, peak: 0.07, attack: 0.02, delay: delay + 0.22, pan });
+  }
+  cue_ref(pan, delay) { // שריקת שיפוט קצרה, עם רטט
+    this.tone({ type: 'square', f0: 2600, f1: 2550, dur: 0.22, peak: 0.025, delay, pan });
+    this.tone({ type: 'sine', f0: 2650, f1: 2600, dur: 0.22, peak: 0.04, delay, pan });
+  }
+  cue_clap(pan, delay) { // מחיאת כפיים כפולה של רוכל
+    [0, 0.13].forEach((d) => {
+      this.noise({ dur: 0.06, peak: 0.16, f: 1300, q: 1, delay: delay + d, pan });
+      this.noise({ dur: 0.03, peak: 0.08, f: 3000, q: 1.5, delay: delay + d + 0.008, pan });
+    });
+  }
+  cue_phone(pan, delay) { // צליל התראה רך של טלפון (ילדי הסנטר)
+    this.tone({ type: 'sine', f0: 988, dur: 0.12, peak: 0.06, attack: 0.008, delay, pan });
+    this.tone({ type: 'sine', f0: 784, dur: 0.2, peak: 0.05, attack: 0.008, delay: delay + 0.12, pan });
+  }
+  cue_phoneHappy(pan, delay) { // הילד המטעה: אותה התראה, גבוהה ועליזה
+    [1175, 1480, 1760].forEach((f, k) => this.tone({ type: 'sine', f0: f, dur: 0.1, peak: 0.05, attack: 0.006, delay: delay + k * 0.08, pan }));
   }
 
   // ----- האפקטים -----
@@ -389,10 +418,9 @@ export class Audio {
   // ----- הטיילת -----
   sfx_crowd({ pan = 0 } = {}) { // אנשים ממול: "יאללה, תתקדמו!", "סליחה, סליחה...", או צחוק קצר
     const v = this.variant('crowd');
-    if (v === 2) {
+    if (v === 2) { // צחוק קצר: רק הצליל, בלי בועה
       if (!this.begin(0.6, 2)) return;
-      laugh(this.ctx, this.master, this.noiseBuf, SPEAKERS.crowd.voice, { pan, n: 4 });
-      laugh(this.ctx, this.master, this.noiseBuf, { ...SPEAKERS.crowd.voice, pitch: 250 }, { pan, n: 3, delay: 0.07 });
+      this.cue_crowd(pan, 0);
       this.duckMusic(0.6);
     } else this.say('crowd', { text: SPEAKERS.crowd.lines[v], pan });
   }
@@ -523,8 +551,8 @@ export class Audio {
   sfx_kidPoint({ pan = 0 } = {}) { // ילד הסנטר מצביע: "אוף... משם." ועוד. הקול מגיע מהצד שאליו הוא מצביע
     const v = this.variant('kidPoint');
     // וריאציה רביעית מהאפיון: אנחה ואז הכיוון במילים
-    if (v === 2 && Math.random() < 0.5) this.say('kid', { text: SPEAKERS.kid.sigh[pan < 0 ? 'left' : 'right'], pan });
-    else this.say('kid', { text: SPEAKERS.kid.point[v], pan });
+    if (v === 2 && Math.random() < 0.5) this.say('kid', { text: SPEAKERS.kid.sigh[pan < 0 ? 'left' : 'right'], pan, cue: 'phone' });
+    else this.say('kid', { text: SPEAKERS.kid.point[v], pan, cue: 'phone' });
   }
   sfx_liarPoint({ pan = 0 } = {}) { // הילד המטעה: "משם, בטח!" גבוה ונלהב
     this.say('liar', { set: 'point', pan });
@@ -536,8 +564,7 @@ export class Audio {
     this.say('kid', { set: 'told' });
   }
   sfx_liarBack() { // אחרי שחוזרים: "סתם. משם." עם צחקוק
-    const d = this.say('liar', { set: 'back' });
-    if (d) laugh(this.ctx, this.master, this.noiseBuf, { ...SPEAKERS.liar.voice, pitch: 330 }, { delay: d + 0.05, n: 3 });
+    this.say('liar', { set: 'back' });
   }
   sfx_shutter({ pan = 0 } = {}) { // תריס מתכת נסגר: "טררראח"
     if (!this.begin(0.8, 3)) return;
@@ -581,31 +608,12 @@ export class Audio {
   }
 
   // ----- מסך הסיום: "טינג" לכל כוכב (השלישי גבוה יותר), ופתיחת דמות חדשה -----
-  sfx_star({ i = 0 } = {}) { // פעמון רך ונמוך (בלי צלילים עיליים חדים). השלישי: אקורד קטן
-    if (!this.begin(0.7, 2)) return;
-    const f = [523, 659, 784][i] || 523;
-    this.tone({ type: 'sine', f0: f, dur: 0.55, peak: 0.07, attack: 0.02 });
-    this.tone({ type: 'sine', f0: f * 2, dur: 0.25, peak: 0.012, attack: 0.02 });
-    if (i === 2) this.tone({ type: 'sine', f0: f * 1.26, dur: 0.6, peak: 0.035, attack: 0.03, delay: 0.06 });
-  }
-
-  // הצעות לצליל הכוכבים (טיוטה לבחירה בדף ההאזנה)
-  sfx_starOpt({ i = 0, style = 'a' } = {}) {
-    if (!this.begin(0.8, 2)) return;
-    if (style === 'a') { // מרימבה: מכה עץ חמה ועגולה, עולה בטון
-      const f = [392, 494, 587][i];
-      this.tone({ type: 'sine', f0: f, dur: 0.35, peak: 0.12, attack: 0.004 });
-      this.tone({ type: 'sine', f0: f * 4, dur: 0.06, peak: 0.02, attack: 0.002 });
-      if (i === 2) this.tone({ type: 'sine', f0: f * 1.5, dur: 0.4, peak: 0.06, attack: 0.004, delay: 0.09 });
-    } else if (style === 'b') { // "פופ" של בועה: קצר, רך ומשעשע
-      const f = [330, 392, 494][i];
-      this.tone({ type: 'sine', f0: f, f1: f * 2.2, dur: 0.12, peak: 0.12, attack: 0.005 });
-      if (i === 2) this.tone({ type: 'sine', f0: f * 1.3, f1: f * 3, dur: 0.14, peak: 0.08, attack: 0.005, delay: 0.1 });
-    } else { // נצנוץ: שלושה תווים קטנים וקלילים שמתגלגלים מעלה, רכים מאוד
-      const base = [523, 587, 659][i];
-      [1, 1.25, 1.5].forEach((m, k) => this.tone({ type: 'sine', f0: base * m, dur: 0.22, peak: 0.045, attack: 0.01, delay: k * 0.045 }));
-      if (i === 2) this.tone({ type: 'sine', f0: base * 2, dur: 0.4, peak: 0.04, attack: 0.02, delay: 0.15 });
-    }
+  sfx_star({ i = 0 } = {}) { // נצנוץ קליל: שני תווים קטנים ומהירים שמתגלגלים מעלה. בשלישי: עוד תו קטן למעלה
+    if (!this.begin(0.5, 2)) return;
+    const base = [659, 740, 831][i] || 659;
+    this.tone({ type: 'sine', f0: base, dur: 0.12, peak: 0.032, attack: 0.006 });
+    this.tone({ type: 'sine', f0: base * 1.5, dur: 0.16, peak: 0.028, attack: 0.006, delay: 0.035 });
+    if (i === 2) this.tone({ type: 'sine', f0: base * 2, dur: 0.22, peak: 0.022, attack: 0.01, delay: 0.09 });
   }
 
   sfx_unlock() { // דמות חדשה נפתחה: עלייה חגיגית ונצנוץ
