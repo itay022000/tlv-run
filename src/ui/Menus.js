@@ -314,7 +314,7 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, on
       </section>
       ${fromPause ? '' : `<section class="card menu-col">
         <!-- זמני, לבדיקות: פותח (או סוגר) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש -->
-        <button class="btn" data-act="test-unlock">${save.data.testUnlock ? 'סגירת השלבים (בדיקות)' : 'פתיחת כל השלבים (בדיקות)'}</button>
+        <button class="btn" data-act="test-unlock">${save.data.testUnlock ? 'סגירת השלבים והדמויות (בדיקות)' : 'פתיחת כל השלבים והדמויות (בדיקות)'}</button>
         <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>
       </section>`}
       ${save.available ? '' : '<p class="save-warn inline">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
