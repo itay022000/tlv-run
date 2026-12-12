@@ -86,6 +86,42 @@ export class Game {
     this.input.onCommand((cmd) => {
       if (cmd === 'pause') this.pause();
     });
+    // משפט של דמות במשחק: בועה מעליו, מהצד שלו (גם למי שמשחק בלי סאונד)
+    this.audio.onSpeak = (text, { pan, seconds }) => {
+      if (!['running', 'intro', 'finishing'].includes(this.state)) return;
+      this.speechEl?.remove();
+      const T = Math.max(CONFIG.audio.speechMinSeconds, seconds + 0.5, text.length * CONFIG.audio.speechSecondsPerChar);
+      const el = Screens.showBubble(this.ui, text, { seconds: T, tone: 'speech' });
+      el.style.left = `${50 + Math.max(-1, Math.min(1, pan)) * 18}%`;
+      this.speechEl = el;
+    };
+  }
+
+  // המוזיקה עוקבת אחרי מצב המשחק: מתחילה עם הריצה, נעצרת בהשהיה, ונגמרת בקו הסיום או ביציאה
+  syncMusic() {
+    const m = this.audio.music;
+    if (!m) return;
+    const playing = ['intro', 'running', 'paused', 'oops'].includes(this.state);
+    const want = playing ? this.level.id : null;
+    if (want !== this.musicLevel || (want && this.musicRun !== this.runId)) {
+      this.musicLevel = want;
+      this.musicRun = this.runId;
+      if (want) m.start(want); else if (m.song) m.stop(false);
+    }
+    if (!want) return;
+    m.pause(this.state === 'paused');
+    const r = this.runner;
+    m.setChallenge(r.d >= this.plan.challengeAt);
+    m.setProgress(Math.max(0, Math.min(1, r.d / this.plan.length)));
+  }
+
+  // צעדים שקטים לפי סוג הקרקע: רק בריצה על הקרקע
+  footsteps(dt) {
+    const r = this.runner;
+    if (this.state !== 'running' && this.state !== 'intro') return;
+    if (r.y > 0.05 || r.sliding || this.speed < 1) { this.stepClock = 0; return; }
+    this.stepClock = (this.stepClock || 0) + dt * CONFIG.audio.stepsPerSecond * Math.min(1.25, this.speed / this.levelSpeed());
+    if (this.stepClock >= 1) { this.stepClock -= 1; this.audio.step(this.level.steps); }
   }
 
   // ---------- פריסה ותצוגה ----------
@@ -195,6 +231,7 @@ export class Game {
     this.useWorld(this.main.world, this.main.plan);
     if (level !== this.level) this.loadLevel(level);
     this.character = characterId;
+    this.runId = (this.runId || 0) + 1;
     this.applyPerks(CONFIG.perks[characterId] || {});
     this.world.setCharacter(characterId || 'runner');
     this.clearOverlays();
@@ -254,6 +291,7 @@ export class Game {
   startTutorial(opts) {
     this.endTutorial();
     this.tutorialOpts = opts;
+    this.runId = (this.runId || 0) + 1;
     if (!this.tutWorld) {
       this.tutPlan = buildTutorialPlan();
       this.tutWorld = new World(harbor, this.tutPlan, this.track, this.debug);
@@ -299,7 +337,7 @@ export class Game {
   }
 
   clearOverlays() {
-    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl']) {
+    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl', 'speechEl']) {
       this[k]?.remove();
       this[k] = null;
     }
@@ -576,8 +614,6 @@ export class Game {
     if (ch && ch.finaleSound && !this.finaleCalled && r.d >= this.plan.length - C.finaleCallSeconds * this.levelSpeed()) {
       this.finaleCalled = true;
       this.audio.play(ch.finaleSound);
-      // פלורנטין: שורה אחת באקראי מהחבורה בקו הסיום (עד שלב בנייה 12: בועת טקסט)
-      if (ch.finaleLines) Screens.showBubble(this.ui, ch.finaleLines[Math.floor(Math.random() * ch.finaleLines.length)], { seconds: 2.2, tone: 'praise' });
     }
     if (ch && ch.finaleSplash && !this.splashed && r.d >= this.plan.length - 0.3) {
       this.splashed = true;
@@ -615,6 +651,7 @@ export class Game {
       // הילד בפיצול: הצליל מגיע מהצד שאליו הוא מצביע
       const pan = o.pan != null ? o.pan : o.fork ? ((o.fork.liar ? 2 - o.fork.correct : o.fork.correct) === 0 ? -0.6 : 0.6) : this.world.obstacleCenterX(o) / 4;
       this.audio.play(o.fork?.liar ? 'liarPoint' : sound, { pan });
+      this.audio.duckMusic(); // האזהרה בולטת מעל המוזיקה
     }
   }
 
@@ -785,6 +822,7 @@ export class Game {
     dt = Math.min(dt, 0.1);
 
     this.input.active = PLAY_STATES.includes(this.state);
+    this.syncMusic();
     if (this.state === 'menu') return; // בתפריטים לא מציירים
 
     if (this.state === 'running' || this.state === 'finishing' || this.state === 'intro') {
@@ -794,6 +832,7 @@ export class Game {
         this.gateInput();
         this.runner.handleInput(this.input, this.events);
       }
+      this.footsteps(dt * this.timeScale);
       let left = dt * this.timeScale;
       while (left > 1e-6) {
         const s = Math.min(MAX_STEP, left);

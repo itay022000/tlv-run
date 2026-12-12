@@ -56,7 +56,7 @@ export class App {
 
   applySettings() {
     const st = this.save.data.settings;
-    this.game.audio.setVolume(st.sfx, st.muted);
+    this.game.audio.setVolume(st.sfx, st.muted, st.music);
   }
 
   // ---------- ניווט ----------
@@ -196,6 +196,11 @@ export class App {
       onChange: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: meta }); },
       onMap: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('map'); },
     });
+    // "טינג" לכל כוכב, בזמן שהוא מופיע (השלישי גבוה יותר), ואז צליל חגיגי לדמות חדשה
+    const endEl = this.game.endEl;
+    const at = (sec, fn) => setTimeout(() => { if (this.game.endEl === endEl) fn(); }, sec * 1000);
+    for (let i = 0; i < result.stars; i++) at(0.35 + i * 0.22, () => this.game.audio.play('star', { i }));
+    if (record.unlockedNow.length) at(0.6 + result.stars * 0.22, () => this.game.audio.play('unlock'));
   }
 
   // ---------- הגדרות ----------

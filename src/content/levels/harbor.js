@@ -9,6 +9,7 @@ import {
 
 export const harbor = {
   id: 'harbor',
+  steps: 'wood', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 1,
   name: 'הנמל',
   item: { name: 'גלידה', plural: 'גלידות' },

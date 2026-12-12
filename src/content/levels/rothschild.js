@@ -9,6 +9,7 @@ import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
 
 export const rothschild = {
   id: 'rothschild',
+  steps: 'gravel', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 3,
   name: 'רוטשילד ולב העיר',
   item: { name: 'קפה הפוך', plural: 'כוסות הפוך' },
