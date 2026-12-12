@@ -242,6 +242,22 @@ export function buildLevel(level, seed, opts = {}) {
     const reach = b.d + B.seconds * speed + B.magnetRange;
     b.magnetOk = items.filter((it) => it.d > b.d && it.d < reach).length >= B.magnetMinItems;
   }
+  // בונוס "לב": בין נקודת השמירה לאתגר, על הקרקע בנתיב פנוי. מופיע רק כשחסר לב (המשחק מחליט כשהוא נכנס לטווח הראייה)
+  const HB = CONFIG.heartBonus;
+  const hTarget = checkpoint + (challengeAt - checkpoint) * HB.atFraction;
+  const clearAt = (d, lane) => !obstacles.some((o) => (o.fork && Math.abs(o.d - d) < 60) || (Math.abs(o.d - d) < HB.clearMeters && o.lanes.includes(lane)))
+    && !items.some((it) => it.lane === lane && Math.abs(it.d - d) < 3)
+    && !bonuses.some((b) => Math.abs(b.d - d) < HB.awayFromBonusMeters);
+  heart: for (let k = 0; k < 50; k++) {
+    const d = hTarget + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 3;
+    if (d < checkpoint + 20 || d > challengeAt - 30) continue;
+    const off = rnd.pick([0, 1, 2]);
+    for (const lane of [0, 1, 2].map((l) => (l + off) % 3)) {
+      if (clearAt(d, lane)) { bonuses.push({ d, lane, h: B.groundHeight, heart: true, type: 'heart' }); break heart; }
+    }
+  }
+  bonuses.sort((a, b) => a.d - b.d);
+  bonuses.forEach((b, i) => { b.id = i; b.collected = false; });
   items.forEach((it, i) => { it.id = i; it.collected = false; });
   obstacles.sort((a, b) => a.d - b.d);
   obstacles.forEach((o, i) => { o.id = i; });

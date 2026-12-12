@@ -316,6 +316,13 @@ export class Audio {
     [523, 659, 784].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.18, peak: 0.08, delay: i * 0.09 }));
   }
 
+  sfx_heart() { // בונוס "לב": שני צלילים חמים שעולים, כמו פעימה שחוזרת
+    if (!this.begin(0.6, 2)) return;
+    this.tone({ type: 'sine', f0: 392, f1: 523, dur: 0.16, peak: 0.1 });
+    this.tone({ type: 'triangle', f0: 659, dur: 0.3, peak: 0.08, delay: 0.14 });
+    this.tone({ type: 'sine', f0: 1318, dur: 0.25, peak: 0.025, delay: 0.14 });
+  }
+
   sfx_finish() { // מנגינת ניצחון קצרה (מקורית)
     if (!this.begin(1.2, 2)) return;
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) =>

@@ -186,8 +186,9 @@ export class Game {
       // סוג כל בונוס מוגרל מחדש בכל ריצה (המיקום קבוע). אסור שכל הבונוסים בשלב יהיו זהים:
       // אם השניים הראשונים זהים, השלישי חייב להיות שונה
       const pick = (list) => list[Math.floor(Math.random() * list.length)];
-      this.plan.bonuses.forEach((b, i, all) => {
-        b.collected = false;
+      for (const b of this.plan.bonuses) b.collected = false;
+      this.heartGiven = false; // בונוס הלב: לכל היותר פעם אחת בשלב
+      this.plan.bonuses.filter((b) => !b.heart).forEach((b, i, all) => {
         const prev = all.slice(0, i).map((x) => x.type);
         const allSame = i === all.length - 1 && i >= 2 && prev.every((t) => t === prev[0]);
         // מגנט רק בבונוס שאחריו יש פריטים לאסוף
@@ -226,6 +227,7 @@ export class Game {
     this.endBonus(true);
     this.hearts = CONFIG.hit.hearts;
     this.runner.reset(distance);
+    this.world.allowHeart = () => !this.heartGiven && this.hearts < CONFIG.hit.hearts;
     this.world.resetFrom(distance);
     this.finishTimer = 0;
     this.input.clear();
@@ -634,8 +636,16 @@ export class Game {
       if (Math.abs(this.track.laneX(b.lane) - r.x) > R) continue;
       if (b.h < r.y - 0.35 || b.h > r.y + r.height + 0.25) continue;
       b.collected = true;
-      this.bonusCount++;
       this.world.collectBonus(a);
+      if (b.heart) {
+        // לב: מחזיר לב אחד (לא נספר כבונוס, ולא מחליף את הבונוס הפעיל)
+        this.heartGiven = true;
+        this.hearts = Math.min(CONFIG.hit.hearts, this.hearts + 1);
+        this.hud.setHearts(this.hearts);
+        this.audio.play('heart');
+        continue;
+      }
+      this.bonusCount++;
       this.startBonus(b.type); // בונוס חדש מחליף את הפעיל
       this.tutorial?.onBonus();
     }

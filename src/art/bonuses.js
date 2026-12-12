@@ -19,6 +19,20 @@ function shieldGeo() {
   return merge(parts);
 }
 
+// לב: לב אדום עבה עם ברק לבן (בונוס "לב")
+function heartGeo() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.34);
+  s.bezierCurveTo(-0.08, -0.26, -0.4, -0.06, -0.4, 0.12);
+  s.bezierCurveTo(-0.4, 0.3, -0.2, 0.38, 0, 0.22);
+  s.bezierCurveTo(0.2, 0.38, 0.4, 0.3, 0.4, 0.12);
+  s.bezierCurveTo(0.4, -0.06, 0.08, -0.26, 0, -0.34);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 1, curveSegments: 6 });
+  g.translate(0, 0, -0.07);
+  g.deleteAttribute('uv');
+  return merge([paint(g, '#E63946'), box(0.07, 0.12, 0.05, '#FFFFFF', -0.2, 0.1, 0.12)]);
+}
+
 // סקייטבורד: קרש עם קצוות מורמים וארבעה גלגלים
 export function skateGeo(scale = 1) {
   const parts = [];
@@ -63,7 +77,8 @@ export function buildBonusPickup(type) {
     icon = skateGeo(1.1);
     icon.rotateX(-Math.PI / 2.6);
     icon.translate(0, -0.12, 0);
-  } else icon = magnetGeo(1.25);
+  } else if (type === 'heart') icon = heartGeo();
+  else icon = magnetGeo(1.25);
   const halo = ring(0.55, 0.05, '#FFC93C', 0, 0, 0, 4, 20, 'z');
   const base = ball(0.09, '#FFFFFF', 0, -0.62, 0);
   return merge([icon, halo, base]);

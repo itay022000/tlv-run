@@ -70,8 +70,8 @@ export class World {
     this.oi = 0;
     this.ii = 0;
     // בונוסים: מודל לכל סוג, ומאגר קטן
-    this.bonusGeos = Object.fromEntries(BONUS_TYPES.map((t) => [t, buildBonusPickup(t)]));
-    this.bonusPool = Object.fromEntries(BONUS_TYPES.map((t) => [t, []]));
+    this.bonusGeos = Object.fromEntries([...BONUS_TYPES, 'heart'].map((t) => [t, buildBonusPickup(t)]));
+    this.bonusPool = Object.fromEntries([...BONUS_TYPES, 'heart'].map((t) => [t, []]));
     this.activeBonuses = [];
     this.bi = 0;
   }
@@ -534,6 +534,7 @@ export class World {
     while (this.bi < bonuses.length && bonuses[this.bi].d - runnerD < itemView) {
       const b = bonuses[this.bi++];
       if (b.collected || b.d < runnerD - 5) continue;
+      if (b.heart && !this.allowHeart?.()) continue; // הלב מופיע רק כשחסר לב
       const type = b.type || 'shield';
       const m = this.bonusPool[type].pop() || mesh(this.bonusGeos[type]);
       m.scale.setScalar(1);
