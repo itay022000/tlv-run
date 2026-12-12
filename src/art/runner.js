@@ -282,5 +282,6 @@ export function buildRunner(characterId = 'runner') {
     if (state.riding) body.position.y += 0.27; // עומדים על הקרש
   }
 
-  return { root, body, animate };
+  // parts: לריקודים של מסיבת הסיום
+  return { root, body, animate, parts: { hips, head, arms, legs, trolley, look: C } };
 }
