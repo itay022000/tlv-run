@@ -20,6 +20,7 @@ function fresh() {
     selectedLevel: 'harbor', // השלב האחרון שנבחר במפה
     settings: { music: CONFIG.settings.musicVolume, sfx: CONFIG.settings.sfxVolume, muted: false },
     tutorialDone: false, // ההדרכה "חימום על המזח" הוצגה (או שדילגו עליה)
+    partySeen: false, // מסיבת הסיום הוצגה פעם אחת (מהפעם השנייה אפשר לדלג)
     testUnlock: false, // זמני, לבדיקות: כל השלבים שכבר נבנו וכל הדמויות פתוחים (כפתור בהגדרות). יוסר בשלב הליטוש
   };
 }
@@ -147,5 +148,6 @@ export class Save {
     if (!on && !this.data.unlocked.includes(this.data.character)) this.data.character = 'runner';
     this.write();
   }
+  setPartySeen() { if (!this.data.partySeen) { this.data.partySeen = true; this.write(); } }
   setTutorialDone() { if (!this.data.tutorialDone) { this.data.tutorialDone = true; this.write(); } }
 }

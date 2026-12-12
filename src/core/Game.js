@@ -16,6 +16,9 @@ import { BONUS_TYPES } from '../art/bonuses.js';
 import { levelMeta } from '../content/catalog.js';
 import { harbor } from '../content/levels/harbor.js';
 import { Tutorial, buildTutorialPlan } from './Tutorial.js';
+import { Party } from './Party.js';
+import { pushKeys, isBack } from '../ui/keys.js';
+import { logoSvg } from '../ui/icons.js';
 
 const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "דילוג" דרך מכשולים בפריים איטי
 const PLAY_STATES = ['intro', 'running', 'oops', 'finishing']; // מצבים שבהם המקלדת שולטת בדמות
@@ -102,13 +105,14 @@ export class Game {
     const m = this.audio.music;
     if (!m) return;
     const playing = ['intro', 'running', 'paused', 'oops'].includes(this.state);
-    const want = playing ? this.level.id : null;
+    const want = this.state === 'party' ? 'party' : playing ? this.level.id : null;
     if (want !== this.musicLevel || (want && this.musicRun !== this.runId)) {
       this.musicLevel = want;
       this.musicRun = this.runId;
-      if (want) m.start(want); else if (m.song) m.stop(false);
+      // שיר המסיבה שכבר נגמר: נותנים לאקורד האחרון לדעוך עד הסוף
+      if (want) m.start(want); else if (m.song && !(m.song.party && !m.timer)) m.stop(false);
     }
-    if (!want) return;
+    if (!want || want === 'party') return;
     m.pause(this.state === 'paused');
     const r = this.runner;
     m.setChallenge(r.d >= this.plan.challengeAt);
@@ -146,7 +150,9 @@ export class Game {
     this.app.style.height = `${h}px`;
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h, false);
+    this.aspect = w / h;
     this.world.setAspect(w / h);
+    this.party?.setAspect(w / h);
 
     // טלפון בתצוגה רוחבית: מסך "סובבו" והשהיה
     const landscape = touch && W > H;
@@ -338,6 +344,49 @@ export class Game {
     this.hud.show(false);
     this.state = 'menu';
     this.input.clear();
+  }
+
+  // ---------- מסיבת הסיום (אחרי פלורנטין) ----------
+  // ids: הדמויות שנפתחו, chosen: הדמות שרצה. canSkip: מהפעם השנייה. done: אחרי הסצנה (או דילוג)
+  playParty({ ids, chosen, canSkip }, done) {
+    this.state = 'party';
+    this.hud.show(false);
+    this.speechEl?.remove();
+    this.speechEl = null;
+    this.party = new Party(ids, chosen);
+    this.party.setAspect(this.aspect || 0.5);
+    this.partyDone = done;
+    this.partyLogoEl = document.createElement('div');
+    this.partyLogoEl.className = 'party-logo';
+    this.partyLogoEl.innerHTML = logoSvg('logo');
+    this.ui.appendChild(this.partyLogoEl);
+    if (canSkip) {
+      this.partySkipEl = Screens.showExit(this.ui, 'דלג', () => this.endParty(true));
+      this.partyKeys = pushKeys((e) => (isBack(e) || e.code === 'Enter' || e.code === 'Space' ? (this.endParty(true), true) : false));
+    }
+  }
+
+  updateParty(dt) {
+    const P = this.party;
+    P.update(dt);
+    if (P.time >= CONFIG.party.logoAt) this.partyLogoEl?.classList.add('show');
+    this.renderer.render(P.scene, P.camera);
+    if (P.time >= P.duration) this.endParty(false);
+  }
+
+  endParty(skipped) {
+    if (this.state !== 'party') return;
+    if (skipped) this.audio.music?.stop(false);
+    this.partyKeys?.();
+    this.partyKeys = null;
+    this.partySkipEl?.remove();
+    this.partyLogoEl?.remove();
+    this.partySkipEl = this.partyLogoEl = null;
+    this.party = null;
+    this.state = 'ended';
+    const done = this.partyDone;
+    this.partyDone = null;
+    done?.();
   }
 
   clearOverlays() {
@@ -828,6 +877,7 @@ export class Game {
     this.input.active = PLAY_STATES.includes(this.state);
     this.syncMusic();
     if (this.state === 'menu') return; // בתפריטים לא מציירים
+    if (this.state === 'party') { this.updateParty(dt); return; }
 
     if (this.state === 'running' || this.state === 'finishing' || this.state === 'intro') {
       if (this.tutorial) this.timeScale = this.tutorial.update(dt);

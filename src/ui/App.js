@@ -4,7 +4,7 @@
 import { CONFIG } from '../config.js';
 import { Game } from '../core/Game.js';
 import { Save } from '../save/Save.js';
-import { LEVEL_CATALOG, levelMeta } from '../content/catalog.js';
+import { LEVEL_CATALOG, levelMeta, CHARACTERS } from '../content/catalog.js';
 import * as Menus from './Menus.js';
 import * as Screens from './Screens.js';
 import { pushKeys, isBack } from './keys.js';
@@ -184,6 +184,20 @@ export class App {
   onFinish(result) {
     const meta = levelMeta(result.levelId);
     const record = this.save.recordFinish(result.levelId, result);
+    // אחרי פלורנטין: מסיבת הסיום (כל דמות שנפתחה רוקדת), ורק אחריה מסך הסיום. מהפעם השנייה אפשר לדלג
+    if (meta.id === 'florentin') {
+      const ids = CHARACTERS.filter((c) => this.save.isUnlocked(c.id)).map((c) => c.id);
+      const chosen = ids.includes(this.game.character) ? this.game.character : ids[0];
+      this.game.playParty({ ids, chosen, canSkip: !!this.save.data.partySeen }, () => {
+        this.save.setPartySeen();
+        this.showEndScreen(result, meta, record);
+      });
+      return;
+    }
+    this.showEndScreen(result, meta, record);
+  }
+
+  showEndScreen(result, meta, record) {
     const i = LEVEL_CATALOG.indexOf(meta);
     const next = LEVEL_CATALOG[i + 1] || null;
     if (record.nextOpened && next) this.save.setSelectedLevel(next.def ? next.id : meta.id);
