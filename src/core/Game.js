@@ -602,6 +602,7 @@ export class Game {
       // הילד בפיצול: הצליל מגיע מהצד שאליו הוא מצביע
       const pan = o.pan != null ? o.pan : o.fork ? ((o.fork.liar ? 2 - o.fork.correct : o.fork.correct) === 0 ? -0.6 : 0.6) : this.world.obstacleCenterX(o) / 4;
       this.audio.play(o.fork?.liar ? 'liarPoint' : sound, { pan });
+      if (this.perks.warnExtraSeconds && !o.fork) this.world.addWarnMark(o); // ההיפסטר: גם סימן שרואים
     }
   }
 
