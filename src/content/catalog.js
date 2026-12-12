@@ -75,7 +75,7 @@ export const CHARACTERS = [
   {
     id: 'hipster', name: 'ההיפסטר', level: 'florentin',
     look: 'זקן, כובע גרב ומשקפיים עבים',
-    perk: 'כל אזהרה מגיעה אליו שנייה מוקדם יותר, עם סימן על הרצפה',
+    perk: 'סימן אזהרה על הרצפה לפני כל מכשול, והאזהרות מגיעות שנייה מוקדם יותר',
     tagline: 'המכשולים? מכיר אותם מהדמו.',
     condition: 'עוברים את כל 7 אתגרי הדקה ה-90 בלי פגיעה, כל אתגר בנפרד',
     progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.cleanChallenge).length, need: 7 }),

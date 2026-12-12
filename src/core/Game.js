@@ -138,7 +138,7 @@ export class Game {
     }
     if (full) {
       for (const it of this.plan.items) it.collected = false;
-      for (const o of this.plan.obstacles) o.hit = false;
+      for (const o of this.plan.obstacles) { o.hit = false; o.warned = false; o.marked = false; }
       // סוג כל בונוס מוגרל מחדש בכל ריצה (המיקום קבוע). אסור שכל הבונוסים בשלב יהיו זהים:
       // אם השניים הראשונים זהים, השלישי חייב להיות שונה
       const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -160,6 +160,7 @@ export class Game {
       // חזרה לנקודת שמירה: פריטים ובונוסים שנאספו אחריה נאבדים ויופיעו שוב
       for (const it of this.plan.items) if (it.d > distance) it.collected = false;
       for (const b of this.plan.bonuses) if (b.d > distance) b.collected = false;
+      for (const o of this.plan.obstacles) if (o.d > distance) { o.warned = false; o.marked = false; } // האזהרות והסימנים יחזרו
       this.count = this.cpReached ? this.cpCount : 0;
       this.bonusCount = this.cpReached ? this.cpBonusCount : 0;
     }
@@ -591,6 +592,18 @@ export class Game {
         this.audio.play('rain', { strength: Math.max(0.3, k) });
       }
     }
+    // ההיפסטר: סימן "!" לפני כל מכשול. מכשול עם אזהרה: יחד עם האזהרה (שמגיעה אליו שנייה מוקדם יותר).
+    // מכשול בלי אזהרה: לפי markSeconds
+    if (this.perks.warnExtraSeconds) {
+      for (const o of this.plan.obstacles) {
+        if (o.marked || o.d < r.d) continue;
+        const hasWarn = o.warnSound || o.def.warnSound;
+        const base = hasWarn ? (typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1) + this.perks.warnExtraSeconds : this.perks.markSeconds;
+        if (o.d - r.d > base * Math.max(1, speed)) continue;
+        o.marked = true;
+        this.world.addWarnMark(o);
+      }
+    }
     // לפי המסלול (ולא לפי מה שכבר על המסך): יש אזהרות שנשמעות רגע לפני שהמכשול מופיע
     for (const o of this.plan.obstacles) {
       if (o.d < r.d) continue;
@@ -602,7 +615,6 @@ export class Game {
       // הילד בפיצול: הצליל מגיע מהצד שאליו הוא מצביע
       const pan = o.pan != null ? o.pan : o.fork ? ((o.fork.liar ? 2 - o.fork.correct : o.fork.correct) === 0 ? -0.6 : 0.6) : this.world.obstacleCenterX(o) / 4;
       this.audio.play(o.fork?.liar ? 'liarPoint' : sound, { pan });
-      if (this.perks.warnExtraSeconds && !o.fork) this.world.addWarnMark(o); // ההיפסטר: גם סימן שרואים
     }
   }
 

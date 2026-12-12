@@ -396,11 +396,13 @@ export class World {
   // ---------- ההיפסטר: סימן "!" זוהר על הרצפה, בנתיב שבו המכשול יעבור ----------
   addWarnMark(o) {
     if (!this.warnMarks) this.warnMarks = [];
+    // קצת לפני המכשול (לכיוון הרץ), כדי שהמכשול עצמו לא יסתיר את הסימן
+    const d = o.d - CONFIG.view.warnMarkAheadMeters;
     for (const lane of o.lanes) {
       const m = buildWarnMark();
-      m.position.set(this.track.laneX(lane), this.heightAt(o.d) + 0.05, -o.d);
+      m.position.set(this.track.laneX(lane), this.heightAt(d) + 0.05, -d);
       this.scene.add(m);
-      this.warnMarks.push({ mesh: m, d: o.d, t: 0 });
+      this.warnMarks.push({ mesh: m, d, t: 0 });
     }
   }
 
