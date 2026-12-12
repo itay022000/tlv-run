@@ -21,13 +21,14 @@ const SONGS = {
   harbor: {
     bpm: 112, root: 60, scale: [0, 2, 4, 5, 7, 9, 11],
     chords: [0, 4, 5, 3], // I V vi IV
-    chordsB: [3, 0, 4, 5], chordsC: [5, 4, 3, 4],
+    chordsB: [0, 4, 5, 3], chordsC: [3, 4, 0, 5], // כמעט תמיד אותם אקורדים, עם חלק אחד של שינוי
     drums: { kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..o...o...o...o.', shaker: 'o.o.o.o.o.o.o.o.' },
     bass: { pattern: 'x..x..x...x.x...', inst: 'synthBass', oct: -2 },
     harmony: { inst: 'pluck', pattern: 'x.x.x.x.x.x.x.x.', arp: true, oct: 0, bright: 0.85, vol: 0.5 },
     pad: { vol: 0.35 },
     melody: { inst: 'lead', oct: 1, density: 0.45, seed: 11, vol: 0.55, wave: 'triangle' },
     challenge: { tom: '..........x.x.xx', hat: 'xxxxxxxxxxxxxxxx' },
+    steady: true, // כמו הגרסה הראשונה: אותו גרוב ואותם אקורדים כל הזמן, והמנגינה מתפתחת
   },
   // 2. הטיילת: חוף תל אביבי בצהריים. טרופי וקליל: סטיל-דראם, גיטרה על ההקשה החלשה,
   // ו"טק-טק" של מטקות (בלוק עץ) בתוך הקצב
@@ -76,14 +77,16 @@ const SONGS = {
     melody: { inst: 'accordion', oct: 1, density: 0.55, seed: 53, vol: 0.45 },
     challenge: { tom: '.x.x.x.x.x.xxxxx', hat: 'x.x.x.x.x.x.x.x.' },
   },
-  // 6. דיזנגוף סנטר: פאנק-דיסקו של קניון משנות ה-80, קצבי, שהולך ומשתבש לאורך השלב
+  // 6. דיזנגוף סנטר: פאנק-דיסקו של קניון משנות ה-80, קצבי ומותח (מבוך), שהולך ומשתבש לאורך השלב.
+  // מצלתיים בשש-עשריות ובס שדוחף בשמיניות, ואקורדים מינוריים יותר
   dizengoff: {
-    bpm: 116, root: 65, scale: [0, 2, 4, 5, 7, 9, 11],
-    chords: [0, 5, 1, 4], // Imaj7 vi ii V
-    chordsB: [3, 4, 2, 5], chordsC: [1, 4, 0, 5],
+    bpm: 124, root: 65, scale: [0, 2, 4, 5, 7, 9, 11],
+    chords: [5, 3, 1, 4], // vi IV ii V: מינורי ומותח יותר
+    chordsB: [1, 5, 2, 4], chordsC: [5, 5, 3, 4],
     sevenths: true,
-    drums: { kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', shaker: 'o.o.o.o.o.o.o.o.' },
-    bass: { pattern: 'x.xx..x.x.xx..x.', inst: 'slapBass', oct: -2, octaves: true },
+    drums: { kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'xoxoxoxoxoxoxoxo', shaker: '..x...x...x...x.' },
+    bass: { pattern: 'x.x.x.x.x.x.x.xx', inst: 'slapBass', oct: -2, octaves: true },
+    steady: true, // בלי חלק רגוע: המתח לא יורד
     harmony: { inst: 'ep', pattern: '...x..x....x..x.', oct: 0, vol: 0.45 },
     melody: { inst: 'vibes', oct: 1, density: 0.5, seed: 71, vol: 0.55 },
     glitchy: true,
@@ -122,6 +125,16 @@ const FORM = [
   { chords: 'C', drums: 'full', bass: true, melody: 'C' },
   { chords: 'B', drums: 'full', bass: true, melody: 'B2' },
   { chords: 'A', drums: 'full', bass: true, melody: 'A' },
+];
+// שיר "יציב" (steady): בלי פתיחה ובלי חלק רגוע, כל הכלים כל הזמן. האקורדים והמנגינה מתחלפים
+const FORM_STEADY = [
+  { chords: 'A', drums: 'full', bass: true, melody: 'A' },
+  { chords: 'A', drums: 'full', bass: true, melody: 'A2' },
+  { chords: 'B', drums: 'full', bass: true, melody: 'B' },
+  { chords: 'A', drums: 'full', bass: true, melody: 'A' },
+  { chords: 'C', drums: 'full', bass: true, melody: 'C' },
+  { chords: 'B', drums: 'full', bass: true, melody: 'B2' },
+  { chords: 'A', drums: 'full', bass: true, melody: 'A2' },
 ];
 const AIR = ['hat', 'shaker', 'riq', 'tek', 'block'];
 
@@ -250,8 +263,10 @@ export class Music {
     const i = step % 16;
     const bar = Math.floor(step / 16);
     // החלק בשיר: פתיחה, ואז FORM במחזור
-    const sec = bar < INTRO_BARS ? FORM_INTRO : FORM[Math.floor((bar - INTRO_BARS) / 8) % FORM.length];
-    const barInSec = bar < INTRO_BARS ? bar + 4 : (bar - INTRO_BARS) % 8; // בפתיחה: החצי השני של מנגינה C
+    const intro = s.steady ? 0 : INTRO_BARS;
+    const form = s.steady ? FORM_STEADY : FORM;
+    const sec = bar < intro ? FORM_INTRO : form[Math.floor((bar - intro) / 8) % form.length];
+    const barInSec = bar < intro ? bar + 4 : (bar - intro) % 8; // בפתיחה: החצי השני של מנגינה C
     const chords = this.progs[sec.chords];
     const degree = chords[bar % chords.length];
     const chord = this.chordNotes(degree, s.sevenths);
@@ -263,7 +278,7 @@ export class Music {
     // תופים
     const drums = s.altDrums ? s.altDrums[Math.floor(bar / 8) % s.altDrums.length] : s.drums;
     // מעבר (fill) עדין בסוף כל חלק: שתי מכות קטנות לקראת החלק הבא
-    const fill = barInSec === 7 && i >= 14 && sec.drums === 'full';
+    const fill = barInSec === 7 && i >= 14 && sec.drums === 'full' && !s.steady;
     for (const [inst, pat] of Object.entries(drums)) {
       const c = pat[i];
       if (c === '.' || drop()) continue;

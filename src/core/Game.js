@@ -115,13 +115,15 @@ export class Game {
     m.setProgress(Math.max(0, Math.min(1, r.d / this.plan.length)));
   }
 
-  // צעדים שקטים לפי סוג הקרקע: רק בריצה על הקרקע
+  // צעדים שקטים לפי סוג הקרקע: רק בריצה על הקרקע, ורק בשניות הראשונות של כל ריצה
   footsteps(dt) {
     const r = this.runner;
     if (this.state !== 'running' && this.state !== 'intro') return;
     if (r.y > 0.05 || r.sliding || this.speed < 1) { this.stepClock = 0; return; }
     this.stepClock = (this.stepClock || 0) + dt * CONFIG.audio.stepsPerSecond * Math.min(1.25, this.speed / this.levelSpeed());
-    if (this.stepClock >= 1) { this.stepClock -= 1; this.audio.step(this.level.steps); }
+    this.stepTime = (this.stepTime || 0) + dt;
+    const fade = 1 - this.stepTime / CONFIG.audio.stepsSeconds; // רק בשניות הראשונות של הריצה
+    if (this.stepClock >= 1) { this.stepClock -= 1; if (fade > 0) this.audio.step(this.level.steps, fade); }
   }
 
   // ---------- פריסה ותצוגה ----------
@@ -232,6 +234,7 @@ export class Game {
     if (level !== this.level) this.loadLevel(level);
     this.character = characterId;
     this.runId = (this.runId || 0) + 1;
+    this.stepTime = 0;
     this.applyPerks(CONFIG.perks[characterId] || {});
     this.world.setCharacter(characterId || 'runner');
     this.clearOverlays();
@@ -292,6 +295,7 @@ export class Game {
     this.endTutorial();
     this.tutorialOpts = opts;
     this.runId = (this.runId || 0) + 1;
+    this.stepTime = 0;
     if (!this.tutWorld) {
       this.tutPlan = buildTutorialPlan();
       this.tutWorld = new World(harbor, this.tutPlan, this.track, this.debug);

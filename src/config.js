@@ -454,7 +454,8 @@ export const CONFIG = {
     speechMinSeconds: 1.4, // בועת משפט: זמן מינימלי על המסך
     speechSecondsPerChar: 0.07, // בועת משפט: עוד זמן לכל אות
     stepsPerSecond: 3.2, // צעדים בשנייה (צליל הצעדים, לפי סוג הקרקע בשלב)
-    stepVolume: 0.02, // עוצמת הצעדים: שקטה מאוד, ברקע
+    stepVolume: 0.012, // עוצמת הצעדים: שקטה מאוד, ברקע
+    stepsSeconds: 2.5, // הצעדים נשמעים רק בשניות הראשונות של כל ריצה, ונעלמים בהדרגה
     collectPitchStep: 0.06, // כמה עולה הטון בכל פריט ברצף
     collectStreakResetSeconds: 0.8, // אחרי כמה זמן בלי איסוף הרצף מתאפס
   },

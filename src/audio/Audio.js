@@ -1,7 +1,8 @@
 // אודיו: כל הצלילים נוצרים בקוד (Web Audio), בלי שום קובץ חיצוני. עבודה מקורית של הפרויקט.
 // חוקים מהאפיון: לא יותר מ-3 צלילים בבת אחת, לכל צליל 3 וריאציות בלי חזרה ברצף,
 // צלילים רכים ושקטים, בלי קפיצות עוצמה. סדר עוצמות: אזהרות, אפקטים, ואז המוזיקה ברקע.
-// המוזיקה: src/audio/Music.js. המשפטים ("קול מצויר" ובועה): src/audio/Voice.js ו-src/content/voices.js.
+// המוזיקה: src/audio/Music.js. המשפטים: src/audio/Voice.js ו-src/content/voices.js.
+// ⚠️ ה"קול המצויר" של המשפטים זמני: לא ייכנס לגרסה הסופית (החלטה 70). הבועות נשארות.
 import { CONFIG } from '../config.js';
 import { Music } from './Music.js';
 import { babble, laugh } from './Voice.js';
@@ -569,10 +570,10 @@ export class Audio {
   }
 
   // ----- צעדים: שקטים מאוד, לפי סוג הקרקע בשלב. לא תופסים מקום של צליל אחר -----
-  step(surface) {
+  step(surface, level = 1) {
     if (!this.ctx || this.ctx.state !== 'running' || this.voices >= CONFIG.audio.maxVoices) return;
     const S = STEPS[surface] || STEPS.asphalt;
-    const peak = CONFIG.audio.stepVolume * S.vol;
+    const peak = Math.max(0.0002, CONFIG.audio.stepVolume * S.vol * level);
     const k = (this.stepT++ % 2) ? 1 : 0.9; // רגל ימין ושמאל נשמעות קצת אחרת
     const r = 0.92 + Math.random() * 0.16;
     this.noise({ dur: S.dur, peak, f: S.f * k * r, q: S.q, type: S.type || 'bandpass' });
@@ -580,12 +581,12 @@ export class Audio {
   }
 
   // ----- מסך הסיום: "טינג" לכל כוכב (השלישי גבוה יותר), ופתיחת דמות חדשה -----
-  sfx_star({ i = 0 } = {}) {
-    if (!this.begin(0.5, 2)) return;
-    const f = [1047, 1319, 1760][i] || 1047;
-    this.tone({ type: 'triangle', f0: f, dur: 0.3, peak: 0.08 });
-    this.tone({ type: 'sine', f0: f * 2, dur: 0.18, peak: 0.03, delay: 0.01 });
-    if (i === 2) this.tone({ type: 'sine', f0: f * 1.5, dur: 0.4, peak: 0.04, delay: 0.08 });
+  sfx_star({ i = 0 } = {}) { // פעמון רך ונמוך (בלי צלילים עיליים חדים). השלישי: אקורד קטן
+    if (!this.begin(0.7, 2)) return;
+    const f = [523, 659, 784][i] || 523;
+    this.tone({ type: 'sine', f0: f, dur: 0.55, peak: 0.07, attack: 0.02 });
+    this.tone({ type: 'sine', f0: f * 2, dur: 0.25, peak: 0.012, attack: 0.02 });
+    if (i === 2) this.tone({ type: 'sine', f0: f * 1.26, dur: 0.6, peak: 0.035, attack: 0.03, delay: 0.06 });
   }
 
   sfx_unlock() { // דמות חדשה נפתחה: עלייה חגיגית ונצנוץ
