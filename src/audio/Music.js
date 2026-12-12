@@ -109,8 +109,27 @@ const SONGS = {
     melody: { inst: 'lead', oct: 1, density: 0.45, seed: 79, vol: 0.4, wave: 'square' },
     challenge: { tom: '............x.xx', hat: '.x.x.x.x.x.x.x.x' },
   },
+  // מסיבת הסיום: שיר אחד של 10 שניות שמתנגן פעם אחת. בהתחלה שלושת הברים של פלורנטין (האוס, דמבו, דיסקו) נשמעים
+  // לסירוגין ומתאחדים, ואז כולם יחד, ובסוף "בום" אחרון יחד עם הלוגו
+  party: {
+    party: true,
+    bpm: 124, root: 53, scale: [0, 2, 3, 5, 7, 8, 10],
+    chords: [5, 6, 0, 3], // תיבות 1-4
+    endBar: 5, // בתיבה הזו: הקצב האחרון
+    bass: { pattern: '..x...x...x...x.', inst: 'subBass', oct: -2 },
+    harmony: { inst: 'stab', pattern: '..x.....x.x.....', oct: 0, vol: 0.45 },
+    pad: { vol: 0.3 },
+    melody: { inst: 'lead', oct: 1, density: 0.7, seed: 83, vol: 0.42, wave: 'square' },
+  },
 };
-export const MUSIC_LEVELS = Object.keys(SONGS);
+export const MUSIC_LEVELS = Object.keys(SONGS).filter((k) => !SONGS[k].party);
+// תיבה 0 של המסיבה: בכל פעמה גרוב של בר אחר, ובפעמה האחרונה כולם יחד
+const PARTY_GROOVES = [
+  { kick: 'x...', hat: '..x.' }, // האוס
+  { kick: 'x..x', clap: '..x.' }, // דמבו
+  { hat: 'xxxx', clap: 'x...' }, // דיסקו
+  { kick: 'x.x.', clap: '..x.', hat: 'xxxx' }, // כולם יחד
+];
 
 // מבנה השיר: חלקים של 8 תיבות, כדי שהמוזיקה לא תחזור על לופ קצר.
 // פתיחה קצרה פעם אחת (INTRO_BARS תיבות), ואז 7 חלקים שחוזרים (בערך שתי דקות עד שהשיר חוזר על עצמו).
@@ -182,6 +201,14 @@ export class Music {
     };
     this.step = 0;
     this.nextTime = this.ctx.currentTime + 0.1;
+    // המסיבה: המוזיקה "עולה מהרחוב": עמומה בהתחלה, ונפתחת עד סוף התיבה הראשונה
+    if (song.party) {
+      const f = this.tone.frequency;
+      const t0 = this.ctx.currentTime;
+      f.cancelScheduledValues(t0);
+      f.setValueAtTime(500, t0);
+      f.exponentialRampToValueAtTime(18000, t0 + 0.1 + (60 / song.bpm) * 4);
+    } else this.tone.frequency.setValueAtTime(18000, this.ctx.currentTime);
     const g = this.out.gain;
     g.cancelScheduledValues(this.ctx.currentTime);
     g.setValueAtTime(0.0001, this.ctx.currentTime);
@@ -244,7 +271,9 @@ export class Music {
     while (this.nextTime < this.ctx.currentTime + 0.15) {
       let t = this.nextTime;
       if (s.swing && this.step % 2 === 1) t += sixteenth * s.swing * 2;
-      this.playStep(this.step, t, sixteenth);
+      if (s.party) {
+        if (this.partyStep(this.step, t, sixteenth)) { clearInterval(this.timer); this.timer = null; return; }
+      } else this.playStep(this.step, t, sixteenth);
       this.nextTime += sixteenth;
       this.step++;
     }
@@ -316,6 +345,51 @@ export class Music {
       const m = s.melody;
       this.pitched(m.inst, t, mel.note + 12 * m.oct, sixteenth * mel.len, m.vol * (sec.soft ? 0.8 : 1), 0.8, detune, m);
     }
+  }
+
+  // מסיבת הסיום: מחזיר true אחרי הקצב האחרון
+  partyStep(step, t, sixteenth) {
+    const s = this.song;
+    const i = step % 16;
+    const bar = Math.floor(step / 16);
+    if (bar >= s.endBar) {
+      // הקצב האחרון: בעיטה, מצילה גדולה ואקורד מז'ור מלא שדועך
+      this.drum('kick', t, 1.3);
+      this.drum('clap', t, 1);
+      this.noiseHit(t, 1.6, 0.09, { f: 5000, f1: 9000 });
+      const big = [53, 57, 60, 65, 69]; // פה מז'ור: סוף שמח
+      for (const n of big) this.pitched('stab', t, n, 0.6, 0.9);
+      this.pad(t, big.map((n) => n - 12), 1.6, 0.6, 0);
+      this.pitched('lead', t, 77, 1.1, 0.5, 0.8, 0, s.melody);
+      this.bass('subBass', t, 41, 1.0, 0);
+      return true;
+    }
+    if (bar === 0) {
+      // ארבעה בתים: כל פעמה בר אחר, ואז כולם יחד. מעל: רעש שעולה
+      const g = PARTY_GROOVES[Math.floor(i / 4)];
+      for (const [inst, pat] of Object.entries(g)) if (pat[i % 4] === 'x') this.drum(inst, t, 0.9);
+      if (i === 0) this.noiseHit(t, sixteenth * 16, 0.035, { type: 'bandpass', f: 600, f1: 7000, q: 1.5 });
+      if (i === 0) this.pad(t, this.chordNotes(0).map((n) => n - 12), sixteenth * 16, 0.4, 0);
+      return false;
+    }
+    const chord = this.chordNotes(s.chords[(bar - 1) % s.chords.length]);
+    const last = bar === s.endBar - 1;
+    // תופים: בעיטה בכל פעמה (האוס), מחיאות של דמבו, מצלתיים בשש-עשריות (דיסקו)
+    if (i % 4 === 0) this.drum('kick', t, 1);
+    if (i === 4 || i === 12) this.drum('clap', t, 1);
+    if ('...x..x....x..x.'[i] === 'x') this.drum('clap', t, 0.45);
+    this.drum('hat', t, i % 2 ? 0.55 : 1);
+    // בתיבה האחרונה: תופים שמתגלגלים לקראת הסוף
+    if (last && i >= 8) this.drum('snare', t, 0.35 + (i - 8) * 0.08);
+    if (last && i >= 12) this.drum('snare', t + sixteenth / 2, 0.4 + (i - 12) * 0.1);
+    if (last && i === 0) this.noiseHit(t, sixteenth * 16, 0.04, { type: 'bandpass', f: 800, f1: 9000, q: 1.5 });
+    // בס, אקורדים, פד ומנגינה
+    if (s.bass.pattern[i] === 'x') this.bass('subBass', t, chord[0] - 24 + (i % 8 === 6 ? 12 : 0), sixteenth * 2, 0);
+    if (s.harmony.pattern[i] === 'x') chord.forEach((n) => this.pitched('stab', t, n, sixteenth * 2, s.harmony.vol / 1.5));
+    if (i === 0) this.pad(t, chord.map((n) => n - 12), sixteenth * 16, s.pad.vol, 0);
+    const mel = this.melodies.A[((bar - 1) % 8) * 16 + i];
+    if (mel) this.pitched('lead', t, mel.note + 12 * s.melody.oct, sixteenth * mel.len, s.melody.vol, 0.8, 0, s.melody);
+    return false;
   }
 
   // ---------- כלים ----------
