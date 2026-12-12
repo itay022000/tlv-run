@@ -126,6 +126,7 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
         <span class="portrait sm">${portraitSvg(ch.id)}</span>
         <span class="chip-text"><small>הדמות שלך</small><b>${ch.name}</b></span>
         <span class="chip-change">החלפה</span>
+        ${save.data.newChars?.length ? '<span class="new-badge">חדש!</span>' : ''}
       </button>
     </footer>
   `);
@@ -175,6 +176,8 @@ function lockStatus(save, c) {
 
 export function charactersScreen({ save, level, onBack, onStart }) {
   let current = save.data.character;
+  const fresh = save.data.newChars || []; // דמויות שנפתחו ועוד לא נראו: מסומנות בפעם הזו, ואז הסימון יורד
+  save.clearNewChars();
   const s = el('screen chars-screen', `
     ${header('בחירת דמות', `לשלב: ${level.name}`)}
     <div class="chars-body scrollable">
@@ -185,10 +188,10 @@ export function charactersScreen({ save, level, onBack, onStart }) {
           return `<button class="char-tile ${open ? '' : 'locked'}" role="radio" data-id="${c.id}" aria-label="${c.name}${open ? '' : ', נעולה'}">
             <span class="portrait">${portraitSvg(c.id)}</span>
             ${open ? '' : `<span class="tile-lock">${ICONS.lock}</span>`}
+            ${fresh.includes(c.id) ? '<span class="new-badge">חדש!</span>' : ''}
           </button>`;
         }).join('')}
       </div>
-      <p class="tag-temp">היתרונות והמראה של הדמויות ייכנסו למשחק בשלב בנייה 11</p>
     </div>
     <footer class="screen-foot">
       <button class="btn main-btn wide" data-act="start"></button>

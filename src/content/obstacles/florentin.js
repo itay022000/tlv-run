@@ -204,7 +204,7 @@ function groupDef(size) {
       root.userData = { variants, door };
       return root;
     },
-    animate(root, { dist, time, data, speed }) {
+    animate(root, { dist, time, data, speed, warnExtra }) {
       const C = P().challenge;
       const u = root.userData;
       const g = u.variants[data.variant % u.variants.length];
@@ -214,7 +214,7 @@ function groupDef(size) {
       g.position.z = -walk(dist);
       animatePartyGroup(g, time + (data.variant + size) * 0.7);
       // הדלת: בקיר שבצד של החבורה, במקום שבו היא הייתה כשהמוזיקה התחילה
-      const warnDist = C.warnSeconds * Math.max(1, speed);
+      const warnDist = (C.warnSeconds + (warnExtra || 0)) * Math.max(1, speed);
       const laneX = (data.lanes[0] - 1) * CONFIG.lanes.width;
       u.door.position.set(data.side * WALL_X - laneX, 0, -walk(warnDist) - C.doorBehindMeters);
       u.door.scale.x = data.side;

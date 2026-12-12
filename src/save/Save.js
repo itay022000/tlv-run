@@ -103,6 +103,7 @@ export class Save {
       if (this.isUnlocked(ch.id)) continue;
       if (this.achieved(ch) && this.data.levels[ch.level]?.done) {
         this.data.unlocked.push(ch.id);
+        this.data.newChars = [...(this.data.newChars || []), ch.id]; // מסומנות "חדש!" עד שנכנסים למסך הדמויות
         added.push(ch);
       }
     }
@@ -137,6 +138,7 @@ export class Save {
   }
 
   setCharacter(id) { this.data.character = id; this.write(); }
+  clearNewChars() { if (this.data.newChars?.length) { this.data.newChars = []; this.write(); } }
   setSelectedLevel(id) { this.data.selectedLevel = id; this.write(); }
   setSettings(patch) { Object.assign(this.data.settings, patch); this.write(); }
   setTestUnlock(on) { this.data.testUnlock = on; this.write(); }

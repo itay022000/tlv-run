@@ -344,8 +344,12 @@ export class World {
   }
 
   buildRunnerView() {
-    this.runnerView = buildRunner();
-    this.scene.add(this.runnerView.root);
+    // מחזיק קבוע (המגן, הסקייטבורד והמגנט נתלים עליו), והדמות עצמה בתוכו: מתחלפת לפי הדמות שנבחרה
+    const holder = new THREE.Group();
+    this.character = null;
+    this.runnerView = { root: holder, animate: (state, dt) => this.charView.animate(state, dt) };
+    this.setCharacter('runner');
+    this.scene.add(holder);
     // מה שרואים על הדמות כשבונוס פעיל
     this.shieldBubble = buildShieldBubble();
     this.shieldBubble.visible = false;
@@ -364,6 +368,15 @@ export class World {
       this.runnerBox = new THREE.Box3Helper(new THREE.Box3(), 0x00ff66);
       this.scene.add(this.runnerBox);
     }
+  }
+
+  // הדמות שרצה בשלב (שלב בנייה 11): כל דמות עם המודל שלה
+  setCharacter(id) {
+    if (id === this.character) return;
+    if (this.charView) this.runnerView.root.remove(this.charView.root);
+    this.character = id;
+    this.charView = buildRunner(id);
+    this.runnerView.root.add(this.charView.root);
   }
 
   // ---------- מכשולים ופריטים ----------
@@ -571,6 +584,7 @@ export class World {
           runnerX: runner.x - a.mesh.position.x, // יחסית למרכז המכשול
           speed,
           data: a.data,
+          warnExtra: this.warnExtra || 0, // ההיפסטר: אזהרות שנראות (כמו הדלת של הבר) מגיעות מוקדם יותר
         });
       }
       if (a.knock) {
@@ -641,6 +655,7 @@ export class World {
       vy: runner.vy,
       lean: runner.lean,
       riding: this.activeBonus?.type === 'skate',
+      lowSlide: this.lowSlide,
     }, dt);
     this.updateBonusLook(dt);
     // הבהוב בזמן מעידה / חסינות
