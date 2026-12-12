@@ -232,9 +232,8 @@ export class Audio {
     this.tone({ type: 'sine', f0: 1500, f1: 2100, dur: 0.16, peak: 0.07, attack: 0.02, delay, pan });
     this.tone({ type: 'sine', f0: 1700, f1: 2500, dur: 0.24, peak: 0.07, attack: 0.02, delay: delay + 0.22, pan });
   }
-  cue_ref(pan, delay) { // שריקת שיפוט קצרה, עם רטט
-    this.tone({ type: 'square', f0: 2600, f1: 2550, dur: 0.22, peak: 0.025, delay, pan });
-    this.tone({ type: 'sine', f0: 2650, f1: 2600, dur: 0.22, peak: 0.04, delay, pan });
+  cue_smash(pan, delay) { // האלוף: "טק" חזק של מכת מטקות (ה"בום" מגיע אחריו, ב-sfx_champion)
+    this.tak(delay, pan, 0.16, 1150);
   }
   cue_clap(pan, delay) { // מחיאת כפיים כפולה של רוכל
     [0, 0.13].forEach((d) => {
@@ -444,8 +443,7 @@ export class Audio {
   sfx_champion() { // האלוף בספידו: "הופ!" ואז "בום" עמוק של מכה חזקה
     this.say('champion', { pan: 0.4 });
     if (!this.begin(1.0, 2)) return;
-    this.tak(0.55, 0.3, 0.14, 1100);
-    this.tone({ type: 'sine', f0: 120, f1: 45, dur: 0.45, peak: 0.22, delay: 0.56 });
+    this.tone({ type: 'sine', f0: 120, f1: 45, dur: 0.45, peak: 0.22, delay: 0.03 });
   }
 
   // ----- רוטשילד -----
