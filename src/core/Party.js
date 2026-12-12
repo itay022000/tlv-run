@@ -156,6 +156,7 @@ function dance(d, beat, t) {
       legs[0].rotation.z = Math.max(0, half) * 0.12;
       legs[1].rotation.z = Math.min(0, half) * 0.12;
       head.rotation.z = -half * 0.1;
+      head.rotation.x = 0.35; // מרימה את הראש, כדי שהמצחייה לא תסתיר את הפנים
       break;
     }
     case 'hitech': {
