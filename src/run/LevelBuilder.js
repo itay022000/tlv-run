@@ -69,6 +69,13 @@ export function buildLevel(level, seed, opts = {}) {
       if (kind === 'low') main.lanes = allLanes.filter((l) => l !== personLane);
       main.combo = true;
       main.avoidLanes = [personLane];
+      // כשהאדם באמצע, שני הנתיבים האחרים לא צמודים: שני מכשולים נפרדים, אחד בכל צד,
+      // ולא מכשול אחד רחב שנראה כאילו הוא חוסם גם את האמצע
+      if (main.lanes.length === 2 && main.lanes[1] - main.lanes[0] > 1) {
+        const right = main.lanes[1];
+        main.lanes = [main.lanes[0]];
+        obstacles.push({ d, kind, def, lanes: [right], combo: true, avoidLanes: [personLane] });
+      }
       const pdef = level.pickBlock ? level.pickBlock({ p, lanes: 1, rnd }) : level.obstacles.block;
       obstacles.push({ d, kind: 'block', def: pdef, lanes: [personLane], combo: true });
       combosLeft--;
