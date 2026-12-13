@@ -12,7 +12,7 @@ export const rothschild = {
   steps: 'gravel', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 3,
   name: 'רוטשילד ולב העיר',
-  item: { name: 'קפה הפוך', plural: 'כוסות הפוך' },
+  item: { name: 'קפה', plural: 'כוסות קפה' },
   obstacles: rothschildObstacles,
   // מי בא ממול: אופניים וקורקינטים, ובהמשך גם רוכבים ממהרים
   pickBlock: pickRider,

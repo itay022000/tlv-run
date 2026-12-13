@@ -37,21 +37,21 @@ export const leash = {
   buildObject(width) {
     const root = new THREE.Group();
     const half = width / 2;
-    // הכלב משמאל, מושך הצידה; הבעלים מימין, מחזיקים את הרצועה ביד מורדת
+    // הכלב משמאל והבעלים מימין, בדיוק על קווי הנתיב (לא בתוך הנתיבים השכנים, כדי לא לבלבל).
+    // הכלב עומד לאורך המסלול ופונה אל הרץ, והבעלים פונה אל הכלב: שניהם צרים לרוחב
     const n = Math.round(width / CONFIG.lanes.width);
     const dog = buildDog({ breed: pick(RUN_BREEDS, n + 2) });
-    dog.position.set(-half - 0.15, 0, 0);
-    dog.rotation.y = -Math.PI / 2;
+    dog.position.set(-half, 0, -0.3);
     root.add(dog);
     const owner = person(n + 3, { hat: n === 1 ? 'cap' : null, capColor: '#12A4B4' });
-    owner.position.set(half + 0.25, 0, 0);
+    owner.position.set(half, 0, 0);
     owner.rotation.y = -Math.PI / 2; // מסתכל לכיוון הכלב
     const { arms } = owner.userData.person;
     arms[0].rotation.x = -0.5;
     arms[1].rotation.x = -0.5;
     root.add(owner);
-    const collarY = 0.66 * dog.userData.dog.scale;
-    root.add(mesh(leashGeo(-half + 0.15, collarY, half - 0.05, 0.78, 0.18)));
+    const collarY = 0.6 * dog.userData.dog.scale;
+    root.add(mesh(leashGeo(-half + 0.08, collarY, half - 0.3, 0.78, 0.18)));
     root.userData = { dog, owner };
     return root;
   },

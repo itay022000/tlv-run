@@ -244,7 +244,7 @@ export function buildHabimaChunk(length, rnd) {
   return buildRothschildChunk(length, 1, rnd, true);
 }
 
-// כוס קפה הפוך: הפריט לאיסוף. כמו הסמל במונה: כוס נייר לבנה שמתרחבת למעלה, שרוול חום ומכסה
+// כוס קפה: הפריט לאיסוף. כמו הסמל במונה: כוס נייר לבנה שמתרחבת למעלה, שרוול חום ומכסה
 export function buildCoffeeCup() {
   const parts = [];
   parts.push(cyl(0.2, 0.15, 0.5, '#FFFFFF', 10, 0, -0.42, 0)); // הכוס
