@@ -37,25 +37,42 @@ export const leash = {
   buildObject(width) {
     const root = new THREE.Group();
     const half = width / 2;
-    // הכלב משמאל והבעלים מימין, בדיוק על קווי הנתיב (לא בתוך הנתיבים השכנים, כדי לא לבלבל).
-    // הכלב עומד לאורך המסלול ופונה אל הרץ, והבעלים פונה אל הכלב: שניהם צרים לרוחב
     const n = Math.round(width / CONFIG.lanes.width);
     const dog = buildDog({ breed: pick(RUN_BREEDS, n + 2) });
-    dog.position.set(-half, 0, -0.3);
     root.add(dog);
     const owner = person(n + 3, { hat: n === 1 ? 'cap' : null, capColor: '#12A4B4' });
-    owner.position.set(half, 0, 0);
-    owner.rotation.y = -Math.PI / 2; // מסתכל לכיוון הכלב
     const { arms } = owner.userData.person;
     arms[0].rotation.x = -0.5;
     arms[1].rotation.x = -0.5;
     root.add(owner);
-    const collarY = 0.6 * dog.userData.dog.scale;
-    root.add(mesh(leashGeo(-half + 0.08, collarY, half - 0.3, 0.78, 0.18)));
-    root.userData = { dog, owner };
+    const leashMesh = mesh(new THREE.BufferGeometry());
+    root.add(leashMesh);
+    root.userData = { dog, owner, half, leashMesh, side: null };
+    leash.layout(root, 'mid');
     return root;
   },
-  animate(root, { time, seed }) {
+  // המיקום של הכלב והבעלים תלוי בנתיב: בנתיב צדדי (או על כל הרוחב) הבעלים עומדים מחוץ לשביל,
+  // והכלב על קו הנתיב הפנימי. בנתיב האמצעי שניהם על קווי הנתיב. כך אף אחד מהם לא נראה כאילו הוא חוסם נתיב
+  layout(root, side) {
+    const u = root.userData;
+    if (u.side === side) return;
+    u.side = side;
+    const out = CONFIG.leash.ownerOutside;
+    const dir = side === 'left' ? -1 : 1; // לאיזה צד יוצאים הבעלים
+    const ownerX = side === 'mid' ? u.half : dir * (u.half + out);
+    const dogX = -dir * u.half;
+    u.dog.position.set(dogX, 0, -0.3);
+    u.owner.position.set(ownerX, 0, 0);
+    u.owner.rotation.y = -dir * Math.PI / 2; // מסתכלים לכיוון הכלב
+    const collarY = 0.6 * u.dog.userData.dog.scale;
+    u.leashMesh.geometry.dispose();
+    u.leashMesh.geometry = leashGeo(dogX + dir * 0.08, collarY, ownerX - dir * 0.3, 0.78, 0.18);
+  },
+  animate(root, { time, seed, data }) {
+    const lanes = data.lanes;
+    const last = CONFIG.lanes.count - 1;
+    const side = lanes.includes(last) ? 'right' : lanes.includes(0) ? 'left' : 'mid';
+    leash.layout(root, side);
     wag(root.userData.dog, time + seed);
     const { arms } = root.userData.owner.userData.person;
     arms[1].rotation.z = Math.sin(time * 3 + seed) * 0.08; // מושך קצת בחזרה
