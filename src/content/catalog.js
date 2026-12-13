@@ -69,16 +69,16 @@ export const CHARACTERS = [
     look: 'בגדים שחורים, שיער צבוע ופרצוף חמוץ',
     perk: 'גלישה ארוכה ונמוכה יותר: עוברת שני מכשולים גבוהים בגלישה אחת',
     tagline: 'אני פה רק כי אין איפה לשבת.',
-    condition: `מסיימים כל אחד מ-${LEVEL_CATALOG.length} השלבים בלי לאבד אף לב, כל שלב בנפרד`,
-    progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.flawless).length, need: LEVEL_CATALOG.length }),
+    condition: `עוברים את כל ${LEVEL_CATALOG.length} אתגרי הדקה ה-90 בלי פגיעה, כל אתגר בנפרד`,
+    progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.cleanChallenge).length, need: LEVEL_CATALOG.length }),
   },
   {
     id: 'hipster', name: 'ההיפסטר', level: 'florentin',
     look: 'זקן מלא, פקעת שיער ומשקפיים עגולים',
     perk: 'סימן אזהרה על הרצפה לפני כל מכשול, והאזהרות מגיעות שנייה מוקדם יותר',
     tagline: 'המכשולים? מכיר אותם מהדמו.',
-    condition: 'עוברים את כל 7 אתגרי הדקה ה-90 בלי פגיעה, כל אתגר בנפרד',
-    progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.cleanChallenge).length, need: 7 }),
+    condition: `מסיימים כל אחד מ-${LEVEL_CATALOG.length} השלבים בלי לאבד אף לב, כל שלב בנפרד`,
+    progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.flawless).length, need: LEVEL_CATALOG.length }),
   },
 ];
 
