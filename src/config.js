@@ -348,6 +348,7 @@ export const CONFIG = {
       checkpointClearSeconds: 1.5,
       tripSeconds: 1, // משך מעידה בשלב (האפיון: 1)
       speed: 13.4, // מהירות הריצה (מ'/ש'). ביפו: 12.8
+      trailEverySeconds: 2.8, // שובל פריטים כל כך-וכך שניות: השלב צפוף, אז בתדירות גבוהה יותר (כ-100 פריטים, כמו בשאר השלבים)
       // מכשולים משולבים: רוכל יחד עם ארגזים או יריעה. כמו בשלבים הקודמים: מעט, ורק בחצי השני של השלב
       combos: { fromFraction: 0.5, max: 3, minGapSeconds: 8, chance: 0.5 },
       mix: { low: 0.34, high: 0.3, block: 0.36 },
@@ -426,7 +427,7 @@ export const CONFIG = {
       combos: { fromFraction: 0.5, max: 3, minGapSeconds: 8, chance: 0.5 },
       mix: { low: 0.34, high: 0.3, block: 0.36 },
       fullWidthChance: 0.3, // ארגזי בירה / שרשרת נורות על כל הנתיבים
-      trailEverySeconds: 2.3, // שובל פריטים כל כך-וכך שניות (ברירת המחדל: items.trailEverySeconds). השלב צפוף, אז שובלים בתדירות גבוהה יותר
+      trailEverySeconds: 1.95, // שובל פריטים כל כך-וכך שניות (ברירת המחדל: items.trailEverySeconds). השלב צפוף, אז שובלים בתדירות גבוהה יותר (כ-100 פריטים)
       // אתגר הדקה ה-90: שלוש לפנות בוקר
       challenge: {
         leadInSeconds: 1.8, // מתחילת האתגר ועד החבורה הראשונה
