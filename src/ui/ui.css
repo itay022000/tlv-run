@@ -254,6 +254,7 @@ html, body {
   animation: count 0.9s ease-out;
 }
 @keyframes count { from { transform: scale(1.8); opacity: 0; } 30% { opacity: 1; } }
+.countdown.resume-note { font-size: 40px; }
 
 /* הודעה קצרה בעולם (נקודת שמירה) */
 .toast {

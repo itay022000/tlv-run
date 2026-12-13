@@ -82,19 +82,10 @@ export function showOops(root) {
   };
 }
 
-// ספירה לאחור: steps מספרים (למשל 2, 1) שמתחלקים שווה על פני seconds שניות
-export function showCountdown(root, seconds, steps, onTick, onDone) {
-  const el = overlay(root, 'clear', '');
-  let n = steps;
-  const ms = (seconds * 1000) / steps;
-  const tick = () => {
-    if (n <= 0) { el.remove(); onDone(); return; }
-    el.innerHTML = `<div class="countdown">${n}</div>`;
-    onTick?.(n);
-    n--;
-    el._t = setTimeout(tick, ms);
-  };
-  tick();
+// הודעה קצרה לפני שהריצה ממשיכה (אחרי סיבוב הטלפון בחזרה לתצוגה אנכית)
+export function showResumeNotice(root, seconds, text, onDone) {
+  const el = overlay(root, 'clear', `<div class="countdown resume-note">${text}</div>`);
+  el._t = setTimeout(() => { el.remove(); onDone(); }, seconds * 1000);
   return { cancel() { clearTimeout(el._t); el.remove(); } };
 }
 
