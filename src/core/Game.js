@@ -445,7 +445,7 @@ export class Game {
 
   countdownThenRun() {
     if (this.state !== 'paused' || this.pauseEl) return;
-    this.countdown = Screens.showCountdown(this.ui, CONFIG.ui.resumeCountdownSeconds, () => this.audio.play('tick'), () => {
+    this.countdown = Screens.showCountdown(this.ui, CONFIG.ui.resumeCountdownSeconds, CONFIG.ui.resumeCountdownSteps, () => this.audio.play('tick'), () => {
       this.countdown = null;
       if (!this.rotateOverlay && this.state === 'paused' && !this.pauseEl) {
         this.state = this.pausedFrom || 'running';

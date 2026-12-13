@@ -82,15 +82,17 @@ export function showOops(root) {
   };
 }
 
-export function showCountdown(root, seconds, onTick, onDone) {
+// ספירה לאחור: steps מספרים (למשל 2, 1) שמתחלקים שווה על פני seconds שניות
+export function showCountdown(root, seconds, steps, onTick, onDone) {
   const el = overlay(root, 'clear', '');
-  let n = seconds;
+  let n = steps;
+  const ms = (seconds * 1000) / steps;
   const tick = () => {
     if (n <= 0) { el.remove(); onDone(); return; }
     el.innerHTML = `<div class="countdown">${n}</div>`;
     onTick?.(n);
     n--;
-    el._t = setTimeout(tick, 800);
+    el._t = setTimeout(tick, ms);
   };
   tick();
   return { cancel() { clearTimeout(el._t); el.remove(); } };
