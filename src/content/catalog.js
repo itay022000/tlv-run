@@ -31,7 +31,7 @@ export const CHARACTERS = [
   },
   {
     id: 'lifeguard', name: 'המצילה', level: 'promenade',
-    look: 'חולצת "מציל" אדומה, מכנסיים קצרים ומשרוקית',
+    look: 'גופייה אדומה, מצחייה, קוקו ומצוף הצלה',
     perk: 'המגן נמשך 7 שניות במקום 5',
     tagline: 'חסינה כמו קרם הגנה 50.',
     condition: `אוספים ${U.lifeguardItems} פריטים בסך הכל`,
@@ -55,7 +55,7 @@ export const CHARACTERS = [
   },
   {
     id: 'grandma', name: 'הסבתא מהשוק', level: 'carmel',
-    look: 'שמלה פרחונית, מטפחת ועגלת קניות משובצת',
+    look: 'פקעת אפורה, קרדיגן ורוד, שמלה פרחונית ועגלה משובצת',
     perk: 'אוספת גם פריטים מהנתיב הסמוך כשהיא עוברת לידם',
     tagline: 'הידיים הכי ארוכות בשוק.',
     condition: `לפחות ${U.grandmaStars} כוכבים בכל אחד מ-${U.grandmaLevels} השלבים הראשונים`,
