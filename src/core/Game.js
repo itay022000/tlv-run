@@ -89,15 +89,7 @@ export class Game {
     this.input.onCommand((cmd) => {
       if (cmd === 'pause') this.pause();
     });
-    // משפט של דמות במשחק: בועה מעליו, מהצד שלו (גם למי שמשחק בלי סאונד)
-    this.audio.onSpeak = (text, { pan, seconds }) => {
-      if (!['running', 'intro', 'finishing'].includes(this.state)) return;
-      this.speechEl?.remove();
-      const T = Math.max(CONFIG.audio.speechMinSeconds, seconds + 0.5, text.length * CONFIG.audio.speechSecondsPerChar);
-      const el = Screens.showBubble(this.ui, text, { seconds: T, tone: 'speech' });
-      el.style.left = `${50 + Math.max(-1, Math.min(1, pan)) * 18}%`;
-      this.speechEl = el;
-    };
+    // בלי בועות משפטים במשחק (החלטה 79): נשארים רק צלילי האזהרה
   }
 
   // המוזיקה עוקבת אחרי מצב המשחק: מתחילה עם הריצה, נעצרת בהשהיה, ונגמרת בקו הסיום או ביציאה

@@ -219,7 +219,6 @@ export class Audio {
       this[`cue_${c}`](pan, delay);
       this.duckMusic(delay + 0.7);
     }
-    if (this.onSpeak) setTimeout(() => this.onSpeak(line, { pan, seconds: dur }), delay * 1000);
     return dur;
   }
 
