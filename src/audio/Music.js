@@ -214,6 +214,7 @@ export class Music {
     }
     const song = SONGS[levelId];
     this.stop(true);
+    this.setChallenge(false); // שיר חדש מתחיל בעוצמה מלאה
     if (!song) return;
     this.song = song;
     this.levelId = levelId;
@@ -278,10 +279,20 @@ export class Music {
     if (this.song?.glitchy) this.tone.frequency.setTargetAtTime(18000 - 14000 * p * p, this.ctx.currentTime, 0.3);
   }
 
-  setChallenge(on) { this.challenge = on; }
+  // באתגר: המוזיקה יורדת לעוצמה קבועה לכל האתגר (כדי שהאזהרות יבלטו), בלי לרדת ולעלות עם כל צליל
+  setChallenge(on) {
+    if (on === this.challenge) return;
+    this.challenge = on;
+    const t = this.ctx.currentTime;
+    const g = this.duckGain.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(on ? CONFIG.audio.challengeMusicLevel : 1, t + 0.8);
+  }
 
   // הנמכה לרגע, כדי שאזהרה תבלוט מעל המוזיקה
   duck(seconds = 0.8) {
+    if (this.challenge) return; // באתגר העוצמה כבר נמוכה וקבועה
     const t = this.ctx.currentTime;
     const g = this.duckGain.gain;
     g.cancelScheduledValues(t);
