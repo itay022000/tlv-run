@@ -58,10 +58,10 @@ export const CHARACTERS = [
     look: 'פקעת אפורה, קרדיגן ורוד, שמלה פרחונית ועגלה משובצת',
     perk: 'אוספת גם פריטים מהנתיב הסמוך כשהיא עוברת לידם',
     tagline: 'הידיים הכי ארוכות בשוק.',
-    condition: `לפחות ${U.grandmaStars} כוכבים בכל אחד מ-${U.grandmaLevels} השלבים הראשונים`,
+    condition: `${U.grandmaStars} כוכבים בכל אחד מ-${LEVEL_CATALOG.length} השלבים`,
     progress: (s) => ({
-      have: LEVEL_CATALOG.slice(0, U.grandmaLevels).filter((l) => (s.levels[l.id]?.stars || 0) >= U.grandmaStars).length,
-      need: U.grandmaLevels,
+      have: LEVEL_CATALOG.filter((l) => (s.levels[l.id]?.stars || 0) >= U.grandmaStars).length,
+      need: LEVEL_CATALOG.length,
     }),
   },
   {
@@ -69,8 +69,8 @@ export const CHARACTERS = [
     look: 'בגדים שחורים, שיער צבוע ופרצוף חמוץ',
     perk: 'גלישה ארוכה ונמוכה יותר: עוברת שני מכשולים גבוהים בגלישה אחת',
     tagline: 'אני פה רק כי אין איפה לשבת.',
-    condition: 'מסיימים את הסנטר בלי לאבד אף לב',
-    progress: (s) => ({ have: s.levels.dizengoff?.flawless ? 1 : 0, need: 1 }),
+    condition: `מסיימים כל אחד מ-${LEVEL_CATALOG.length} השלבים בלי לאבד אף לב, כל שלב בנפרד`,
+    progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.flawless).length, need: LEVEL_CATALOG.length }),
   },
   {
     id: 'hipster', name: 'ההיפסטר', level: 'florentin',
