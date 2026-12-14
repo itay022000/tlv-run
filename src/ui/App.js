@@ -75,7 +75,7 @@ export class App {
         save: this.save,
         // ישר לשלב (או לדמו, בפעם הראשונה) עם הדמות שבכרטיס. הכרטיס עצמו פותח את בחירת הדמות
         onPlay: (l) => { this.click(); this.startGame(l, this.save.data.character); },
-        onCharacters: (l) => { this.click(); this.go('chars', { level: l.def ? l : levelMeta('harbor') }); },
+        onCharacter: () => this.click(),
         onAchievements: () => { this.click(); this.go('achievements'); },
         onSettings: () => { this.click(); this.go('settings'); },
         onTraining: () => this.practice(),

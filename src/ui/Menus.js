@@ -3,6 +3,7 @@
 import { LEVEL_CATALOG, CHARACTERS, characterById, levelMeta, totalItems } from '../content/catalog.js';
 import { logoSvg, ICONS, smallStar, ITEM_ICONS } from './icons.js';
 import { portraitSvg } from './portraits.js';
+import { pushKeys, isBack } from './keys.js';
 
 const el = (cls, html) => {
   const d = document.createElement('div');
@@ -60,7 +61,7 @@ function smoothPath(pts) {
 }
 
 // לחיצה על שלב מתחילה אותו מיד. השלב האחרון ששוחק מודגש ("אתם כאן"). הפס התחתון: כרטיס הדמות בלבד
-export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettings, onTraining, notice }) {
+export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSettings, onTraining, notice }) {
   const data = save.data;
   const selected = levelMeta(data.selectedLevel) || LEVEL_CATALOG[0];
   const ch = characterById(data.character);
@@ -149,13 +150,82 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
     if (!l.def) { say(`${l.name}: בקרוב`); return; }
     onPlay(l); // לחיצה אחת: רצים
   }));
-  s.querySelector('[data-act=chars]').addEventListener('click', () => onCharacters(selected));
+  // בחירת דמות בתוך המפה: חלונית מתחתית המסך. לחיצה על דמות פתוחה בוחרת וסוגרת, ואז לוחצים על שלב
+  s.querySelector('[data-act=chars]').addEventListener('click', () => openCharSheet(s, save, (id) => {
+    onCharacter(id);
+    const c = characterById(id);
+    const chip = s.querySelector('[data-act=chars]');
+    chip.querySelector('.portrait').innerHTML = portraitSvg(c.id);
+    chip.querySelector('.chip-text b').textContent = c.name;
+    chip.setAttribute('aria-label', `בחירת דמות: ${c.name}`);
+    chip.querySelector('.new-badge')?.remove();
+  }));
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
   if (notice) setTimeout(() => say(notice), 300); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
   s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');
   return s;
+}
+
+// ---------- חלונית בחירת דמות (במפה) ----------
+function openCharSheet(screen, save, onPick) {
+  let current = save.data.character;
+  const fresh = save.data.newChars || [];
+  save.clearNewChars();
+  const wrap = el('char-sheet-wrap', `
+    <div class="char-sheet-backdrop" data-act="close"></div>
+    <div class="char-sheet" role="dialog" aria-label="בחירת דמות">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-strip" role="radiogroup" aria-label="דמויות">
+        ${CHARACTERS.map((c) => {
+          const open = save.isUnlocked(c.id);
+          return `<button class="char-tile ${open ? '' : 'locked'}" role="radio" data-id="${c.id}" aria-label="${c.name}${open ? '' : ', נעולה'}">
+            <span class="portrait">${portraitSvg(c.id)}</span>
+            ${open ? '' : `<span class="tile-lock">${ICONS.lock}</span>`}
+            ${fresh.includes(c.id) ? '<span class="new-badge">חדש!</span>' : ''}
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="sheet-info"></div>
+    </div>
+  `);
+  const info = wrap.querySelector('.sheet-info');
+  const render = (id) => {
+    const c = characterById(id);
+    const open = save.isUnlocked(c.id);
+    info.innerHTML = `
+      <h2>${c.name}</h2>
+      <p class="tagline">"${c.tagline}"</p>
+      ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c)}`;
+    wrap.querySelectorAll('.char-tile').forEach((t) => {
+      const on = t.dataset.id === id;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  };
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    popKeys();
+    wrap.classList.add('out');
+    setTimeout(() => wrap.remove(), 220);
+  };
+  const popKeys = pushKeys((e) => { if (isBack(e)) { close(); return true; } return false; });
+  wrap.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
+    const id = t.dataset.id;
+    render(id);
+    if (!save.isUnlocked(id)) return; // נעולה: רק מראים את התנאי
+    current = id;
+    save.setCharacter(id);
+    onPick(id);
+    setTimeout(close, 260); // רגע לראות את הבחירה
+  }));
+  wrap.querySelector('[data-act=close]').addEventListener('click', close);
+  render(current);
+  screen.appendChild(wrap);
+  wrap.querySelector('.char-tile.on')?.focus();
 }
 
 // ---------- בחירת דמות ----------
