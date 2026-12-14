@@ -176,7 +176,10 @@ function openCharSheet(screen, save, onPick) {
   const wrap = el('char-sheet-wrap', `
     <div class="char-sheet-backdrop" data-act="close"></div>
     <div class="char-sheet" role="dialog" aria-label="בחירת דמות">
-      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <b>בחירת דמות</b>
+        <button class="btn small sheet-close" data-act="done">סגירה</button>
+      </div>
       <div class="sheet-strip" role="radiogroup" aria-label="דמויות">
         ${CHARACTERS.map((c) => {
           const open = save.isUnlocked(c.id);
@@ -219,10 +222,10 @@ function openCharSheet(screen, save, onPick) {
     if (!save.isUnlocked(id)) return; // נעולה: רק מראים את התנאי
     current = id;
     save.setCharacter(id);
-    onPick(id);
-    setTimeout(close, 260); // רגע לראות את הבחירה
+    onPick(id); // נבחרת מיד, והחלונית נשארת פתוחה כדי לקרוא על הדמויות
   }));
   wrap.querySelector('[data-act=close]').addEventListener('click', close);
+  wrap.querySelector('[data-act=done]').addEventListener('click', close);
   render(current);
   screen.appendChild(wrap);
   wrap.querySelector('.char-tile.on')?.focus();
@@ -238,10 +241,13 @@ function progressHtml(save, c) {
     <span class="bar-num ltr">${have}/${p.need}</span>`;
 }
 
+// חוק כללי: דמות נפתחת רק כשמשיגים את ההישג וגם עוברים את השלב שלה
+const levelGate = (save, c) => (save.data.levels[c.level]?.done ? '' : `, וגם לעבור את ${levelMeta(c.level).name}`);
+
 function lockStatus(save, c) {
   if (save.isUnlocked(c.id)) return '';
   if (save.achieved(c)) return `<p class="lock-note gold">ההישג הושג! הדמות תיפתח כשתסיימו את ${levelMeta(c.level).name}</p>`;
-  return `<p class="lock-note">${ICONS.lock}<span>${c.condition}</span></p>${progressHtml(save, c)}`;
+  return `<p class="lock-note">${ICONS.lock}<span>${c.condition}${levelGate(save, c)}</span></p>${progressHtml(save, c)}`;
 }
 
 export function charactersScreen({ save, level, onBack, onStart }) {
@@ -321,7 +327,7 @@ export function achievementsScreen({ save, onBack }) {
       ? `<p class="ok">${ICONS.check}<span>${c.id === 'runner' ? 'זמין מההתחלה' : 'נפתחה'}</span></p>`
       : save.achieved(c)
         ? `<p class="lock-note gold">ההישג הושג! תיפתח כשתסיימו את ${levelMeta(c.level).name}</p>`
-        : `<p class="cond">${c.condition}</p>${progressHtml(save, c)}`;
+        : `<p class="cond">${c.condition}${levelGate(save, c)}</p>${progressHtml(save, c)}`;
     return `<li class="char-row ${open ? '' : 'locked'}">
       <span class="portrait sm">${portraitSvg(c.id)}</span>
       <div><b>${c.name}</b>${status}</div>
