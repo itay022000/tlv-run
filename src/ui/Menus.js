@@ -258,12 +258,13 @@ function lockStatus(save, c) {
   return howTo(save, c);
 }
 
-export function charactersScreen({ save, level, onBack, onStart }) {
+// afterEnd: נכנסים ישר ממסך סיום שלב. אז יש מעבר לשלב הבא (אם יש), ריצה חוזרת ומפה
+export function charactersScreen({ save, level, onBack, onStart, afterEnd = false, next = null, onNext, onMap }) {
   let current = save.data.character;
   const fresh = save.data.newChars || []; // דמויות שנפתחו ועוד לא נראו: מסומנות בפעם הזו, ואז הסימון יורד
   save.clearNewChars();
   const s = el('screen chars-screen', `
-    ${header('בחירת דמות', `לשלב: ${level.name}`)}
+    ${header('בחירת דמות', afterEnd ? '' : `לשלב: ${level.name}`)}
     <div class="chars-body scrollable">
       <div class="hero-card card"></div>
       <div class="char-grid" role="radiogroup" aria-label="דמויות">
@@ -278,11 +279,16 @@ export function charactersScreen({ save, level, onBack, onStart }) {
       </div>
     </div>
     <footer class="screen-foot">
-      <button class="btn main-btn wide" data-act="start"></button>
+      ${next ? '<button class="btn main-btn wide" data-act="next"></button>' : ''}
+      ${afterEnd ? `<div class="btn-row chars-after">
+        <button class="btn ${next ? 'secondary' : 'main-btn'}" data-act="start"></button>
+        <button class="btn ghost" data-act="map">מפה</button>
+      </div>` : '<button class="btn main-btn wide" data-act="start"></button>'}
     </footer>
   `);
   const hero = s.querySelector('.hero-card');
   const startBtn = s.querySelector('[data-act=start]');
+  const nextBtn = s.querySelector('[data-act=next]');
   const render = () => {
     const c = characterById(current);
     const open = save.isUnlocked(c.id);
@@ -301,7 +307,9 @@ export function charactersScreen({ save, level, onBack, onStart }) {
       t.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     startBtn.disabled = !open;
-    startBtn.textContent = open ? `יאללה, רצים ${level.to}!` : 'הדמות נעולה';
+    if (afterEnd) startBtn.textContent = open ? `שוב ${level.short || level.name}` : 'הדמות נעולה';
+    else startBtn.textContent = open ? `יאללה, רצים ${level.to}!` : 'הדמות נעולה';
+    if (nextBtn) { nextBtn.disabled = !open; nextBtn.textContent = open ? `יאללה, רצים ${next.to}!` : 'הדמות נעולה'; }
   };
   s.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
     current = t.dataset.id;
@@ -310,8 +318,10 @@ export function charactersScreen({ save, level, onBack, onStart }) {
   }));
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
   startBtn.addEventListener('click', () => onStart(current));
+  nextBtn?.addEventListener('click', () => onNext(current));
+  s.querySelector('[data-act=map]')?.addEventListener('click', onMap);
   render();
-  s.primary = startBtn;
+  s.primary = nextBtn || startBtn;
   return s;
 }
 

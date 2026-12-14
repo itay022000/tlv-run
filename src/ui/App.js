@@ -86,6 +86,10 @@ export class App {
         level: params.level,
         onBack: () => this.back(),
         onStart: (charId) => { this.click(); this.startGame(params.level, charId); },
+        afterEnd: !!params.afterEnd,
+        next: params.next || null,
+        onNext: (charId) => { this.click(); this.startGame(params.next, charId); },
+        onMap: () => { this.click(); this.go('map'); },
       }),
       achievements: () => Menus.achievementsScreen({ save: this.save, onBack: () => this.back() }),
       settings: () => this.buildSettings(false),
@@ -207,7 +211,7 @@ export class App {
       character: this.game.character,
       onNext: () => { this.click(); this.game.endEl = null; this.startGame(next, this.game.character); },
       onAgain: () => { this.click(); this.game.endEl = null; this.startGame(meta, this.game.character); },
-      onChange: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: meta }); },
+      onChange: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: meta, afterEnd: true, next: next?.def ? next : null }); },
       onMap: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('map'); },
     });
     // "טינג" לכל כוכב, בזמן שהוא מופיע (השלישי גבוה יותר), ואז צליל חגיגי לדמות חדשה
