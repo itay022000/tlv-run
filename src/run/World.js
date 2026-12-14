@@ -302,7 +302,7 @@ export class World {
     if (!this.chaser) return;
     const C = CONFIG.levels[this.level.id].challenge;
     const startD = this.plan.length - C.chaserSeconds * speed;
-    const on = runner.d >= startD && runner.d < this.plan.length + speed * 2;
+    const on = runner.d >= startD; // נשאר עד סוף השלב, גם אחרי קו הסיום
     this.chaser.visible = on;
     if (!on) return;
     // נכנס מאחור, נשאר כשני מטרים מאחורי הרץ, קצת לצד, ומתקרב ומתרחק כאילו הוא כמעט משיג אותו
@@ -573,7 +573,9 @@ export class World {
     const d = runner.d;
     this.spawnAndCull(d, viewFactor);
     this.updateCart(dt);
-    this.updateChaser(dt, runner, speed);
+    // הרודף בסוף השלב נשען על מהירות השלב הקבועה: בזמן ההאטה בקו הסיום המהירות יורדת לאפס,
+    // והחלון שלו היה נסגר לרגע ונפתח שוב (הבהוב)
+    this.updateChaser(dt, runner, this.plan.speed || CONFIG.run.baseSpeed);
     this.updateFinale(dt, runner);
     this.updateRain(dt, runner);
     this.updateCrowd(runner);
