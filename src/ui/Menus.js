@@ -199,7 +199,7 @@ function openCharSheet(screen, save, onPick) {
     const open = save.isUnlocked(c.id);
     info.innerHTML = `
       <h2>${c.name}</h2>
-      <p class="tagline">"${c.tagline}"</p>
+      <p class="tagline">${c.tagline}</p>
       ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c)}`;
     wrap.querySelectorAll('.char-tile').forEach((t) => {
       const on = t.dataset.id === id;
@@ -288,7 +288,7 @@ export function charactersScreen({ save, level, onBack, onStart }) {
       <span class="portrait big">${portraitSvg(c.id)}</span>
       <div class="hero-text">
         <h2>${open ? c.name : `${c.name}`}</h2>
-        <p class="tagline">"${c.tagline}"</p>
+        <p class="tagline">${c.tagline}</p>
         <p class="perk"><b>יתרון:</b> ${c.perk}</p>
         ${lockStatus(save, c)}
       </div>`;
