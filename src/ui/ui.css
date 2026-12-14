@@ -708,3 +708,4 @@ html, body {
 .how-to li.done svg { width: 14px; height: 14px; flex: none; }
 .screen-foot .chars-after { flex-wrap: nowrap; margin-top: 10px; }
 .screen-foot .chars-after .btn { flex: 1; min-width: 0; }
+.screen-foot .runs-with { margin: 0 0 8px; text-align: center; font-size: 14px; font-weight: 700; opacity: 0.8; }

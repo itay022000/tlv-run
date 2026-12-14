@@ -279,6 +279,7 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
       </div>
     </div>
     <footer class="screen-foot">
+      <p class="runs-with" hidden></p>
       ${next ? '<button class="btn main-btn wide" data-act="next"></button>' : ''}
       ${afterEnd ? `<div class="btn-row chars-after">
         <button class="btn ${next ? 'secondary' : 'main-btn'}" data-act="start"></button>
@@ -289,6 +290,9 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
   const hero = s.querySelector('.hero-card');
   const startBtn = s.querySelector('[data-act=start]');
   const nextBtn = s.querySelector('[data-act=next]');
+  const runsWith = s.querySelector('.runs-with');
+  // דמות נעולה אפשר רק להציג: הכפתורים נשארים פעילים ויוצאים לריצה עם הדמות הפתוחה האחרונה שנבחרה
+  const runner = () => (save.isUnlocked(current) ? current : save.data.character);
   const render = () => {
     const c = characterById(current);
     const open = save.isUnlocked(c.id);
@@ -306,10 +310,10 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
       t.classList.toggle('on', on);
       t.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    startBtn.disabled = !open;
-    if (afterEnd) startBtn.textContent = open ? `שוב ${level.short || level.name}` : 'הדמות נעולה';
-    else startBtn.textContent = open ? `יאללה, רצים ${level.to}!` : 'הדמות נעולה';
-    if (nextBtn) { nextBtn.disabled = !open; nextBtn.textContent = open ? `יאללה, רצים ${next.to}!` : 'הדמות נעולה'; }
+    startBtn.textContent = afterEnd ? `שוב ${level.short || level.name}` : `יאללה, רצים ${level.to}!`;
+    if (nextBtn) nextBtn.textContent = `יאללה, רצים ${next.to}!`;
+    runsWith.hidden = open;
+    if (!open) runsWith.textContent = `רצים עם: ${characterById(runner()).name}`;
   };
   s.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
     current = t.dataset.id;
@@ -317,8 +321,8 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
     render();
   }));
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
-  startBtn.addEventListener('click', () => onStart(current));
-  nextBtn?.addEventListener('click', () => onNext(current));
+  startBtn.addEventListener('click', () => onStart(runner()));
+  nextBtn?.addEventListener('click', () => onNext(runner()));
   s.querySelector('[data-act=map]')?.addEventListener('click', onMap);
   render();
   s.primary = nextBtn || startBtn;
