@@ -331,7 +331,8 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
     if (nextBtn) nextBtn.textContent = `יאללה, רצים ${next.to}!`;
   };
   s.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
-    current = t.dataset.id; // הצגה בלבד: הדמות נשמרת כשיוצאים איתה לריצה
+    current = t.dataset.id;
+    if (save.isUnlocked(current)) save.setCharacter(current); // דמות פתוחה נבחרת מיד, ונשארת גם כשחוזרים למפה
     render();
   }));
   s.querySelector('[data-act=back]').addEventListener('click', onBack);

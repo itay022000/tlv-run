@@ -78,7 +78,11 @@ export function buildLevel(level, seed, opts = {}) {
         main.lanes = [main.lanes[0]];
         obstacles.push({ d, kind, def, lanes: [right], combo: true, avoidLanes: [personLane] });
       }
-      obstacles.push({ d, kind: 'block', def: pdef, lanes: [personLane], combo: true });
+      // שני מכשולים לא עומדים באותו מקום: אם המכשול הגבוה עובר גם מעל הנתיב של האדם,
+      // האדם עומד צמוד לפניו (קודם עוקפים אותו, ומיד אחר כך גולשים)
+      const pd = main.lanes.includes(personLane)
+        ? d - ((def.hitbox.depth + pdef.hitbox.depth) / 2 + CONFIG.obstacleGap.adjacentMeters) : d;
+      obstacles.push({ d: pd, kind: 'block', def: pdef, lanes: [personLane], combo: true });
       combosLeft--;
       nextComboAt = d + speed * cmb.minGapSeconds;
     }
@@ -270,6 +274,7 @@ export function buildLevel(level, seed, opts = {}) {
   // מכשול נע (אנשים / רוכבים שבאים ממול) לא עובר דרך מכשול אחר: אם בדרך שלו, בנתיב שלו,
   // עומד מכשול אחר, הוא מועבר לנתיב פנוי, ואם אין כזה הוא יורד מהשלב
   const removed = clearMoverPaths(obstacles, lanes, items);
+  removed.overlaps = clearOverlaps(obstacles, speed, lanes);
 
   obstacles.sort((a, b) => a.d - b.d);
   obstacles.forEach((o, i) => { o.id = i; });
@@ -279,6 +284,37 @@ export function buildLevel(level, seed, opts = {}) {
     totalItems: items.length,
     moverFixes: removed,
   };
+}
+
+// רשת ביטחון: שני מכשולים שחולקים נתיב לא עומדים זה בתוך זה. אם קרה, היותר מאוחר (שאינו חלק מאתגר או פיצול) יורד
+function clearOverlaps(obstacles, speed, laneCount) {
+  let n = 0;
+  // וחוק קבוע: מכשולים חוסמים שקרובים זה לזה לא סוגרים יחד את כל הנתיבים
+  const W = CONFIG.obstacleGap.blockWindowSeconds * speed;
+  for (let i = 0; i < obstacles.length; i++) {
+    const x = obstacles[i];
+    if (x.kind !== 'block' || x.fork || x.challenge) continue;
+    const lanes = new Set(x.lanes);
+    for (const o of obstacles) if (o !== x && o.kind === 'block' && !o.fork && Math.abs(o.d - x.d) < W) o.lanes.forEach((l) => lanes.add(l));
+    if (lanes.size >= laneCount) { obstacles.splice(i, 1); i--; n++; }
+  }
+  const gap = CONFIG.obstacleGap.adjacentMeters;
+  obstacles.sort((a, b) => a.d - b.d);
+  for (let i = 0; i < obstacles.length; i++) {
+    for (let j = i + 1; j < obstacles.length; j++) {
+      const a = obstacles[i], c = obstacles[j];
+      if (c.d - a.d > 8) break;
+      if (a.fork || c.fork || !a.lanes.some((l) => c.lanes.includes(l))) continue;
+      if (c.d - a.d >= (a.def.hitbox.depth + c.def.hitbox.depth) / 2 + gap) continue;
+      const drop = c.challenge && !a.challenge ? i : j;
+      if (obstacles[drop].challenge) continue;
+      obstacles.splice(drop, 1);
+      n++;
+      j--;
+      if (drop === i) { i--; break; }
+    }
+  }
+  return n;
 }
 
 // הטווח שבו מכשול נע נראה ונע לקראת הרץ: כמה מטרים לפני נקודת המפגש הוא מתחיל
