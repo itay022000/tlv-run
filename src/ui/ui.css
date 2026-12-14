@@ -713,3 +713,4 @@ html, body {
 .btn.back-mine .portrait.xs { width: 30px; height: 30px; border-radius: 9px; flex: none; }
 .hero-card.locked .back-mine .portrait { background: var(--sea); }
 .hero-card.locked .back-mine .portrait svg { filter: none; opacity: 1; }
+.screen-foot [hidden] { display: none !important; }
