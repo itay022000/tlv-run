@@ -734,7 +734,8 @@ export class Game {
     const C = this.levelCfg.challenge;
     if (!C || !C.branchMeters) return false;
     const o = this.forkAhead(C.branchMeters);
-    const front = o ? o.d - o.def.hitbox.depth / 2 : Infinity;
+    // הנעילה מתחילה קצת לפני האדנית: מעבר נתיב שהתחיל ממש לפני כן מספיק להסתיים, בלי פגיעה מהצד
+    const front = o ? o.d - o.def.hitbox.depth / 2 - (C.lockSeconds || 0) * this.levelSpeed() : Infinity;
     return !!o && this.runner.d >= front && this.runner.d <= o.d + C.branchMeters;
   }
 
