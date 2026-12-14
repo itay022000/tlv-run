@@ -34,7 +34,7 @@ export const CHARACTERS = [
     look: 'גופייה אדומה, מצחייה, קוקו ומצוף הצלה',
     perk: 'המגן נמשך 7 שניות במקום 5',
     tagline: 'חסינה כמו קרם הגנה 50.',
-    condition: `לאסוף ${U.lifeguardItems} פריטים`,
+    condition: `אוספים ${U.lifeguardItems} פריטים`,
     gate: true, // בתנאי מופיע גם "לעבור את" השלב של הדמות (בשאר הדמויות התנאי כבר מחייב אותו)
     progress: (s) => ({ have: totalItems(s), need: U.lifeguardItems }),
   },
@@ -43,7 +43,7 @@ export const CHARACTERS = [
     look: 'קפוצ\'ון, תיק גב וכוס קפה',
     perk: 'מעבר נתיב מהיר פי שניים',
     tagline: 'רגיל לקפוץ בין משימות.',
-    condition: `לאסוף ${U.hitechBonuses} בונוסים`,
+    condition: `אוספים ${U.hitechBonuses} בונוסים`,
     gate: true,
     progress: (s) => ({ have: s.totals.bonuses, need: U.hitechBonuses }),
   },
@@ -52,7 +52,7 @@ export const CHARACTERS = [
     look: 'כובע קסקט, אפוד ומשקפיים על קצה האף',
     perk: '4 בונוסים בכל שלב במקום 3',
     tagline: 'יש לו עין למציאות.',
-    condition: 'לסיים את פלורנטין',
+    condition: 'עוברים את שלב פלורנטין',
     progress: (s) => ({ have: levelDone(s, 'florentin') ? 1 : 0, need: 1 }),
   },
   {
@@ -60,7 +60,7 @@ export const CHARACTERS = [
     look: 'פקעת אפורה, קרדיגן ורוד, שמלה פרחונית ועגלה משובצת',
     perk: 'אוספת גם פריטים מהנתיב הסמוך כשהיא עוברת לידם',
     tagline: 'הידיים הכי ארוכות בשוק.',
-    condition: `להשיג ${U.grandmaStars} כוכבים בכל שלב`,
+    condition: `משיגים ${U.grandmaStars} כוכבים בכל שלב`,
     progress: (s) => ({
       have: LEVEL_CATALOG.filter((l) => (s.levels[l.id]?.stars || 0) >= U.grandmaStars).length,
       need: LEVEL_CATALOG.length,
@@ -71,7 +71,7 @@ export const CHARACTERS = [
     look: 'בגדים שחורים, שיער צבוע ופרצוף חמוץ',
     perk: 'גלישה ארוכה ונמוכה יותר: עוברת שני מכשולים גבוהים בגלישה אחת',
     tagline: 'אני פה רק כי אין איפה לשבת.',
-    condition: 'לעבור את כל אתגרי הדקה ה-90 בלי פגיעה',
+    condition: 'עוברים את כל אתגרי הדקה ה-90 בלי פגיעה',
     progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.cleanChallenge).length, need: LEVEL_CATALOG.length }),
   },
   {
@@ -79,7 +79,7 @@ export const CHARACTERS = [
     look: 'זקן מלא, פקעת שיער ומשקפיים עגולים',
     perk: 'סימן אזהרה על הרצפה לפני כל מכשול, והאזהרות מגיעות שנייה מוקדם יותר',
     tagline: 'המכשולים? מכיר אותם מהדמו.',
-    condition: 'לסיים כל שלב בלי לאבד לב',
+    condition: 'מסיימים כל שלב בלי לאבד לב',
     progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.flawless).length, need: LEVEL_CATALOG.length }),
   },
 ];

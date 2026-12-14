@@ -246,7 +246,7 @@ function progressHtml(save, c) {
 function howTo(save, c) {
   const done = save.achieved(c);
   const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${c.condition}</span></li>`];
-  if (c.gate && !save.data.levels[c.level]?.done) rows.push(`<li><span>לעבור את ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
+  if (c.gate && !save.data.levels[c.level]?.done) rows.push(`<li><span>עוברים את שלב ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
   return `<div class="how-to"><p class="how-title">${ICONS.lock}<span>איך פותחים:</span></p><ul>${rows.join('')}</ul>${done ? '' : progressHtml(save, c)}</div>`;
 }
 
@@ -329,7 +329,7 @@ export function achievementsScreen({ save, onBack }) {
   const chars = CHARACTERS.map((c) => {
     const open = save.isUnlocked(c.id);
     const status = open
-      ? `<p class="ok">${ICONS.check}<span>${c.id === 'runner' ? 'זמין מההתחלה' : 'נפתחה'}</span></p>`
+      ? (c.id === 'runner' ? '' : `<p class="ok">${ICONS.check}<span>נפתחה</span></p>`)
       : howTo(save, c);
     return `<li class="char-row ${open ? '' : 'locked'}">
       <span class="portrait sm">${portraitSvg(c.id)}</span>
