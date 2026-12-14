@@ -241,13 +241,18 @@ function progressHtml(save, c) {
     <span class="bar-num ltr">${have}/${p.need}</span>`;
 }
 
-// חוק כללי: דמות נפתחת רק כשמשיגים את ההישג וגם עוברים את השלב שלה
-const levelGate = (save, c) => (save.data.levels[c.level]?.done ? '' : `, וגם לעבור את ${levelMeta(c.level).name}`);
+// "איך פותחים": רשימה קצרה, כל שורה פעולה אחת. חוק כללי: דמות נפתחת רק כשמשיגים את ההישג
+// וגם עוברים את השלב שלה. שורת השלב מופיעה רק כשהתנאי לא מחייב אותו ממילא, ונעלמת אחרי שעוברים אותו
+function howTo(save, c) {
+  const done = save.achieved(c);
+  const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${c.condition}</span></li>`];
+  if (c.gate && !save.data.levels[c.level]?.done) rows.push(`<li><span>לעבור את ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
+  return `<div class="how-to"><p class="how-title">${ICONS.lock}<span>איך פותחים:</span></p><ul>${rows.join('')}</ul>${done ? '' : progressHtml(save, c)}</div>`;
+}
 
 function lockStatus(save, c) {
   if (save.isUnlocked(c.id)) return '';
-  if (save.achieved(c)) return `<p class="lock-note gold">ההישג הושג! הדמות תיפתח כשתסיימו את ${levelMeta(c.level).name}</p>`;
-  return `<p class="lock-note">${ICONS.lock}<span>${c.condition}${levelGate(save, c)}</span></p>${progressHtml(save, c)}`;
+  return howTo(save, c);
 }
 
 export function charactersScreen({ save, level, onBack, onStart }) {
@@ -325,9 +330,7 @@ export function achievementsScreen({ save, onBack }) {
     const open = save.isUnlocked(c.id);
     const status = open
       ? `<p class="ok">${ICONS.check}<span>${c.id === 'runner' ? 'זמין מההתחלה' : 'נפתחה'}</span></p>`
-      : save.achieved(c)
-        ? `<p class="lock-note gold">ההישג הושג! תיפתח כשתסיימו את ${levelMeta(c.level).name}</p>`
-        : `<p class="cond">${c.condition}${levelGate(save, c)}</p>${progressHtml(save, c)}`;
+      : howTo(save, c);
     return `<li class="char-row ${open ? '' : 'locked'}">
       <span class="portrait sm">${portraitSvg(c.id)}</span>
       <div><b>${c.name}</b>${status}</div>

@@ -690,10 +690,19 @@ html, body {
 .sheet-strip .tile-lock { width: 18px; height: 18px; bottom: 2px; left: 2px; }
 .sheet-strip .tile-lock svg { width: 11px; height: 11px; }
 .sheet-strip .new-badge { font-size: 10px; padding: 1px 5px; top: -9px; right: -6px; }
-.sheet-info { min-height: 112px; padding: 14px 4px 0; }
+.sheet-info { min-height: 168px; padding: 14px 4px 0; }
 .sheet-info h2 { margin: 0 0 2px; font-size: 21px; font-weight: 900; color: #fff; }
 .sheet-info p { margin: 0 0 6px; font-size: 15px; line-height: 1.4; }
 .sheet-info .tagline { color: var(--gold); font-weight: 800; }
 .char-sheet-wrap.out .char-sheet { transform: translateY(110%); transition: transform 0.2s ease-in; }
 .char-sheet-wrap.out .char-sheet-backdrop { opacity: 0; transition: opacity 0.2s; }
 @media (prefers-reduced-motion: reduce) { .char-sheet, .char-sheet-backdrop { animation-duration: 0.01s; } }
+
+/* תנאי פתיחה: "איך פותחים:" ורשימה קצרה */
+.how-to { color: #D5DAE3; }
+.how-to .how-title { display: flex; gap: 6px; align-items: center; margin: 0 0 2px; font-weight: 800; font-size: 14px; color: #B8BFCC; }
+.how-to .how-title svg { width: 14px; height: 14px; flex: none; }
+.how-to ul { margin: 0 0 6px; padding: 0 18px 0 0; }
+.how-to li { font-weight: 700; font-size: 15px; line-height: 1.45; list-style: disc; }
+.how-to li.done { list-style: none; margin-right: -18px; display: flex; gap: 6px; align-items: center; color: var(--gold); }
+.how-to li.done svg { width: 14px; height: 14px; flex: none; }
