@@ -249,7 +249,7 @@ function crowdDef(id, { speed, people, gait, lanes = 1 }) {
     warnSound: 'crowd',
     warnSeconds: () => P().crowd.warnSeconds,
     hitbox: { yMin: 0, yMax: 2.0, depth: 0.9 },
-    walkSpeed: () => P().crowd[speed],
+    moveSpeed: () => P().crowd[speed], // מטרים לשנייה לקראת הרץ (לבדיקה שהוא לא עובר דרך מכשול אחר)
     buildObject(width) {
       const root = new THREE.Group();
       const ppl = people(width);

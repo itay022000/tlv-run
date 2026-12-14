@@ -138,6 +138,7 @@ export const vendor = {
   id: 'vendor',
   kind: 'block',
   noPop: true,
+  lateral: true, // נכנס לנתיב מהצד (מהדוכן)
   warnSound: 'vendor',
   warnSeconds: () => P().vendor.warnSeconds,
   hitbox: { yMin: 0, yMax: 2.0, depth: 1.0 },
@@ -149,11 +150,11 @@ export const vendor = {
     return root;
   },
   // t = שניות עד שהרץ מגיע. runnerX = מיקום הרץ יחסית למרכז הנתיב. הרוכל יוצא מהצד הקרוב לדוכן
-  animate(root, { t, time, seed }) {
+  animate(root, { t, time, seed, data }) {
     const V = P().vendor;
     const { p } = root.userData;
     const laneX = root.parent ? root.parent.position.x : 0;
-    const side = Math.abs(laneX) > 0.5 ? Math.sign(laneX) : (seed % 2 ? 1 : -1);
+    const side = Math.abs(laneX) > 0.5 ? Math.sign(laneX) : (data?.side || (seed % 2 ? 1 : -1)); // באמצע: הצד שנבחר בבניית השלב
     const from = side * (4.6 - Math.abs(laneX)); // ליד הדוכן, מול השולחן
     // מתי הוא יוצא ומתי מגיע לאמצע הנתיב
     const k = Math.min(1, Math.max(0, (V.stepOutSeconds - t) / (V.stepOutSeconds - V.inLaneSeconds)));

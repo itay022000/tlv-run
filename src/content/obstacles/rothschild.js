@@ -131,6 +131,7 @@ function riderDef(id, { speedKey, warnSound, build, ride }) {
     noPop: true,
     warnSound,
     warnSeconds: () => P().riders.warnSeconds,
+    moveSpeed: () => P().riders[speedKey], // מטרים לשנייה לקראת הרץ
     hitbox: { yMin: 0, yMax: 2.0, depth: 1.4 },
     buildObject() {
       const root = new THREE.Group();

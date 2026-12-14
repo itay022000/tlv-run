@@ -169,6 +169,20 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
 }
 
 // ---------- חלונית בחירת דמות (במפה) ----------
+// הדמות שנבחרה מסומנת תמיד (טבעת כתומה). דמות נעולה שמסתכלים עליה מסומנת בקו מקווקו
+function markTiles(root, selected, viewing) {
+  root.querySelectorAll('.char-tile').forEach((t) => {
+    const on = t.dataset.id === selected;
+    t.classList.toggle('on', on);
+    t.classList.toggle('viewing', t.dataset.id === viewing && !on);
+    t.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+// כפתור חזרה לדמות שנבחרה, כשמסתכלים על דמות נעולה
+function backToMine(id) {
+  return `<button class="btn small back-mine" data-act="mine"><span class="portrait xs">${portraitSvg(id)}</span><span>חזרה לדמות שלי</span></button>`;
+}
+
 function openCharSheet(screen, save, onPick) {
   let current = save.data.character;
   const fresh = save.data.newChars || [];
@@ -194,18 +208,17 @@ function openCharSheet(screen, save, onPick) {
     </div>
   `);
   const info = wrap.querySelector('.sheet-info');
+  let viewing = current;
   const render = (id) => {
+    viewing = id;
     const c = characterById(id);
     const open = save.isUnlocked(c.id);
     info.innerHTML = `
       <h2>${c.name}</h2>
       <p class="tagline">${c.tagline}</p>
-      ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c)}`;
-    wrap.querySelectorAll('.char-tile').forEach((t) => {
-      const on = t.dataset.id === id;
-      t.classList.toggle('on', on);
-      t.setAttribute('aria-checked', on ? 'true' : 'false');
-    });
+      ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c) + backToMine(current)}`;
+    markTiles(wrap, current, id);
+    info.querySelector('[data-act=mine]')?.addEventListener('click', () => render(current));
   };
   let closed = false;
   const close = () => {
@@ -215,7 +228,12 @@ function openCharSheet(screen, save, onPick) {
     wrap.classList.add('out');
     setTimeout(() => wrap.remove(), 220);
   };
-  const popKeys = pushKeys((e) => { if (isBack(e)) { close(); return true; } return false; });
+  // "חזרה": כשמוצגת דמות נעולה, חוזרים קודם לדמות שלי; אחרת סוגרים
+  const popKeys = pushKeys((e) => {
+    if (!isBack(e)) return false;
+    if (viewing !== current) render(current); else close();
+    return true;
+  });
   wrap.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
     const id = t.dataset.id;
     render(id);
@@ -303,13 +321,10 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
         <h2>${open ? c.name : `${c.name}`}</h2>
         <p class="tagline">${c.tagline}</p>
         <p class="perk"><b>יתרון:</b> ${c.perk}</p>
-        ${lockStatus(save, c)}
+        ${lockStatus(save, c)}${open ? '' : backToMine(runner())}
       </div>`;
-    s.querySelectorAll('.char-tile').forEach((t) => {
-      const on = t.dataset.id === current;
-      t.classList.toggle('on', on);
-      t.setAttribute('aria-checked', on ? 'true' : 'false');
-    });
+    markTiles(s, runner(), current);
+    hero.querySelector('[data-act=mine]')?.addEventListener('click', () => { current = runner(); render(); });
     startBtn.textContent = afterEnd ? `שוב ${level.short || level.name}` : `יאללה, רצים ${level.to}!`;
     if (nextBtn) nextBtn.textContent = `יאללה, רצים ${next.to}!`;
     runsWith.hidden = open;
@@ -325,6 +340,13 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
   nextBtn?.addEventListener('click', () => onNext(runner()));
   s.querySelector('[data-act=map]')?.addEventListener('click', onMap);
   render();
+  // "חזרה" (Esc / כפתור החזרה של הטלפון): כשמוצגת דמות נעולה, חוזרים קודם לדמות שלי
+  s.backInside = () => {
+    if (save.isUnlocked(current)) return false;
+    current = runner();
+    render();
+    return true;
+  };
   s.primary = nextBtn || startBtn;
   return s;
 }

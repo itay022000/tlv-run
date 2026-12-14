@@ -65,7 +65,9 @@ export function buildLevel(level, seed, opts = {}) {
     obstacles.push(main);
     if (kind !== 'block' && combosLeft > 0 && d >= nextComboAt && rnd.chance(cmb.chance)) {
       // זוג: אדם ממול בנתיב אחד, יחד עם כדור מטקות (גולשים בנתיב אחר) או ערימת חול על שני הנתיבים האחרים (קופצים)
-      const personLane = rnd.int(0, lanes - 1);
+      const pdef = level.pickBlock ? level.pickBlock({ p, lanes: 1, rnd }) : level.obstacles.block;
+      // מי שנכנס לנתיב מהצד (הרוכל בשוק) עומד בנתיב צדדי, כדי שלא יעבור דרך המכשול שבנתיב שלידו
+      const personLane = pdef.lateral ? rnd.pick([0, lanes - 1]) : rnd.int(0, lanes - 1);
       if (kind === 'low') main.lanes = allLanes.filter((l) => l !== personLane);
       main.combo = true;
       main.avoidLanes = [personLane];
@@ -76,7 +78,6 @@ export function buildLevel(level, seed, opts = {}) {
         main.lanes = [main.lanes[0]];
         obstacles.push({ d, kind, def, lanes: [right], combo: true, avoidLanes: [personLane] });
       }
-      const pdef = level.pickBlock ? level.pickBlock({ p, lanes: 1, rnd }) : level.obstacles.block;
       obstacles.push({ d, kind: 'block', def: pdef, lanes: [personLane], combo: true });
       combosLeft--;
       nextComboAt = d + speed * cmb.minGapSeconds;
@@ -266,11 +267,69 @@ export function buildLevel(level, seed, opts = {}) {
   bonuses.sort((a, b) => a.d - b.d);
   bonuses.forEach((b, i) => { b.id = i; b.collected = false; });
   items.forEach((it, i) => { it.id = i; it.collected = false; });
+  // מכשול נע (אנשים / רוכבים שבאים ממול) לא עובר דרך מכשול אחר: אם בדרך שלו, בנתיב שלו,
+  // עומד מכשול אחר, הוא מועבר לנתיב פנוי, ואם אין כזה הוא יורד מהשלב
+  const removed = clearMoverPaths(obstacles, lanes, items);
+
   obstacles.sort((a, b) => a.d - b.d);
   obstacles.forEach((o, i) => { o.id = i; });
 
   return {
     length, checkpoint, challengeAt, cart, obstacles, items, bonuses, speed,
     totalItems: items.length,
+    moverFixes: removed,
   };
+}
+
+// הטווח שבו מכשול נע נראה ונע לקראת הרץ: כמה מטרים לפני נקודת המפגש הוא מתחיל
+function moverReach(o) {
+  const v = o.def.moveSpeed?.() || 0;
+  if (v <= 0) return 0;
+  const seconds = (o.def.viewSeconds || CONFIG.view.obstacleSeconds) * CONFIG.bonus.skateViewFactor; // הכי רחוק שרואים (סקייטבורד)
+  return v * seconds + CONFIG.movers.pathMarginMeters;
+}
+
+export function clearMoverPaths(obstacles, laneCount = 3, items = []) {
+  const fixes = { moved: 0, removed: 0 };
+  const M = CONFIG.movers;
+  const blocks = (m, lanes, reach) => obstacles.some((o) => o !== m && !o.def.moveSpeed?.()
+    && o.d > m.d - M.pathMarginMeters && o.d <= m.d + reach && o.lanes.some((l) => lanes.includes(l)));
+  // בנקודת המפגש חייב להישאר נתיב פנוי (או מכשול נמוך / גבוה שעוברים בו)
+  const leavesWay = (m, lanes) => {
+    const near = obstacles.filter((o) => o !== m && Math.abs(o.d - m.d) < M.sameSpotMeters);
+    for (let l = 0; l < laneCount; l++) {
+      if (lanes.includes(l)) continue;
+      if (!near.some((o) => o.lanes.includes(l) && o.kind === 'block')) return true;
+    }
+    return false;
+  };
+  // מי שנכנס לנתיב מהצד: בנתיב האמצעי הוא חוצה נתיב צדדי, אז נבחר הצד שבו אין מכשול באותה נקודה
+  const mid = (laneCount - 1) / 2;
+  for (const m of [...obstacles]) {
+    if (!m.def.lateral || m.lanes.length !== 1 || m.lanes[0] !== mid) continue;
+    const free = [-1, 1].filter((side) => !obstacles.some((o) => o !== m && o.lanes.includes(mid + side) && Math.abs(o.d - m.d) < M.sameSpotMeters));
+    if (free.length) m.side = free[m.d % 2 < 1 ? 0 : free.length - 1];
+    else { obstacles.splice(obstacles.indexOf(m), 1); fixes.removed++; }
+  }
+  for (const m of [...obstacles]) {
+    const reach = moverReach(m);
+    if (!reach || !blocks(m, m.lanes, reach)) continue;
+    let fixed = false;
+    if (m.lanes.length === 1 && !m.combo) {
+      for (let l = 0; l < laneCount && !fixed; l++) {
+        if (l === m.lanes[0] || blocks(m, [l], reach) || !leavesWay(m, [l])) continue;
+        // הנתיב החדש פנוי גם בנקודת המפגש עצמה: בלי מכשול אחר ובלי פריטים
+        if (obstacles.some((o) => o !== m && o.lanes.includes(l) && Math.abs(o.d - m.d) < M.sameSpotMeters)) continue;
+        if (items.some((it) => it.lane === l && it.d > m.d - M.sameSpotMeters && it.d < m.d + reach)) continue;
+        m.lanes = [l];
+        fixed = true;
+        fixes.moved++;
+      }
+    }
+    if (!fixed) {
+      obstacles.splice(obstacles.indexOf(m), 1);
+      fixes.removed++;
+    }
+  }
+  return fixes;
 }

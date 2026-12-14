@@ -191,6 +191,7 @@ function groupDef(size) {
     noPop: true,
     warnSound: 'barMusic',
     warnSeconds: () => P().challenge.warnSeconds,
+    moveSpeed: () => P().challenge.walkSpeed, // מטרים לשנייה לקראת הרץ
     hitbox: { yMin: 0, yMax: 2.0, depth: 0.9 },
     buildObject() {
       const root = new THREE.Group();
