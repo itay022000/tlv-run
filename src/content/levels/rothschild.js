@@ -1,4 +1,4 @@
-// שלב 3: רוטשילד ולב העיר. הגדרת השלב כנתונים: שם, מכשולים, פריט, תפאורה וצבעים.
+// שלב 3: רוטשילד. הגדרת השלב כנתונים: שם, מכשולים, פריט, תפאורה וצבעים.
 // המספרים (מרווחים, מהירויות הרוכבים, האתגר וכו') נמצאים ב-config.js תחת levels.rothschild.
 import { rothschildObstacles, pickRider, planDogs, buildChaser, animateChaser } from '../obstacles/rothschild.js';
 import {
@@ -11,7 +11,7 @@ export const rothschild = {
   id: 'rothschild',
   steps: 'gravel', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 3,
-  name: 'רוטשילד ולב העיר',
+  name: 'רוטשילד',
   item: { name: 'קפה', plural: 'כוסות קפה' },
   obstacles: rothschildObstacles,
   // מי בא ממול: אופניים וקורקינטים, ובהמשך גם רוכבים ממהרים

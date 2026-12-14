@@ -6,7 +6,7 @@ import { CONFIG } from '../config.js';
 export const LEVEL_CATALOG = [
   { id: 'harbor', number: 1, name: 'הנמל', to: 'לנמל', item: { name: 'גלידה', plural: 'גלידות' } },
   { id: 'promenade', number: 2, name: 'הטיילת', to: 'לטיילת', item: { name: 'ארטיק קרח', plural: 'ארטיקים' } },
-  { id: 'rothschild', number: 3, name: 'רוטשילד ולב העיר', to: 'לרוטשילד', short: 'רוטשילד', item: { name: 'קפה', plural: 'כוסות קפה' } },
+  { id: 'rothschild', number: 3, name: 'רוטשילד', to: 'לרוטשילד', short: 'רוטשילד', item: { name: 'קפה', plural: 'כוסות קפה' } },
   { id: 'jaffa', number: 4, name: 'יפו', to: 'ליפו', item: { name: 'תפוז יפו', plural: 'תפוזים' } },
   { id: 'carmel', number: 5, name: 'שוק הכרמל', to: 'לשוק הכרמל', item: { name: 'שקית תבלינים', plural: 'שקיות תבלינים' } },
   { id: 'dizengoff', number: 6, name: 'דיזנגוף סנטר', to: 'לדיזנגוף סנטר', item: { name: 'פופקורן', plural: 'פופקורן' } },
