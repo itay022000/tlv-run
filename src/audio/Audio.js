@@ -598,7 +598,6 @@ export class Audio {
       this.tone({ type: 'sine', f0: 1800 + v * 60, f1: 1750, dur: 0.12, peak: 0.05, delay: 0.15 });
       this.tone({ type: 'sine', f0: 2400 + v * 60, dur: 0.15, peak: 0.04, delay: 0.2 });
     }
-    this.say('group', { pan: 0.4, delay: 0.3, priority: 3 });
   }
 
   // ----- צעדים: שקטים מאוד, לפי סוג הקרקע בשלב. לא תופסים מקום של צליל אחר -----

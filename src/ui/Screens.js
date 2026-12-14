@@ -55,15 +55,16 @@ export function showPause(root, { muted, onResume, onRestart, onSettings, onExit
 }
 
 // כניסה לשלב: שם השלב מופיע לרגע
-export function showLevelName(root, meta) {
+export function showLevelName(root, meta, seconds = CONFIG.ui.levelNameSeconds) {
+  const kicker = meta.kicker ?? `שלב ${meta.number}`;
   const el = overlay(root, 'clear level-name', `
     <div class="level-name-tag">
-      <span class="level-num">${meta.kicker || `שלב ${meta.number}`}</span>
+      ${kicker ? `<span class="level-num">${kicker}</span>` : ''}
       <span class="level-title">${meta.name}</span>
     </div>
   `);
-  el.style.setProperty('--dur', `${CONFIG.ui.levelNameSeconds}s`);
-  setTimeout(() => el.remove(), CONFIG.ui.levelNameSeconds * 1000);
+  el.style.setProperty('--dur', `${seconds}s`);
+  setTimeout(() => el.remove(), seconds * 1000);
   return el;
 }
 

@@ -21,7 +21,7 @@ export const florentin = {
     buildFinale: buildCheerGroup,
     animateFinale: animateCheerGroup,
     finaleSound: 'cheers',
-    // השורות מהאפיון: src/content/voices.js (החבורה, group)
+    finaleTitle: 'group', // אחת משורות החבורה מופיעה ככותרת גדולה בקו הסיום (src/content/voices.js)
   },
   colors: FLORENTIN_COLORS,
   scenery: {

@@ -19,6 +19,7 @@ import { Tutorial, buildTutorialPlan } from './Tutorial.js';
 import { Party } from './Party.js';
 import { pushKeys, isBack } from '../ui/keys.js';
 import { logoSvg } from '../ui/icons.js';
+import { SPEAKERS } from '../content/voices.js';
 
 const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "דילוג" דרך מכשולים בפריים איטי
 const PLAY_STATES = ['intro', 'running', 'oops', 'finishing']; // מצבים שבהם המקלדת שולטת בדמות
@@ -384,7 +385,7 @@ export class Game {
   }
 
   clearOverlays() {
-    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl', 'speechEl']) {
+    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl', 'speechEl', 'finaleTitleEl']) {
       this[k]?.remove();
       this[k] = null;
     }
@@ -670,6 +671,11 @@ export class Game {
     if (ch && ch.finaleSound && !this.finaleCalled && r.d >= this.plan.length - C.finaleCallSeconds * this.levelSpeed()) {
       this.finaleCalled = true;
       this.audio.play(ch.finaleSound);
+      // פלורנטין: שורה של החבורה ככותרת גדולה (לא בועה)
+      if (ch.finaleTitle) {
+        const lines = SPEAKERS[ch.finaleTitle].lines;
+        this.finaleTitleEl = Screens.showLevelName(this.ui, { kicker: '', name: this.audio.pickLine(`${ch.finaleTitle}.title`, lines) }, CONFIG.ui.finaleTitleSeconds);
+      }
     }
     if (ch && ch.finaleSplash && !this.splashed && r.d >= this.plan.length - 0.3) {
       this.splashed = true;
