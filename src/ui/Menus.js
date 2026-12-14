@@ -212,8 +212,18 @@ function openCharSheet(screen, save, onPick) {
     info.innerHTML = `
       <h2>${c.name}</h2>
       <p class="tagline">${c.tagline}</p>
-      ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c)}`;
+      ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c)}
+      ${!open ? '' : id === current
+        ? `<p class="sheet-chosen">${ICONS.check}<span>הדמות שלך</span></p>`
+        : '<button class="btn main-btn wide sheet-pick" data-act="pick">בחירת הדמות</button>'}`;
     markTiles(wrap, current, id);
+    // בחירה רק בכפתור הייעודי: הדמות נבחרת והחלונית נסגרת
+    info.querySelector('[data-act=pick]')?.addEventListener('click', () => {
+      current = id;
+      save.setCharacter(id);
+      onPick(id);
+      close();
+    });
   };
   let closed = false;
   const close = () => {
@@ -230,12 +240,7 @@ function openCharSheet(screen, save, onPick) {
     return true;
   });
   wrap.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
-    const id = t.dataset.id;
-    render(id);
-    if (!save.isUnlocked(id)) return; // נעולה: רק מראים את התנאי
-    current = id;
-    save.setCharacter(id);
-    onPick(id); // נבחרת מיד, והחלונית נשארת פתוחה כדי לקרוא על הדמויות
+    render(t.dataset.id); // לחיצה על דיוקן רק מציגה את הדמות. בוחרים בכפתור "בחירת הדמות"
   }));
   wrap.querySelector('[data-act=close]').addEventListener('click', close);
   wrap.querySelector('[data-act=done]').addEventListener('click', close);
@@ -326,8 +331,7 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
     if (nextBtn) nextBtn.textContent = `יאללה, רצים ${next.to}!`;
   };
   s.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
-    current = t.dataset.id;
-    if (save.isUnlocked(current)) save.setCharacter(current);
+    current = t.dataset.id; // הצגה בלבד: הדמות נשמרת כשיוצאים איתה לריצה
     render();
   }));
   s.querySelector('[data-act=back]').addEventListener('click', onBack);

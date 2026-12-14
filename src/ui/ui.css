@@ -712,3 +712,6 @@ html, body {
 .screen-foot .chars-after .btn { flex: 1; min-width: 0; }
 .char-tile.viewing .portrait { box-shadow: 0 0 0 3px var(--sand), 0 0 0 5px var(--night); outline: 2px dashed var(--sun); outline-offset: 5px; }
 .screen-foot [hidden] { display: none !important; }
+.sheet-info .sheet-pick { margin-top: 12px; }
+.sheet-info .sheet-chosen { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; color: var(--gold); font-weight: 800; }
+.sheet-info .sheet-chosen svg { width: 18px; height: 18px; }
