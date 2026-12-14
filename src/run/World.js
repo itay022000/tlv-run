@@ -558,7 +558,8 @@ export class World {
     }
     // מחזור מה שנשאר מאחור
     this.activeObstacles = this.activeObstacles.filter((a) => {
-      if (a.data.d < runnerD - 12) { this.releaseObstacleMesh(a.mesh); return false; }
+      // מכשול ארוך (האדנית בפיצול) נשאר עד שהקצה האחורי שלו עובר את המצלמה, ולא נעלם כשהרץ עוד לצידו
+      if (a.data.d + (a.data.def.tailMeters || 0) < runnerD - 12) { this.releaseObstacleMesh(a.mesh); return false; }
       return true;
     });
     this.activeItems = this.activeItems.filter((a) => {
