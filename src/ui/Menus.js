@@ -297,7 +297,6 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
       </div>
     </div>
     <footer class="screen-foot">
-      <p class="runs-with" hidden></p>
       ${next ? '<button class="btn main-btn wide" data-act="next"></button>' : ''}
       ${afterEnd ? `<div class="btn-row chars-after">
         <button class="btn ${next ? 'secondary' : 'main-btn'}" data-act="start"></button>
@@ -308,7 +307,6 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
   const hero = s.querySelector('.hero-card');
   const startBtn = s.querySelector('[data-act=start]');
   const nextBtn = s.querySelector('[data-act=next]');
-  const runsWith = s.querySelector('.runs-with');
   // דמות נעולה אפשר רק להציג: הכפתורים נשארים פעילים ויוצאים לריצה עם הדמות הפתוחה האחרונה שנבחרה
   const runner = () => (save.isUnlocked(current) ? current : save.data.character);
   const render = () => {
@@ -325,10 +323,11 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
       </div>`;
     markTiles(s, runner(), current);
     hero.querySelector('[data-act=mine]')?.addEventListener('click', () => { current = runner(); render(); });
-    startBtn.textContent = afterEnd ? `שוב ${level.short || level.name}` : `יאללה, רצים ${level.to}!`;
-    if (nextBtn) nextBtn.textContent = `יאללה, רצים ${next.to}!`;
-    runsWith.hidden = open;
-    if (!open) runsWith.textContent = `רצים עם: ${characterById(runner()).name}`;
+    // עם דמות נעולה אי אפשר לרוץ: הכפתורים כבויים עד שחוזרים לדמות פתוחה ("מפה" וחזרה תמיד פעילים)
+    startBtn.disabled = !open;
+    // הכפתור הראשי אומר שהדמות נעולה; כפתור "שוב" המשני רק כבוי
+    startBtn.textContent = afterEnd ? (!open && !nextBtn ? 'הדמות נעולה' : `שוב ${level.short || level.name}`) : (open ? `יאללה, רצים ${level.to}!` : 'הדמות נעולה');
+    if (nextBtn) { nextBtn.disabled = !open; nextBtn.textContent = open ? `יאללה, רצים ${next.to}!` : 'הדמות נעולה'; }
   };
   s.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
     current = t.dataset.id;
@@ -336,8 +335,8 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
     render();
   }));
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
-  startBtn.addEventListener('click', () => onStart(runner()));
-  nextBtn?.addEventListener('click', () => onNext(runner()));
+  startBtn.addEventListener('click', () => { if (save.isUnlocked(current)) onStart(current); });
+  nextBtn?.addEventListener('click', () => { if (save.isUnlocked(current)) onNext(current); });
   s.querySelector('[data-act=map]')?.addEventListener('click', onMap);
   render();
   // "חזרה" (Esc / כפתור החזרה של הטלפון): כשמוצגת דמות נעולה, חוזרים קודם לדמות שלי
