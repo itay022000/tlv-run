@@ -178,10 +178,6 @@ function markTiles(root, selected, viewing) {
     t.setAttribute('aria-checked', on ? 'true' : 'false');
   });
 }
-// כפתור חזרה לדמות שנבחרה, כשמסתכלים על דמות נעולה
-function backToMine(id) {
-  return `<button class="btn small back-mine" data-act="mine"><span class="portrait xs">${portraitSvg(id)}</span><span>חזרה לדמות שלי</span></button>`;
-}
 
 function openCharSheet(screen, save, onPick) {
   let current = save.data.character;
@@ -216,9 +212,8 @@ function openCharSheet(screen, save, onPick) {
     info.innerHTML = `
       <h2>${c.name}</h2>
       <p class="tagline">${c.tagline}</p>
-      ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c) + backToMine(current)}`;
+      ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c)}`;
     markTiles(wrap, current, id);
-    info.querySelector('[data-act=mine]')?.addEventListener('click', () => render(current));
   };
   let closed = false;
   const close = () => {
@@ -321,10 +316,9 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
         <h2>${open ? c.name : `${c.name}`}</h2>
         <p class="tagline">${c.tagline}</p>
         <p class="perk"><b>יתרון:</b> ${c.perk}</p>
-        ${lockStatus(save, c)}${open ? '' : backToMine(runner())}
+        ${lockStatus(save, c)}
       </div>`;
     markTiles(s, runner(), current);
-    hero.querySelector('[data-act=mine]')?.addEventListener('click', () => { current = runner(); render(); });
     // עם דמות נעולה אי אפשר לרוץ: במקום כפתורי הריצה יש כפתור אחד, "מפה" (וחזרה לדמות שלי למעלה)
     for (const b of [nextBtn, afterEnd ? s.querySelector('.chars-after') : startBtn]) if (b) b.hidden = !open;
     lockedMap.hidden = open;

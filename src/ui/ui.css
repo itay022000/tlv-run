@@ -709,8 +709,4 @@ html, body {
 .screen-foot .chars-after { flex-wrap: nowrap; margin-top: 10px; }
 .screen-foot .chars-after .btn { flex: 1; min-width: 0; }
 .char-tile.viewing .portrait { box-shadow: 0 0 0 3px var(--sand), 0 0 0 5px var(--night); outline: 2px dashed var(--sun); outline-offset: 5px; }
-.btn.back-mine { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 12px 6px 8px; white-space: nowrap; font-size: 15px; }
-.btn.back-mine .portrait.xs { width: 30px; height: 30px; border-radius: 9px; flex: none; }
-.hero-card.locked .back-mine .portrait { background: var(--sea); }
-.hero-card.locked .back-mine .portrait svg { filter: none; opacity: 1; }
 .screen-foot [hidden] { display: none !important; }
