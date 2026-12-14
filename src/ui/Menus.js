@@ -246,7 +246,10 @@ function progressHtml(save, c) {
 function howTo(save, c) {
   const done = save.achieved(c);
   const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${c.condition}</span></li>`];
-  if (c.gate && !save.data.levels[c.level]?.done) rows.push(`<li><span>עוברים את שלב ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
+  if (c.gate) { // השלב נשאר ברשימה ומסומן כשעוברים אותו; הדמות נפתחת כשגם התנאי מתקיים
+    const passed = !!save.data.levels[c.level]?.done;
+    rows.push(`<li class="${passed ? 'done' : ''}">${passed ? ICONS.check : ''}<span>עוברים את שלב ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
+  }
   return `<div class="how-to"><p class="how-title">${ICONS.lock}<span>איך פותחים:</span></p><ul>${rows.join('')}</ul>${done ? '' : progressHtml(save, c)}</div>`;
 }
 
