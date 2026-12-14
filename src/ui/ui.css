@@ -461,8 +461,10 @@ html, body {
 .save-warn.inline { position: static; transform: none; text-align: center; align-self: center; }
 
 /* ---------- בחירת דמות ---------- */
-.hero-card { display: flex; gap: 14px; align-items: flex-start; }
-.hero-text { flex: 1; min-width: 0; }
+.hero-card { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; } /* הכיתוב מתחת לציור */
+.hero-card .portrait.big { width: 96px; height: 96px; border-radius: 22px; }
+.hero-text { width: 100%; min-width: 0; }
+.hero-text .how-to { text-align: start; display: inline-block; max-width: 100%; }
 .hero-text h2 { margin: 0 0 4px; font-size: 22px; font-weight: 900; color: #fff; }
 .hero-text p { margin: 0 0 6px; font-size: 15px; line-height: 1.4; }
 .tagline { font-weight: 800; color: var(--gold); }
