@@ -290,7 +290,7 @@ export class Game {
     this.layout();
   }
 
-  // הדרכה "חימום על המזח": תמיד עם הרץ, על מסלול קצר משלה בתפאורת הנמל.
+  // הדרכה "חימום על המזח" על מסלול קצר משלה בתפאורת הנמל. הדמו הראשון עם הרץ; האימון עם הדמות שנבחרה.
   // practice: נפתחה מכפתור "אימון" במפה. onEnd(exited): בסוף הדמו, או ביציאה מהאימון
   startTutorial(opts) {
     this.endTutorial();
@@ -303,8 +303,11 @@ export class Game {
     }
     if (this.level !== harbor) this.loadLevel(harbor);
     this.useWorld(this.tutWorld, this.tutPlan);
-    this.character = 'runner';
-    this.applyPerks({}); // בדמו אין יתרונות: כולם לומדים את אותו משחק
+    // הדמו הראשון: תמיד הרץ, בלי יתרונות. באימון: הדמות שנבחרה, עם היתרון שלה
+    const ch = opts.practice && opts.characterId ? opts.characterId : 'runner';
+    this.character = ch;
+    this.applyPerks(opts.practice ? CONFIG.perks[ch] || {} : {});
+    this.world.setCharacter(ch);
     this.clearOverlays();
     this.resetRun(0, true);
     this.plan.bonuses.forEach((b) => { b.type = 'shield'; }); // בדמו תמיד המגן

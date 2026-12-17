@@ -176,8 +176,10 @@ export class App {
     this.click();
     if (this.screen) { this.leave(this.screen); this.screen = null; }
     this.ensureGuard();
+    const ch = this.save.data.character;
     this.game.startTutorial({
       practice: true,
+      characterId: this.save.isUnlocked(ch) ? ch : 'runner',
       onEnd: () => {
         this.save.setTutorialDone();
         this.game.toMenu();
