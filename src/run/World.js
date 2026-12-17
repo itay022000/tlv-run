@@ -412,7 +412,8 @@ export class World {
   updateWarnMarks(runnerD) {
     if (!this.warnMarks?.length) return;
     this.warnMarks = this.warnMarks.filter((w) => {
-      if (runnerD > w.d + 1) { this.scene.remove(w.mesh); return false; }
+      // נשאר על הרצפה וחולף עם המכשול, ונמחק רק כשהוא כבר מאחורי המצלמה (כמו המכשולים)
+      if (runnerD > w.d + CONFIG.view.warnMarkAheadMeters + 12) { this.scene.remove(w.mesh); return false; }
       w.t += 1 / 60;
       // מופיע בקפיצה קטנה, ואז פועם
       const pop = Math.min(1, w.t * 5);
