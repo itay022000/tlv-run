@@ -398,11 +398,14 @@ export class World {
     if (!this.warnMarks) this.warnMarks = [];
     // קצת לפני המכשול (לכיוון הרץ), כדי שהמכשול עצמו לא יסתיר את הסימן
     const d = o.d - CONFIG.view.warnMarkAheadMeters;
+    // שני מכשולים צמודים באותו נתיב: סימן אחד מספיק (לפני הראשון)
+    const merge = (this.plan.speed || CONFIG.run.baseSpeed) * CONFIG.view.warnMarkMergeSeconds;
     for (const lane of o.lanes) {
+      if (this.warnMarks.some((w) => w.lane === lane && d - w.d >= 0 && d - w.d <= merge)) continue;
       const m = buildWarnMark();
       m.position.set(this.track.laneX(lane), this.heightAt(d) + 0.05, -d);
       this.scene.add(m);
-      this.warnMarks.push({ mesh: m, d, t: 0 });
+      this.warnMarks.push({ mesh: m, d, t: 0, lane });
     }
   }
 
