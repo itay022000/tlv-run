@@ -327,7 +327,7 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
     // עם דמות נעולה אי אפשר לרוץ: במקום כפתורי הריצה יש כפתור אחד, "מפה" (וחזרה לדמות שלי למעלה)
     for (const b of [nextBtn, afterEnd ? s.querySelector('.chars-after') : startBtn]) if (b) b.hidden = !open;
     lockedMap.hidden = open;
-    startBtn.textContent = afterEnd ? `שוב ${level.short || level.name}` : `יאללה, רצים ${level.to}!`;
+    startBtn.textContent = afterEnd ? 'שוב' : `יאללה, רצים ${level.to}!`; // אחרי סיום שלב: "שוב", כמו במסך הסיום
     if (nextBtn) nextBtn.textContent = `יאללה, רצים ${next.to}!`;
   };
   s.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
