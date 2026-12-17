@@ -424,7 +424,8 @@ export class World {
   }
 
   // ---------- מכשולים ופריטים ----------
-  obstacleKey(o) { return `${o.def.id}:${o.lanes.length}`; }
+  // מכשול שהמראה שלו תלוי באילו נתיבים הוא עומד (keyByLanes, למשל הקיוסק שבצד השביל): לכל צירוף נתיבים מודל משלו
+  obstacleKey(o) { return o.def.keyByLanes ? `${o.def.id}:${o.lanes.join('')}` : `${o.def.id}:${o.lanes.length}`; }
 
   takeObstacleMesh(o) {
     const key = this.obstacleKey(o);
@@ -433,7 +434,7 @@ export class World {
     let m = pool.pop();
     if (!m) {
       if (!o.def.buildObject && !this.geoCache.has(key)) {
-        this.geoCache.set(key, o.def.build(o.lanes.length * this.track.laneWidth));
+        this.geoCache.set(key, o.def.build(o.lanes.length * this.track.laneWidth, o.lanes));
       }
       m = new THREE.Group();
       if (o.def.buildObject) {

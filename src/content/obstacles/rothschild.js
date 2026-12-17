@@ -85,7 +85,8 @@ export const awning = {
   id: 'awning',
   kind: 'high',
   hitbox: { yMin: 1.05, yMax: 2.6, depth: 1.8 },
-  build(width) {
+  keyByLanes: true, // הקיוסק עומד בצד שבו הסוכך מגיע לשפת השביל
+  build(width, lanes = [0, 1, 2]) {
     const parts = [];
     const half = width / 2;
     const n = Math.max(1, Math.round(width / CONFIG.lanes.width));
@@ -111,13 +112,17 @@ export const awning = {
       parts.push(cyl(0.05, 0.05, 2.1, '#2B2F36', 6, x, 0, -depth / 2 + 0.1));
     }
     parts.push(rod([-half - 0.05, 1.5, depth / 2 - 0.1], [half + 0.05, 1.5, depth / 2 - 0.1], 0.04, '#2B2F36'));
-    // הקיוסק עצמו, משמאל מחוץ לשביל: דלפק, ויטרינה ומכונת קפה קטנה
-    const kx = -half - 1.25;
-    parts.push(box(1.9, 1.05, 1.7, '#F4EFE6', kx, 0, 0));
-    parts.push(box(2.0, 0.08, 1.8, '#B8784A', kx, 1.05, 0));
-    parts.push(box(1.9, 1.0, 1.7, '#9FD3DD', kx, 1.13, -0.1));
-    parts.push(box(1.95, 0.2, 1.8, c1, kx, 2.15, -0.1));
-    parts.push(box(0.35, 0.4, 0.3, '#5E6B78', kx + 0.4, 1.13, 0.5));
+    // הקיוסק עצמו, תמיד מחוץ לשביל: בצד שבו הסוכך מגיע לשפת השביל (שמאל אם הוא מגיע לנתיב השמאלי, אחרת ימין).
+    // סוכך רק על הנתיב האמצעי: בלי קיוסק, כדי ששום דבר לא יעמוד בנתיב שכן (גם רוכב שבא ממול לא עובר דרכו)
+    const side = lanes.includes(0) ? -1 : lanes.includes(CONFIG.lanes.count - 1) ? 1 : 0;
+    if (side) {
+      const kx = side * (half + 1.25);
+      parts.push(box(1.9, 1.05, 1.7, '#F4EFE6', kx, 0, 0));
+      parts.push(box(2.0, 0.08, 1.8, '#B8784A', kx, 1.05, 0));
+      parts.push(box(1.9, 1.0, 1.7, '#9FD3DD', kx, 1.13, -0.1));
+      parts.push(box(1.95, 0.2, 1.8, c1, kx, 2.15, -0.1));
+      parts.push(box(0.35, 0.4, 0.3, '#5E6B78', kx - side * 0.4, 1.13, 0.5));
+    }
     return merge(parts);
   },
 };
