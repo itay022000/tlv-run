@@ -234,10 +234,10 @@ function openCharSheet(screen, save, onPick) {
     wrap.classList.add('out');
     setTimeout(() => wrap.remove(), 220);
   };
-  // "חזרה": כשמוצגת דמות נעולה, חוזרים קודם לדמות שלי; אחרת סוגרים
+  // "חזרה" (Esc): סוגרת את החלונית מיד, בלחיצה אחת. הדמות השמורה היא האחרונה שנבחרה
   const popKeys = pushKeys((e) => {
     if (!isBack(e)) return false;
-    if (viewing !== current) render(current); else close();
+    close();
     return true;
   });
   wrap.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
@@ -343,13 +343,6 @@ export function charactersScreen({ save, level, onBack, onStart, afterEnd = fals
   s.querySelector('[data-act=map]')?.addEventListener('click', onMap);
   lockedMap.addEventListener('click', onMap);
   render();
-  // "חזרה" (Esc / כפתור החזרה של הטלפון): כשמוצגת דמות נעולה, חוזרים קודם לדמות שלי
-  s.backInside = () => {
-    if (save.isUnlocked(current)) return false;
-    current = runner();
-    render();
-    return true;
-  };
   s.primary = nextBtn || startBtn;
   return s;
 }

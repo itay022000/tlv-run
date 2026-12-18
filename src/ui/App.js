@@ -124,7 +124,6 @@ export class App {
 
   back() {
     this.click();
-    if (this.screen?.el?.backInside?.()) return; // קודם חזרה בתוך המסך (למשל מדמות נעולה לדמות שלי)
     this.screen?.back?.();
   }
 
