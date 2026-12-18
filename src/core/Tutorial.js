@@ -22,9 +22,13 @@ export function buildTutorialPlan() {
   ];
   obstacles.forEach((o, i) => { o.id = i; o.hit = false; });
   const bonuses = [{ id: 0, d: T.bonusAt, lane: mid, h: CONFIG.bonus.groundHeight, collected: false, type: 'shield' }];
+  // שובל גלידות בנתיב האמצעי, אחרי האופניים שהמגן מעיף: מלמד שאוספים פריטים בשביל הכוכבים
+  const items = Array.from({ length: T.trailItems }, (_, k) => ({
+    id: k, d: T.trailAt + k * CONFIG.items.spacing, lane: mid, h: CONFIG.items.height, collected: false,
+  }));
   return {
     length: FAR, checkpoint: FAR, challengeAt: FAR, cart: { d: FAR },
-    obstacles, items: [], bonuses, totalItems: 0, tutorial: true,
+    obstacles, items, bonuses, totalItems: items.length, tutorial: true,
   };
 }
 
@@ -109,13 +113,14 @@ export class Tutorial {
   }
 
   // כשהדמות כבר בנתיב של המגן, הנתיבים האחרים "נחסמים" (אי אפשר לעבור נתיב) ברצף: עד שהמגן נאסף,
-  // וממשיכים עד אחרי האופניים שהמגן מעיף, כדי שלא יסטו לנתיב אחר ויפספסו חלק מההדגמה
+  // דרך האופניים שהמגן מעיף, ועד סוף שובל הגלידות, כדי שלא יסטו לנתיב אחר ויפספסו חלק מההדגמה
   bonusLaneLocked() {
     const b = this.game.plan.bonuses[0];
     const r = this.game.runner;
     if (!b || this.waiting?.action === 'bonus') return false;
-    const testD = CONFIG.tutorial.shieldTestAt;
-    return b.d - r.d <= CONFIG.tutorial.slowMeters && r.d <= testD + 1.5 && r.lane === b.lane && !r.changingLane;
+    const T = CONFIG.tutorial;
+    const lockEnd = T.trailAt + (T.trailItems - 1) * CONFIG.items.spacing + 1;
+    return b.d - r.d <= T.slowMeters && r.d <= lockEnd && r.lane === b.lane && !r.changingLane;
   }
 
   onAction(action) {
@@ -216,6 +221,13 @@ export class Tutorial {
       if (Math.abs(this.timeScale - target) < 0.01) this.timeScale = target;
     }
 
+    // שובל הגלידות: בועה קצרה, והמונה מופיע (כמו בריצה אמיתית)
+    if (!this.trailShown && r.d >= T.trailAt - T.trailBubbleMeters) {
+      this.trailShown = true;
+      g.hud.setTutorial(false);
+      g.hud.setCount(g.count);
+      this.bubble('גלידות! כמה שיותר גלידות, יותר כוכבים', T.bubbleSeconds);
+    }
     if (!this.ending && r.d >= T.endAt) {
       this.ending = true;
       // במחשב: גם המקשים שהדמו לא מלמד (השהיה והשתקה)
