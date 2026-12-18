@@ -152,15 +152,17 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
     onPlay(l); // לחיצה אחת: רצים
   }));
   // בחירת דמות בתוך המפה: חלונית מתחתית המסך. לחיצה על דמות פתוחה בוחרת וסוגרת, ואז לוחצים על שלב
-  s.querySelector('[data-act=chars]').addEventListener('click', () => openCharSheet(s, save, (id) => {
-    onCharacter(id);
-    const c = characterById(id);
-    const chip = s.querySelector('[data-act=chars]');
-    chip.querySelector('.portrait').innerHTML = portraitSvg(c.id);
-    chip.querySelector('.chip-text b').textContent = c.name;
-    chip.setAttribute('aria-label', `בחירת דמות: ${c.name}`);
-    chip.querySelector('.new-badge')?.remove();
-  }));
+  s.querySelector('[data-act=chars]').addEventListener('click', () => {
+    s.querySelector('[data-act=chars] .new-badge')?.remove(); // נכנסו לראות את הדמויות: הסימון "חדש!" יורד גם מהכרטיס
+    openCharSheet(s, save, (id) => {
+      onCharacter(id);
+      const c = characterById(id);
+      const chip = s.querySelector('[data-act=chars]');
+      chip.querySelector('.portrait').innerHTML = portraitSvg(c.id);
+      chip.querySelector('.chip-text b').textContent = c.name;
+      chip.setAttribute('aria-label', `בחירת דמות: ${c.name}`);
+    });
+  });
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
