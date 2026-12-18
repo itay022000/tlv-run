@@ -338,6 +338,11 @@ export class Game {
   toMenu() {
     this.endTutorial();
     this.clearOverlays();
+    // יציאה באמצע מבוי סתום (דיזנגוף): בלי מסך אפל ובלי מצלמה מסובבת שנשארים מעל המפה
+    this.deadEnd = null;
+    this.guided = null;
+    this.world.turnK = 0;
+    this.setVeil(0);
     this.endBonus(true);
     this.hud.show(false);
     this.state = 'menu';
@@ -855,7 +860,7 @@ export class Game {
       if (!k) return;
       this.veil = document.createElement('div');
       this.veil.className = 'veil';
-      this.ui.appendChild(this.veil);
+      this.hud.el.after(this.veil); // מיד אחרי ה-HUD: כל חלון שנפתח (השהיה, הגדרות) יהיה מעליו
     }
     this.veil.style.opacity = String(k);
     this.veil.style.display = k > 0 ? 'block' : 'none';
