@@ -163,7 +163,8 @@ export class Tutorial {
   onBonus() {
     if (this.shieldShown) return;
     this.shieldShown = true;
-    this.bubble('מגן! 5 שניות שבהן שום מכשול לא פוגע בך', CONFIG.tutorial.bubbleSeconds);
+    const secs = this.game.perks.shieldSeconds || CONFIG.bonus.seconds; // אצל המצילה המגן נמשך יותר
+    this.bubble(`מגן! ${secs} שניות שבהן שום מכשול לא פוגע בך`, CONFIG.tutorial.bubbleSeconds);
   }
 
   // נקרא בכל פריים, עם הזמן האמיתי (לא המואט). מחזיר את קצב הזמן של המשחק
@@ -227,14 +228,14 @@ export class Tutorial {
       this.trailShown = true;
       g.hud.setTutorial(false);
       g.hud.setCount(g.count);
-      this.bubble('גלידות! כמה שיותר גלידות, יותר כוכבים', T.bubbleSeconds);
+      this.bubble('גלידות! ככל שאוספים יותר, מקבלים יותר כוכבים', T.bubbleSeconds);
     }
     if (!this.ending && r.d >= T.endAt) {
       this.ending = true;
       // במחשב: גם המקשים שהדמו לא מלמד (השהיה והשתקה)
       const sub = this.keys ? 'Esc או P: השהיה · M: השתקה' : '';
       this.bubbleEl?.remove();
-      this.bubbleEl = Screens.showBubble(g.ui, this.practice ? 'כל הכבוד! חוזרים למפה' : 'מוכנים? רצים לנמל!',
+      this.bubbleEl = Screens.showBubble(g.ui, this.practice ? 'סוף האימון! חוזרים למפה' : 'מוכנים? רצים לנמל!',
         { seconds: T.endSeconds + (sub ? 0.8 : 0), tone: 'praise', sub });
       this.later(() => this.finish(false), T.endSeconds + (this.keys ? 0.8 : 0));
     }
