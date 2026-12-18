@@ -4,6 +4,7 @@ import { LEVEL_CATALOG, CHARACTERS, characterById, levelMeta, totalItems } from 
 import { logoSvg, ICONS, smallStar, ITEM_ICONS } from './icons.js';
 import { portraitSvg } from './portraits.js';
 import { pushKeys, isBack } from './keys.js';
+import { lockUi } from './tapGuard.js';
 
 const el = (cls, html) => {
   const d = document.createElement('div');
@@ -246,6 +247,7 @@ function openCharSheet(screen, save, onPick) {
   wrap.querySelector('[data-act=done]').addEventListener('click', close);
   render(current);
   screen.appendChild(wrap);
+  lockUi(); // פתיחת החלונית היא מעבר מסך
   wrap.querySelector('.char-tile.on')?.focus();
 }
 

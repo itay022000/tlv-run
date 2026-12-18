@@ -8,6 +8,7 @@ import { LEVEL_CATALOG, levelMeta, CHARACTERS } from '../content/catalog.js';
 import * as Menus from './Menus.js';
 import * as Screens from './Screens.js';
 import { pushKeys, isBack } from './keys.js';
+import { installTapGuard } from './tapGuard.js';
 
 export class App {
   constructor({ app, canvas, ui }) {
@@ -32,6 +33,7 @@ export class App {
     this.screen = null; // המסך הנוכחי: { name, el, popKeys, back }
     this.overlays = []; // חלונות מעל המסך (דיאלוג, הגדרות מתוך ההשהיה)
     this.guard = false;
+    installTapGuard(this.ui);
     window.addEventListener('popstate', () => this.onHistoryBack());
     // מקש M במחשב: משתיק ומחזיר את הצליל בכל רגע, גם באמצע ריצה
     window.addEventListener('keydown', (e) => {

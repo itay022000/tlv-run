@@ -1,10 +1,13 @@
 // מקש Esc (ו-P בהשהיה) בתפריטים: רק המסך העליון מקבל אותו.
 // כל מסך שנפתח רושם מטפל, ומסיר אותו כשהוא נסגר.
+import { uiLocked } from './tapGuard.js';
+
 const stack = [];
 
 window.addEventListener('keydown', (e) => {
   if (e.repeat || !stack.length) return;
   const top = stack[stack.length - 1];
+  if (uiLocked()) { if (e.code === 'Escape' || e.code === 'KeyP') e.preventDefault(); return; } // רגע אחרי מעבר מסך
   if (top(e) === true) e.preventDefault();
 });
 
