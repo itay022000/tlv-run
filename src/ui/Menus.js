@@ -248,7 +248,10 @@ function openCharSheet(screen, save, onPick) {
   render(current);
   screen.appendChild(wrap);
   lockUi(); // פתיחת החלונית היא מעבר מסך
-  wrap.querySelector('.char-tile.on')?.focus();
+  // פוקוס רק במחשב (למקלדת), ובלי גלילה: בטלפון הפוקוס גרם למסך "לקפוץ" בזמן שהחלונית עולה
+  if (!window.matchMedia('(pointer: coarse)').matches) {
+    requestAnimationFrame(() => wrap.querySelector('.char-tile.on')?.focus({ preventScroll: true }));
+  }
 }
 
 // ---------- בחירת דמות ----------
