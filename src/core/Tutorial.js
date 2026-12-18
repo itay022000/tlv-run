@@ -107,12 +107,13 @@ export class Tutorial {
     for (const q of [...input.pending()]) {
       let ok = this.waiting ? CMDS[this.waiting.action].includes(q.cmd)
         : [...this.learned].some((a) => CMDS[a].includes(q.cmd));
-      if (lockLanes && (q.cmd === 'left' || q.cmd === 'right')) ok = false;
+      // בקטע הנעול גם קפיצה וגלישה חסומות: אחרת אפשר לעבור מעל המגן או הגלידות (או מתחתם) ולא לאסוף אותם
+      if (lockLanes) ok = false;
       if (!ok) input.consume(q);
     }
   }
 
-  // כשהדמות כבר בנתיב של המגן, הנתיבים האחרים "נחסמים" (אי אפשר לעבור נתיב) ברצף: עד שהמגן נאסף,
+  // כשהדמות כבר בנתיב של המגן, הנתיבים האחרים "נחסמים" (אי אפשר לעבור נתיב, לקפוץ או לגלוש) ברצף: עד שהמגן נאסף,
   // דרך האופניים שהמגן מעיף, ועד סוף שובל הגלידות, כדי שלא יסטו לנתיב אחר ויפספסו חלק מההדגמה
   bonusLaneLocked() {
     const b = this.game.plan.bonuses[0];
@@ -120,7 +121,7 @@ export class Tutorial {
     if (!b || this.waiting?.action === 'bonus') return false;
     const T = CONFIG.tutorial;
     const lockEnd = T.trailAt + (T.trailItems - 1) * CONFIG.items.spacing + 1;
-    return b.d - r.d <= T.slowMeters && r.d <= lockEnd && r.lane === b.lane && !r.changingLane;
+    return b.d - r.d <= T.slowMeters && r.d <= lockEnd && r.lane === b.lane; // גם באמצע המעבר אל נתיב המגן
   }
 
   onAction(action) {
