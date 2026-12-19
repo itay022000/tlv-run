@@ -627,9 +627,11 @@ export class World {
         a.mesh.scale.set(1, Math.max(0.05, s), 1);
       }
       if (a.data.def.animate && !a.knock) {
-        // שחפים: המיקום נקבע לפי כמה שניות נשארו עד שהרץ מגיע
+        // המיקום נקבע לפי כמה שניות נשארו עד שהרץ מגיע, במהירות השלב הקבועה (לפי המרחק):
+        // כך שינוי מהירות (סוף הסקייטבורד, מעידה) לא גורם למכשול "לקפוץ" אחורה או להיתקע על המסך
+        const baseSpeed = this.plan.speed || CONFIG.run.baseSpeed;
         a.data.def.animate(a.mesh.children[0], {
-          t: (a.data.d - d) / Math.max(1, speed),
+          t: (a.data.d - d) / baseSpeed,
           dist: a.data.d - d, // מטרים עד נקודת המפגש
           time: this.time,
           scale: a.data.scale || 1,
@@ -637,6 +639,7 @@ export class World {
           pace: a.data.pace || 0,
           runnerX: runner.x - a.mesh.position.x, // יחסית למרכז המכשול
           speed,
+          baseSpeed, // מהירות השלב הקבועה (בלי סקייטבורד או מעידה)
           data: a.data,
           warnExtra: this.warnExtra || 0, // ההיפסטר: אזהרות שנראות (כמו הדלת של הבר) מגיעות מוקדם יותר
         });

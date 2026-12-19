@@ -141,12 +141,21 @@ function flying(build, { restY = 0, spin = 'tumble', shadowScale = 1, tilt = 0, 
   };
 }
 
-function animateFlying(root, { t, time, seed, pace, speed }) {
+// הזמן נמדד לפי המרחק ובמהירות השלב הקבועה, ולא במהירות הרגעית: כך שינוי מהירות (סוף הסקייטבורד, מעידה)
+// לא "מחזיר" את החפץ אחורה באוויר ולא משאיר אותו תקוע במקום על המסך. עם הסקייטבורד הכל פשוט קורה מהר יותר
+function animateFlying(root, { dist, time, seed, pace, baseSpeed }) {
   const u = root.userData;
+  const speed = baseSpeed;
+  const t = dist / Math.max(1, speed);
   const C = P().challenge;
   const v = u.still ? 0 : C.rollSpeedSlow + (C.rollSpeedFast - C.rollSpeedSlow) * (pace || 0);
   const tLand = C.landSecondsSlow + (C.landSecondsFast - C.landSecondsSlow) * (pace || 0);
   const tFrom = CONFIG.view.obstacleSeconds; // החפץ מופיע (באוויר) כשנשארות כך-וכך שניות
+  // לפני שהחפץ נזרק (הוא כבר בטווח הראייה, למשל עם הסקייטבורד שמכפיל אותו): עוד לא רואים אותו
+  const thrown = t <= tFrom;
+  u.item.visible = thrown;
+  u.shadow.visible = thrown;
+  if (!thrown) return;
   let z;
   let y;
   if (t > tLand) {
