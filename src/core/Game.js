@@ -193,7 +193,7 @@ export class Game {
       this.count = 0;
       this.bonusCount = 0;
       this.cpBonusCount = 0;
-      this.heartLost = false; // לסטטיסטיקה: האם איבדו לב בריצה הזו (ילדת הסנטר)
+      this.heartLost = false; // לסטטיסטיקה: האם איבדו לב בריצה הזו (ההיפסטר)
     } else {
       // חזרה לנקודת שמירה: פריטים ובונוסים שנאספו אחריה נאבדים ויופיעו שוב
       for (const it of this.plan.items) if (it.d > distance) it.collected = false;
@@ -216,7 +216,7 @@ export class Game {
     this.world.turnK = 0;
     this.setVeil(0);
     this.lastKidLine = -99;
-    this.challengeHit = false; // לסטטיסטיקה: פגיעה בתוך אתגר הדקה ה-90 (ההיפסטר). נקודת השמירה תמיד לפני האתגר
+    this.challengeHit = false; // לסטטיסטיקה: פגיעה בתוך אתגר הדקה ה-90 (ילדת הסנטר). נקודת השמירה תמיד לפני האתגר
     this.endBonus(true);
     this.hearts = CONFIG.hit.hearts;
     this.runner.reset(distance);
