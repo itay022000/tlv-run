@@ -578,6 +578,8 @@ export class Game {
       const cx = this.world.obstacleCenterX(o);
       if (Math.abs(r.x - cx) > halfW + hw) continue;
       if (r.y >= hb.yMax || r.y + r.height <= hb.yMin) continue;
+      // ילדת הסנטר: כל מגע במכשול באתגר הוא פגיעה, עם או בלי בונוס, עם או בלי איבוד לב
+      if (r.d >= this.plan.challengeAt) this.challengeHit = true;
       if (r.invulnerable) { o.hit = true; continue; } // חסינים: עוברים דרכו
       if (o.def.noKnock && this.bonus) { o.hit = true; continue; } // האדנית בפיצול: הבונוס לא מעיף אותה
       const dir = Math.sign(r.x - cx) || 1;
@@ -768,6 +770,7 @@ export class Game {
     f.decided = true;
     let lane = r.lane;
     if (lane === 1) {
+      if (r.d >= this.plan.challengeAt) this.challengeHit = true; // ריצה באמצע לפני הפיצול: פגיעה, גם כשבונוס חוסך את הלב
       // באמצע: פגיעה באדנית (לב), ואז הסטה אקראית ימינה או שמאלה, בלי קשר לדרך הנכונה
       lane = Math.random() < 0.5 ? 0 : 2;
       r.startLaneChange(lane, CONFIG.hit.sideBumpSeconds);
