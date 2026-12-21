@@ -1,12 +1,12 @@
 // מכשולי הטיילת (שלב 2):
 //  - ערימת חול (low): קופצים מעליה. בנתיב אחד או על כל הנתיבים.
-//  - כדור מטקות (high): זוג שחקנים בשני צידי הטיילת, והכדור עף לרוחב בגובה הראש, מעל כל הנתיבים. גולשים מתחתיו.
+//  - מתקן כושר (high): סולם קופים ירוק-צהוב בגובה הראש, מעל כל הנתיבים. גולשים מתחתיו.
 //  - עומס אנשים (block, נע): רצי בוקר, זוגות, תיירים שעוצרים לצלם, ומשפחה של שלושה בשורה (שני נתיבים).
-// אתגר הדקה ה-90 "מסדרון המטקות" משתמש באותם שחקנים, עם כדורים גבוהים ונמוכים, ונגמר באלוף בספידו.
+// אתגר הדקה ה-90 "מסדרון המטקות": זוגות שחקני מטקות (מופיעים רק באתגר), כדורים גבוהים ונמוכים, ובסוף האלוף בספידו.
 // הכל בנוי בקוד (צורות Low-poly מקוריות).
 import * as THREE from 'three';
 import { CONFIG } from '../../config.js';
-import { box, ball, cyl, merge, mesh } from '../../art/kit.js';
+import { box, ball, cyl, rod, paint, merge, mesh } from '../../art/kit.js';
 import { buildPerson, walk, SKINS, SHIRTS, PANTS, HAIRS } from '../../art/people.js';
 
 const P = () => CONFIG.levels.promenade;
@@ -176,15 +176,44 @@ function animateMatkot(root, { t, time, seed, runnerX, height, pace }) {
   });
 }
 
-// מכשול רגיל בטיילת: כדור בגובה הראש, תמיד על כל הנתיבים
-export const matkotBall = {
-  id: 'matkotBall',
+// מכשול גבוה רגיל בטיילת: מתקן כושר (סולם קופים ירוק-צהוב) מעל השביל, תמיד על כל הנתיבים. גולשים מתחת לסולם.
+// המטקות שמורות לאתגר "מסדרון המטקות"
+export const fitnessBars = {
+  id: 'fitnessBars',
   kind: 'high',
   alwaysFullWidth: true,
-  noPop: true,
-  hitbox: { yMin: 1.05, yMax: 2.6, depth: 0.7 },
-  buildObject(width) { return buildMatkot(width); },
-  animate(root, a) { animateMatkot(root, { ...a, height: 'high', pace: 0 }); },
+  hitbox: { yMin: 1.05, yMax: 2.6, depth: 1.3 },
+  build(width) {
+    const p = [];
+    const half = width / 2;
+    const n = Math.max(1, Math.round(width / CONFIG.lanes.width));
+    const GREEN = '#3B9C5A', YELLOW = '#F2C230', DARKG = '#2A6E40';
+    const H = 1.35; // גובה הסולם: חוסם דמות עומדת, וגולשים מתחתיו
+    // עמודים בצדדים, מחוץ לנתיבים, בזוגות (לפני ואחרי)
+    for (const x of [-half - 0.12, half + 0.12]) for (const z of [-0.55, 0.55]) {
+      p.push(cyl(0.07, 0.07, 2.2, GREEN, 8, x, 0, z));
+      p.push(ball(0.08, YELLOW, x, 2.2, z));
+    }
+    // שתי קורות אורך לרוחב השביל, ושלבים ביניהן
+    for (const z of [-0.55, 0.55]) p.push(rod([-half - 0.12, H, z], [half + 0.12, H, z], 0.06, GREEN));
+    const rungs = Math.round(width / 0.32);
+    for (let k = 0; k <= rungs; k++) {
+      const x = -half + (width * k) / rungs;
+      p.push(rod([x, H, -0.55], [x, H, 0.55], 0.035, k % 2 ? YELLOW : DARKG));
+    }
+    // מוט מתח גבוה, וטבעות התעמלות תלויות (לא יורדות מתחת לסולם)
+    p.push(rod([-half - 0.12, 2.15, 0], [half + 0.12, 2.15, 0], 0.045, GREEN));
+    for (let i = 0; i < n; i++) {
+      const cx = -half + CONFIG.lanes.width * (i + 0.5);
+      for (const dx of [-0.3, 0.3]) {
+        p.push(rod([cx + dx, 2.15, 0], [cx + dx, 1.62, 0], 0.012, '#2B2F36'));
+        const g = new THREE.TorusGeometry(0.1, 0.022, 5, 12);
+        g.translate(cx + dx, 1.52, 0);
+        p.push(paint(g, YELLOW));
+      }
+    }
+    return merge(p);
+  },
 };
 
 // מסדרון המטקות: כדור גבוה, כדור נמוך והאלוף
@@ -323,4 +352,4 @@ export function pickCrowd({ p, lanes, rnd }) {
   return r < 0.34 ? jogger : r < 0.67 ? couple : tourists;
 }
 
-export const promenadeObstacles = { low: sandPile, high: matkotBall, block: jogger };
+export const promenadeObstacles = { low: sandPile, high: fitnessBars, block: jogger };

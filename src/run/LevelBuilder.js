@@ -64,7 +64,7 @@ export function buildLevel(level, seed, opts = {}) {
     const main = { d, kind, def, lanes: laneList };
     obstacles.push(main);
     if (kind !== 'block' && combosLeft > 0 && d >= nextComboAt && rnd.chance(cmb.chance)) {
-      // זוג: אדם ממול בנתיב אחד, יחד עם כדור מטקות (גולשים בנתיב אחר) או ערימת חול על שני הנתיבים האחרים (קופצים)
+      // זוג: אדם ממול בנתיב אחד, יחד עם מכשול גבוה (גולשים בנתיב אחר) או ערימת חול על שני הנתיבים האחרים (קופצים)
       const pdef = level.pickBlock ? level.pickBlock({ p, lanes: 1, rnd }) : level.obstacles.block;
       // מי שנכנס לנתיב מהצד (הרוכל בשוק) עומד בנתיב צדדי, כדי שלא יעבור דרך המכשול שבנתיב שלידו
       const personLane = pdef.lateral ? rnd.pick([0, lanes - 1]) : rnd.int(0, lanes - 1);
