@@ -581,7 +581,12 @@ export class Game {
       // ילדת הסנטר: כל מגע במכשול באתגר הוא פגיעה, עם או בלי בונוס, עם או בלי איבוד לב
       if (r.d >= this.plan.challengeAt) this.challengeHit = true;
       if (r.invulnerable) { o.hit = true; continue; } // חסינים: עוברים דרכו
-      if (o.def.noKnock && this.bonus) { o.hit = true; continue; } // האדנית בפיצול: הבונוס לא מעיף אותה
+      if (o.def.noKnock && this.bonus) {
+        // האדנית בפיצול: הבונוס לא מעיף אותה. סקייטבורד ומגנט סופגים את הפגיעה ונגמרים, המגן ממשיך
+        o.hit = true;
+        if (this.bonusType !== 'shield') { this.endBonus(); r.graceTimer = CONFIG.bonus.hitGraceSeconds; }
+        continue;
+      }
       const dir = Math.sign(r.x - cx) || 1;
       if (this.bonusType === 'shield') {
         // מגן: המכשול עף הצידה, בלי לאבד לב
@@ -590,13 +595,13 @@ export class Game {
         this.audio.play('shieldBump');
         continue;
       }
-      if (this.bonusType === 'skate') {
-        // הסקייטבורד סופג פגיעה אחת: הבונוס נגמר, בלי לאבד לב
+      if (this.bonusType === 'skate' || this.bonusType === 'magnet') {
+        // סקייטבורד ומגנט סופגים פגיעה אחת: הבונוס נגמר, בלי לאבד לב (המגן סופג את כולן)
         o.hit = true;
         this.world.knockObstacle(a, -dir);
         this.audio.play('shieldBump');
         this.endBonus();
-        r.graceTimer = CONFIG.bonus.skateHitGraceSeconds;
+        r.graceTimer = CONFIG.bonus.hitGraceSeconds;
         continue;
       }
       // האם כבר היינו לצד המכשול לפני הצעד הזה? אם כן, נכנסנו אליו מהצד
