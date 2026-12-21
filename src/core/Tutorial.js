@@ -44,9 +44,8 @@ function steps(plan) {
       touch: 'קרשים! מחליקים למעלה כדי לקפוץ', keys: 'קרשים! לוחצים על חץ למעלה כדי לקפוץ' },
     { id: 'slide', at: slide.d, action: 'slide', obstacle: slide,
       touch: 'שמשייה! מחליקים למטה כדי לגלוש', keys: 'שמשייה! לוחצים על חץ למטה כדי לגלוש' },
-    // הבונוס: מחכים רק אם הדמות לא בנתיב שלו
-    { id: 'bonus', at: bonus.d, action: 'bonus', lane: bonus.lane,
-      touch: 'בונוס! עוברים לנתיב שלו כדי לאסוף', keys: 'בונוס! עוברים לנתיב שלו כדי לאסוף' },
+    // הבונוס: בלי הדגמה. הדמות עוברת לבד לנתיב שלו (update)
+    { id: 'bonus', at: bonus.d, action: 'bonus', lane: bonus.lane },
   ].map((s) => ({ ...s, freeze: T.freezeMeters[s.action] }));
 }
 
@@ -113,15 +112,15 @@ export class Tutorial {
     }
   }
 
-  // כשהדמות כבר בנתיב של המגן, הנתיבים האחרים "נחסמים" (אי אפשר לעבור נתיב, לקפוץ או לגלוש) ברצף: עד שהמגן נאסף,
-  // דרך האופניים שהמגן מעיף, ועד סוף שובל הגלידות, כדי שלא יסטו לנתיב אחר ויפספסו חלק מההדגמה
+  // מול המגן הדמות עוברת לבד לנתיב שלו (כמו ההובלה אחרי מבוי סתום בדיזנגוף), ומשם אי אפשר לעבור נתיב,
+  // לקפוץ או לגלוש ברצף: עד שהמגן נאסף, דרך האופניים שהמגן מעיף, ועד סוף שובל הגלידות
   bonusLaneLocked() {
     const b = this.game.plan.bonuses[0];
     const r = this.game.runner;
-    if (!b || this.waiting?.action === 'bonus') return false;
+    if (!b) return false;
     const T = CONFIG.tutorial;
     const lockEnd = T.trailAt + (T.trailItems - 1) * CONFIG.items.spacing + 1;
-    return b.d - r.d <= T.slowMeters && r.d <= lockEnd && r.lane === b.lane; // גם באמצע המעבר אל נתיב המגן
+    return r.d >= b.d - T.slowMeters && r.d <= lockEnd;
   }
 
   onAction(action) {
@@ -152,7 +151,7 @@ export class Tutorial {
     if (saved) {
       if (this.savedShown) return;
       this.savedShown = true;
-      this.bubble('אופס! בדמו הלב האחרון נשמר :)', CONFIG.tutorial.bubbleSeconds);
+      this.bubble(this.practice ? 'אופס! באימון הלב האחרון נשמר :)' : 'אופס! בדמו הלב האחרון נשמר :)', CONFIG.tutorial.bubbleSeconds);
       return;
     }
     if (this.ballHit) return;
@@ -187,6 +186,11 @@ export class Tutorial {
       : T.slowMeters;
     if (!this.waiting && next && r.d >= next.at - startDist) {
       this.stepIndex++;
+      if (next.action === 'bonus') {
+        // הבונוס: בלי הדגמה ובלי המתנה. הדמות עוברת לבד לנתיב המגן
+        if (r.lane !== next.lane) r.startLaneChange(next.lane, T.guideLaneSeconds * Math.abs(r.lane - next.lane));
+        return this.endTick(dt);
+      }
       const already = next.action === 'bonus' && r.lane === next.lane && !r.changingLane;
       if (!already) {
         this.waiting = next;
@@ -235,9 +239,18 @@ export class Tutorial {
       // במחשב: גם המקשים שהדמו לא מלמד (השהיה והשתקה)
       const sub = this.keys ? 'Esc או P: השהיה · M: השתקה' : '';
       this.bubbleEl?.remove();
+      // הבועה נשארת עד הסוף, והספירה לאחור עומדת בזמן השהיה (update לא נקרא כשהמשחק מושהה)
       this.bubbleEl = Screens.showBubble(g.ui, this.practice ? 'סוף האימון! חוזרים למפה' : 'מוכנים? רצים לנמל!',
-        { seconds: T.endSeconds + (sub ? 0.8 : 0), tone: 'praise', sub });
-      this.later(() => this.finish(false), T.endSeconds + (this.keys ? 0.8 : 0));
+        { seconds: 0, tone: 'praise', sub });
+      this.endLeft = T.endSeconds + (this.keys ? 0.8 : 0);
+    }
+    return this.endTick(dt);
+  }
+
+  endTick(dt) {
+    if (this.endLeft != null) {
+      this.endLeft -= dt;
+      if (this.endLeft <= 0) { this.endLeft = null; this.finish(false); }
     }
     return this.timeScale;
   }
