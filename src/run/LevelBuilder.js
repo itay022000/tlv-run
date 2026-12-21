@@ -275,6 +275,8 @@ export function buildLevel(level, seed, opts = {}) {
   // עומד מכשול אחר, הוא מועבר לנתיב פנוי, ואם אין כזה הוא יורד מהשלב
   const removed = clearMoverPaths(obstacles, lanes, items);
   removed.overlaps = clearOverlaps(obstacles, speed, lanes);
+  removed.bonusesMoved = clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes,
+    regular: [B.firstAtSeconds * speed * 0.5, lastBonusD], heart: [checkpoint + 20, challengeAt - 30] });
 
   obstacles.sort((a, b) => a.d - b.d);
   obstacles.forEach((o, i) => { o.id = i; });
@@ -368,4 +370,46 @@ export function clearMoverPaths(obstacles, laneCount = 3, items = []) {
     }
   }
   return fixes;
+}
+
+// בונוס על הקרקע (וגם בונוס הלב): בנתיב שלו אין מכשול צמוד לפניו או אחריו, כדי שאפשר יהיה לתפוס אותו בלי להיפגע.
+// רץ אחרי כל הזזות המכשולים. בונוס שאינו פנוי עובר למקום קרוב, בנתיב פנוי אקראי
+function clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes, regular, heart }) {
+  const B = CONFIG.bonus;
+  const before = B.clearBeforeSeconds * speed;
+  const after = B.clearAfterSeconds * speed;
+  const isClear = (b, d, lane) => !obstacles.some((o) => {
+    if (o.fork) return Math.abs(o.d - d) < 60; // לא ליד פיצול בדיזנגוף
+    if (!(o.lanes.includes(lane) || o.def.lateral)) return false; // מי שחוצה מהצד: חוסם את כל הנתיבים
+    const hd = (o.def.hitbox?.depth || 2) / 2;
+    return o.d + hd > d - before && o.d - hd < d + after;
+  })
+    && !items.some((it) => it.lane === lane && Math.abs(it.d - d) < 3)
+    && !bonuses.some((x) => x !== b && Math.abs(x.d - d) < 20);
+  let moved = 0;
+  for (const b of bonuses) {
+    if (b.over) continue; // מעל / מתחת למכשול: ככה תוכנן
+    const off = rnd.int(0, lanes - 1);
+    const order = [...Array(lanes).keys()].map((l) => (l + off) % lanes); // נתיב התחלה אקראי
+    if (!b.heart) {
+      // בונוס רגיל על הקרקע: נתיב אקראי מבין הפנויים (לא תמיד באמצע)
+      const l = order.find((ln) => isClear(b, b.d, ln));
+      if (l !== undefined) { b.lane = l; continue; }
+    } else if (isClear(b, b.d, b.lane)) continue;
+    const [lo, hi] = b.heart ? heart : regular;
+    let done = false;
+    for (let k = 1; k < 120 && !done; k++) {
+      const d = b.d + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2;
+      if (d < lo || d > hi) continue;
+      for (const ln of order) if (isClear(b, d, ln)) { b.d = d; b.lane = ln; done = true; moved++; break; }
+    }
+  }
+  bonuses.sort((a, b) => a.d - b.d);
+  bonuses.forEach((b, i) => { b.id = i; });
+  // מגנט רק כשיש מה למשוך (המיקום אולי השתנה)
+  for (const b of bonuses) {
+    const reach = b.d + B.seconds * speed + B.magnetRange;
+    b.magnetOk = items.filter((it) => it.d > b.d && it.d < reach).length >= B.magnetMinItems;
+  }
+  return moved;
 }
