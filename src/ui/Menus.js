@@ -108,7 +108,7 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
         <path class="road-dash" d="${pathD}"/>
       </svg>
       ${nodes}
-      ${data.tutorialDone ? `<button class="training-btn" data-act="training" aria-label="אימון: ריצת ההדרכה שוב">
+      ${data.tutorialDone ? `<button class="training-btn" data-act="training" aria-label="אימון">
         <span class="training-ico">${ICONS.runner}</span>
         <span class="training-label">אימון</span>
       </button>` : ''}

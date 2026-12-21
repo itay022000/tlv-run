@@ -290,7 +290,7 @@ export class Game {
     this.layout();
   }
 
-  // הדרכה "חימום על המזח" על מסלול קצר משלה בתפאורת הנמל. הדמו הראשון עם הרץ; האימון עם הדמות שנבחרה.
+  // הדרכה "אימון על המזח" על מסלול קצר משלה בתפאורת הנמל. הדמו הראשון עם הרץ; האימון עם הדמות שנבחרה.
   // practice: נפתחה מכפתור "אימון" במפה. onEnd(exited): בסוף הדמו, או ביציאה מהאימון
   startTutorial(opts) {
     this.endTutorial();
@@ -317,7 +317,7 @@ export class Game {
     this.hud.setTutorial(true);
     this.state = 'intro';
     this.input.clear();
-    this.levelNameEl = Screens.showLevelName(this.ui, { kicker: 'הדרכה', name: 'חימום על המזח' });
+    this.levelNameEl = Screens.showLevelName(this.ui, { kicker: 'הדרכה', name: 'אימון על המזח' });
     this.tutorial = new Tutorial(this, {
       practice: !!opts.practice,
       onEnd: (skipped) => {
