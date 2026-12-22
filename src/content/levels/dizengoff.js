@@ -21,7 +21,7 @@ export const dizengoff = {
   steps: 'tile', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 6,
   name: 'דיזנגוף סנטר',
-  item: { name: 'פופקורן', plural: 'פופקורן' },
+  item: { name: 'דלי פופקורן', plural: 'דליי פופקורן' },
   obstacles: { low: shoppingBags, high: hangingPlants, block: kioskCart },
   // אתגר הדקה ה-90: הלכת לאיבוד. ביציאה, ילד סנטר אומר "אל תחזור."
   challenge: {
