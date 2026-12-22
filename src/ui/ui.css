@@ -569,7 +569,7 @@ html, body {
 .chip-text small { white-space: nowrap; }
 .char-chip { min-width: 112px; }
 
-/* ---------- הדרכה: אימון על המזח ---------- */
+/* ---------- הדרכה: אימון בנמל ---------- */
 .hud.tutorial .counter { display: none; }
 .tut-bubble {
   position: absolute; left: 50%; top: calc(var(--safe-top) + 19%); transform: translateX(-50%);

@@ -19,7 +19,7 @@ function fresh() {
     character: 'runner', // הדמות האחרונה שנבחרה
     selectedLevel: 'harbor', // השלב האחרון שנבחר במפה
     settings: { music: CONFIG.settings.musicVolume, sfx: CONFIG.settings.sfxVolume, muted: false },
-    tutorialDone: false, // ההדרכה "אימון על המזח" הוצגה (או שדילגו עליה)
+    tutorialDone: false, // ההדרכה "אימון בנמל" הוצגה (או שדילגו עליה)
     partySeen: false, // מסיבת הסיום הוצגה פעם אחת (מהפעם השנייה אפשר לדלג)
     testUnlock: false, // זמני, לבדיקות: כל השלבים שכבר נבנו וכל הדמויות פתוחים (כפתור בהגדרות). יוסר בשלב הליטוש
   };

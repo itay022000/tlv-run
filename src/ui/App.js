@@ -159,7 +159,7 @@ export class App {
     this.save.setCharacter(charId);
     this.currentLevel = meta;
     this.ensureGuard();
-    // לפני הריצה הראשונה בשלב 1: הדרכה "אימון על המזח", ומיד אחריה הריצה האמיתית
+    // לפני הריצה הראשונה בשלב 1: הדרכה "אימון בנמל", ומיד אחריה הריצה האמיתית
     if (meta.id === 'harbor' && !this.save.data.tutorialDone) {
       this.game.startTutorial({
         onEnd: () => {

@@ -1,4 +1,4 @@
-// הדרכה "אימון על המזח": ריצת דמו קצרה בקצה הנמל, לפני הריצה הראשונה בשלב 1.
+// הדרכה "אימון בנמל": ריצת דמו קצרה בקצה הנמל, לפני הריצה הראשונה בשלב 1.
 // בדמו אין כישלון והלבבות לא נגמרים. מול כל מכשול המשחק מאט, מופיעה הדגמה של התנועה,
 // וממשיכים רק אחרי שהפעולה נעשית. כל המספרים ב-config.js תחת tutorial.
 import { CONFIG } from '../config.js';
@@ -39,7 +39,7 @@ function steps(plan) {
   const bonus = plan.bonuses[0];
   return [
     { id: 'lane', at: lane.d - lane.def.hitbox.depth / 2, action: 'lane', obstacle: lane,
-      touch: 'אופניים! מחליקים ימינה או שמאלה', keys: 'אופניים! לוחצים על חץ ימינה או שמאלה' },
+      touch: 'אופניים! מחליקים ימינה או שמאלה כדי לעבור נתיב', keys: 'אופניים! לוחצים על חץ ימינה או שמאלה כדי לעבור נתיב' },
     { id: 'jump', at: jump.d, action: 'jump', obstacle: jump,
       touch: 'קרשים! מחליקים למעלה כדי לקפוץ', keys: 'קרשים! לוחצים על חץ למעלה כדי לקפוץ' },
     { id: 'slide', at: slide.d, action: 'slide', obstacle: slide,
@@ -151,7 +151,7 @@ export class Tutorial {
     if (saved) {
       if (this.savedShown) return;
       this.savedShown = true;
-      this.bubble(this.practice ? 'אופס! באימון הלב האחרון נשמר :)' : 'אופס! בדמו הלב האחרון נשמר :)', CONFIG.tutorial.bubbleSeconds);
+      this.bubble(this.practice ? 'אופס! באימון הלב האחרון נשמר' : 'אופס! בדמו הלב האחרון נשמר', CONFIG.tutorial.bubbleSeconds);
       return;
     }
     if (this.ballHit) return;
@@ -232,15 +232,15 @@ export class Tutorial {
       this.trailShown = true;
       g.hud.setTutorial(false);
       g.hud.setCount(g.count);
-      this.bubble('גלידות! ככל שאוספים יותר, מקבלים יותר כוכבים', T.bubbleSeconds);
+      this.bubble('גלידות! ככל שאוספים יותר מהן, מקבלים יותר כוכבים', T.bubbleSeconds);
     }
     if (!this.ending && r.d >= T.endAt) {
       this.ending = true;
       // במחשב: גם המקשים שהדמו לא מלמד (השהיה והשתקה)
-      const sub = this.keys ? 'Esc או P: השהיה · M: השתקה' : '';
+      const sub = this.keys ? 'להשהיה לוחצים Esc או P · להשתקה לוחצים M' : '';
       this.bubbleEl?.remove();
       // הבועה נשארת עד הסוף, והספירה לאחור עומדת בזמן השהיה (update לא נקרא כשהמשחק מושהה)
-      this.bubbleEl = Screens.showBubble(g.ui, this.practice ? 'סוף האימון! חוזרים למפה' : 'מוכנים? רצים לנמל!',
+      this.bubbleEl = Screens.showBubble(g.ui, this.practice ? 'סוף האימון! חוזרים למפה' : 'מוכנים? יוצאים לדרך!',
         { seconds: 0, tone: 'praise', sub });
       this.endLeft = T.endSeconds + (this.keys ? 0.8 : 0);
     }
