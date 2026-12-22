@@ -2,7 +2,7 @@
 // כל מכשול הוא פונקציה נפרדת שמחזירה גאומטריה סביב מרכז הגלגול, כך שקל להחליף כל אחד מהם בנפרד.
 // המכשול מתגלגל לעבר הדמות לאורך ציר Z, ולכן ציר הגלגול שלו הוא ציר X.
 import * as THREE from 'three';
-import { paint, ring, cyl, merge, mesh } from './src/art/kit.js';
+import { paint, ring, cyl, rod, merge, mesh } from './src/art/kit.js';
 
 // כדור שכל משולש בו נצבע לפי פונקציה של מרכזו (כמו כדור החוף)
 function coloredSphere(r, w, h, fn, sx = 1, sy = 1, sz = 1) {
@@ -131,6 +131,92 @@ export function beerKeg() {
   return { geo, R: r };
 }
 
+// ---------- סבב 2: חלופות לארבעת המכשולים הפתוחים ----------
+const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 0); const p = g.attributes.position; const out = [];
+  for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)]; if (!out.some((o) => Math.hypot(o[0] - v[0], o[1] - v[1], o[2] - v[2]) < 0.01)) out.push(v); }
+  return out; })();
+
+// רוטשילד א: כדור גדול של כלב (כמו כדור טניס ענק, עם תפר לבן)
+export function bigDogBall() {
+  const R = 0.36;
+  const geo = coloredSphere(R, 28, 18, (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    const seam = Math.abs(x / l - 0.55 * Math.cos(2 * Math.atan2(y, z))) < 0.07;
+    return seam ? '#FFFFFF' : '#C9E33B';
+  });
+  return { geo, R };
+}
+// רוטשילד ב: גלגל אופניים שהשתחרר, מתנדנד מעט על הצד
+export function bikeWheel() {
+  const R = 0.36;
+  const parts = [paint(new THREE.TorusGeometry(R - 0.03, 0.035, 5, 20), '#1E2028'), paint(new THREE.TorusGeometry(R - 0.07, 0.012, 4, 20), '#B8BEC6')];
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; parts.push(rod([0, 0, 0], [Math.cos(a) * (R - 0.07), Math.sin(a) * (R - 0.07), 0], 0.006, '#C9CED6', 3)); }
+  const hub = new THREE.CylinderGeometry(0.035, 0.035, 0.1, 8); hub.rotateX(Math.PI / 2); parts.push(paint(hub, '#7D848E'));
+  const geo = merge(parts);
+  geo.rotateY(Math.PI / 2);
+  geo.rotateZ(0.45);
+  return { geo, R };
+}
+// יפו א: גליל שטיח פרסי שמתגלגל
+export function carpetRoll() {
+  const r = 0.24, len = 1.0;
+  const parts = [];
+  const bands = ['#8E1F2B', '#C98A2E', '#8E1F2B', '#1F3A5F', '#8E1F2B', '#1F3A5F', '#8E1F2B', '#C98A2E', '#8E1F2B'];
+  const w = len / bands.length;
+  bands.forEach((c, i) => { const g = new THREE.CylinderGeometry(r, r, w, 10); g.translate(0, -len / 2 + w * (i + 0.5), 0); parts.push(paint(g, c)); });
+  // הקצוות: ספירלה של השטיח המגולגל (טבעות בגוונים מתחלפים) וציציות
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 4; k++) { const t = new THREE.RingGeometry(r * (k / 4), r * ((k + 1) / 4), 10); t.rotateX(s * -Math.PI / 2); t.translate(0, s * (len / 2 + 0.002 + k * 0.001), 0); parts.push(paint(t, k % 2 ? '#C98A2E' : '#6E1820')); }
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; parts.push(rod([Math.cos(a) * r * 0.8, s * len / 2, Math.sin(a) * r * 0.8], [Math.cos(a) * r * 0.85, s * (len / 2 + 0.07), Math.sin(a) * r * 0.85], 0.012, '#F2E6CC', 3)); }
+  }
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: r };
+}
+// יפו ב: פוף עור מרוקאי, מתגלגל על הצד
+export function leatherPouf() {
+  const r = 0.32, h = 0.34;
+  const parts = [cyl(r, r, h, '#9A5B2E', 12, 0, -h / 2, 0)];
+  for (const y of [-h / 2 + 0.03, h / 2 - 0.03]) { const t = new THREE.TorusGeometry(r, 0.03, 4, 14); t.rotateX(Math.PI / 2); t.translate(0, y, 0); parts.push(paint(t, '#6E3E1E')); }
+  for (const s of [-1, 1]) { for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; parts.push(rod([0, s * (h / 2 + 0.003), 0], [Math.cos(a) * r * 0.8, s * (h / 2 + 0.003), Math.sin(a) * r * 0.8], 0.012, '#E8C77A', 3)); } }
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: r };
+}
+// דיזנגוף א: כדור כדורסל מחנות הספורט
+export function basketball() {
+  const R = 0.32;
+  const geo = coloredSphere(R, 28, 18, (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    const nx = x / l, ny = y / l, nz = z / l;
+    const line = Math.abs(nx) < 0.06 || Math.abs(ny) < 0.06 || Math.abs(Math.hypot(ny, nz) - 0.8) < 0.06;
+    return line ? '#1B1B1B' : '#E2711D';
+  });
+  geo.rotateZ(0.4);
+  return { geo, R };
+}
+// פלורנטין א: כדורגל רחוב שחור-לבן
+export function streetFootball() {
+  const R = 0.32;
+  const geo = coloredSphere(R, 28, 18, (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    const dot = ICO.some(([a, b, c]) => (x * a + y * b + z * c) / (l * Math.hypot(a, b, c)) > 0.94);
+    return dot ? '#1B1B1B' : '#F4F1EA';
+  });
+  return { geo, R };
+}
+
+export const ROUND2 = [
+  { name: 'רוטשילד א: כדור גדול של כלב', build: bigDogBall, ground: '#CDBFA6' },
+  { name: 'רוטשילד ב: גלגל אופניים', build: bikeWheel, ground: '#CDBFA6' },
+  { name: 'יפו א: גליל שטיח פרסי', build: carpetRoll, ground: '#D8C3A0' },
+  { name: 'יפו ב: פוף עור מרוקאי', build: leatherPouf, ground: '#D8C3A0' },
+  { name: 'דיזנגוף א: כדור כדורסל', build: basketball, ground: '#D9D4CA' },
+  { name: 'דיזנגוף ב: כדור אדום של ילד', build: kidBall, ground: '#D9D4CA' },
+  { name: 'פלורנטין א: כדורגל רחוב', build: streetFootball, ground: '#5E5A58', night: true },
+  { name: 'פלורנטין ב: חבית בירה', build: beerKeg, ground: '#5E5A58', night: true },
+];
+
 export const ROLLERS = [
   { id: 'harbor', name: 'הנמל (קיים): כדור חוף', build: beachBall, ground: '#C8A06A' },
   { id: 'promenade', name: 'הטיילת: גלגל ים מתנפח', build: swimRing, ground: '#E3D3B5' },
@@ -142,10 +228,10 @@ export const ROLLERS = [
 ];
 
 // תצוגה: מכשול אחד על רצפת השלב שלו, עם קווי נתיבים וצל
-export function render(renderer, idx, view, roll = 0) {
-  const def = ROLLERS[idx];
+export function render(renderer, idx, view, roll = 0, list = ROLLERS) {
+  const def = list[idx];
   const s = new THREE.Scene();
-  renderer.setClearColor(def.id === 'florentin' ? '#2A2F45' : '#CFE6EE');
+  renderer.setClearColor(def.id === 'florentin' || def.night ? '#2A2F45' : '#CFE6EE');
   s.add(new THREE.HemisphereLight('#ffffff', '#8a7a62', 1.3));
   const d = new THREE.DirectionalLight('#fff3dd', 1.5); d.position.set(4, 8, 6); s.add(d);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 60), new THREE.MeshLambertMaterial({ color: def.ground }));
