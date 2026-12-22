@@ -426,6 +426,49 @@ export const ROUND7 = [
   { name: 'דיזנגוף: כדור דיסקו', build: discoBall, ground: '#D9D4CA' },
 ];
 
+// ---------- סבב 8: שלושת הכדורים לדיזנגוף סנטר, משופרים ----------
+// צעצוע טורקיז: נקודות עגולות ונקיות (כדור עדין יותר), פס צהוב
+const DOTS2 = [[0.0, 0.62, 0.78], [0.74, 0.62, -0.26], [-0.74, 0.62, -0.26], [0.0, -0.62, -0.78], [0.74, -0.62, 0.26], [-0.74, -0.62, 0.26]];
+export function toyBall2() {
+  const R = 0.32;
+  const geo = coloredSphere(R, 36, 24, (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    if (Math.abs(y / l) < 0.17) return '#FFC93C';
+    const dot = DOTS2.some(([a, b, c]) => (x * a + y * b + z * c) / (l * Math.hypot(a, b, c)) > 0.965);
+    return dot ? '#FFF4E2' : '#12A4B4';
+  });
+  geo.rotateZ(0.35);
+  return { geo, R };
+}
+// קפיצי סגול: פחות נצנצים, וברק אחד ברור
+export function bouncyBall2() {
+  const R = 0.3;
+  const geo = coloredSphere(R, 30, 20, (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    if ((x * -0.5 + y * 0.7 + z * 0.5) / l > 0.92) return '#F3E6FF';
+    const h = Math.abs(Math.sin(x * 61.3 + y * 37.1 + z * 53.7));
+    return h > 0.985 ? '#FFC93C' : h > 0.97 ? '#7CF0E0' : (y / l > 0.3 ? '#A45BE3' : '#8A3FCC');
+  });
+  return { geo, R };
+}
+// דיסקו: מראות עם השתקפויות צבעוניות (ורוד, טורקיז, זהב), כדי שיבלוט מהרצפה הבהירה
+export function discoBall2() {
+  const R = 0.32;
+  const geo = coloredSphere(R, 18, 12, (x, y, z) => {
+    const h = Math.abs(Math.sin(x * 91.3 + y * 47.1 + z * 73.7));
+    const k = Math.abs(Math.sin(x * 13.1 - y * 29.7 + z * 17.3));
+    if (h > 0.975) return ['#FF5FA2', '#12A4B4', '#FFC93C'][Math.floor(k * 2.99)];
+    return h > 0.55 ? '#F4F6FA' : h > 0.25 ? '#AEB8C6' : '#6F7A8A';
+  });
+  return { geo, R };
+}
+
+export const ROUND8 = [
+  { name: 'דיזנגוף: כדור צעצוע טורקיז', build: toyBall2, ground: '#D9D4CA' },
+  { name: 'דיזנגוף: כדור קפיצי סגול', build: bouncyBall2, ground: '#D9D4CA' },
+  { name: 'דיזנגוף: כדור דיסקו', build: discoBall2, ground: '#D9D4CA' },
+];
+
 export const ROLLERS = [
   { id: 'harbor', name: 'הנמל (קיים): כדור חוף', build: beachBall, ground: '#C8A06A' },
   { id: 'promenade', name: 'הטיילת: גלגל ים מתנפח', build: swimRing, ground: '#E3D3B5' },
