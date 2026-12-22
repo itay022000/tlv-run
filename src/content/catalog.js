@@ -24,7 +24,7 @@ export const CHARACTERS = [
   {
     id: 'runner', name: 'הרץ מהנמל', level: 'harbor',
     look: 'גופייה, מכנסי ריצה קצרים ונעלי ריצה',
-    perk: 'מתאושש ממעידה מהר יותר (המעידה קצרה בשליש)',
+    perk: 'מעידה קצרה בשליש',
     tagline: 'נופל? קם, בשנייה',
     condition: 'זמין מההתחלה',
     progress: () => ({ have: 1, need: 1 }),
