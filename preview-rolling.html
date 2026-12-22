@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head><meta charset="UTF-8"><title>טיוטה: מכשולים מתגלגלים לאימון</title>
+<style>body{margin:0;background:#fff;font-family:system-ui,Arial,sans-serif}canvas{display:block}</style></head>
+<body>
+<!-- טיוטה לאישור, לא בשימוש במשחק. מריצים עם npm run dev ופותחים /preview-rolling.html -->
+<canvas id="c" width="600" height="600"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { render } from './preview-rolling.js';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+window.shot = (idx, view, roll) => render(r, idx, view, roll);
+window.ready = true;
+</script>
+</body>
+</html>
