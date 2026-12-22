@@ -24,7 +24,7 @@ export const CHARACTERS = [
   {
     id: 'runner', name: 'הרץ מהנמל', level: 'harbor',
     look: 'גופייה, מכנסי ריצה קצרים ונעלי ריצה',
-    perk: 'מתאושש ממעידה מהר יותר: המעידה קצרה בשליש',
+    perk: 'מתאושש ממעידה מהר יותר (המעידה קצרה בשליש)',
     tagline: 'נופל? קם, בשנייה',
     condition: 'זמין מההתחלה',
     progress: () => ({ have: 1, need: 1 }),
@@ -69,7 +69,7 @@ export const CHARACTERS = [
   {
     id: 'center', name: 'ילדת הסנטר', level: 'dizengoff',
     look: 'בגדים שחורים, שיער צבוע ופרצוף חמוץ',
-    perk: 'גלישה ארוכה ונמוכה יותר: עוברת שני מכשולים גבוהים בגלישה אחת',
+    perk: 'גלישה ארוכה יותר',
     tagline: 'אני פה רק כי אין איפה לשבת',
     condition: 'עוברים את כל אתגרי הדקה ה-90 בלי פגיעה',
     progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.cleanChallenge).length, need: LEVEL_CATALOG.length }),
@@ -77,7 +77,7 @@ export const CHARACTERS = [
   {
     id: 'hipster', name: 'ההיפסטר מפלורנטין', level: 'florentin',
     look: 'זקן מלא, פקעת שיער ומשקפיים עגולים',
-    perk: 'סימן אזהרה על הרצפה לפני כל מכשול, והאזהרות מגיעות שנייה מוקדם יותר',
+    perk: 'אזהרה מוקדמת לפני כל מכשול',
     tagline: 'המכשולים? מכיר אותם מהדמו',
     condition: 'מסיימים כל שלב בלי לאבד לב',
     progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.flawless).length, need: LEVEL_CATALOG.length }),
