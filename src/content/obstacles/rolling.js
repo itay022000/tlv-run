@@ -58,6 +58,7 @@ function bikeWheelGeo() {
 }
 
 // יפו: דרבוקה בגוף חרס חום-זהב, עם פסים רחבים בטורקיז ובאדום ושני פסי זהב דקים
+const DARBUKA_SCALE = 1.4; // הדרבוקה גדולה מדרבוקה אמיתית, כדי שיראו אותה היטב
 function darbukaGeo() {
   const pts = [[0, -0.34], [0.12, -0.34], [0.13, -0.2], [0.1, -0.06], [0.18, 0.06], [0.26, 0.16], [0.27, 0.26], [0.26, 0.3], [0, 0.3]]
     .map(([x, y]) => new THREE.Vector2(x, y));
@@ -91,6 +92,7 @@ function darbukaGeo() {
   }
   const geo = merge(parts);
   geo.rotateZ(Math.PI / 2); // שוכבת על הצד
+  geo.scale(DARBUKA_SCALE, DARBUKA_SCALE, DARBUKA_SCALE);
   return geo;
 }
 
@@ -208,7 +210,7 @@ function rollingDef(id, { geo: makeGeo, R, tilt = 0, thick = 0, bounce = 0, arc 
 
 export const swimRing = rollingDef('swimRing', { geo: swimRingGeo, R: 0.5, tilt: 1.2, thick: 0.16, wobble: 0.07, arc: -0.9 });
 export const bikeWheel = rollingDef('bikeWheel', { geo: bikeWheelGeo, R: 0.36, tilt: 0, thick: 0.035, zigzag: { amp: 0.9, wave: 9, lean: 0.4 } });
-export const darbuka = rollingDef('darbuka', { geo: darbukaGeo, R: 0.27, arc: 1.2 });
+export const darbuka = rollingDef('darbuka', { geo: darbukaGeo, R: 0.27 * DARBUKA_SCALE, arc: 1.2 });
 export const rollingMelon = rollingDef('rollingMelon', { geo: melonGeo, R: 0.3 * 0.92 });
 export const bouncyBall = rollingDef('bouncyBall', { geo: bouncyGeo, R: 0.3, bounce: 0.35 });
 export const bassDrum = rollingDef('bassDrum', { geo: bassDrumGeo, R: 0.34 });
