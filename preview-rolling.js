@@ -394,6 +394,38 @@ export const ROUND6 = [
   { name: 'יפו: דרבוקה מעוטרת', build: darbukaBright, ground: '#D8C3A0' },
 ];
 
+// ---------- סבב 7: כדור של ילד לדיזנגוף סנטר, בעיצוב שונה מכדור החוף ----------
+// כדור גומי של חנות צעצועים: צבע אחד חזק (טורקיז) עם פס צהוב רחב סביבו ונקודות
+export function toyBall() {
+  const R = 0.32;
+  const geo = coloredSphere(R, 24, 16, (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    if (Math.abs(y / l) < 0.2) return '#FFC93C';
+    const dot = DOTS.some(([a, b, c]) => (x * a + y * b + z * c) / l > 0.95);
+    return dot ? '#FFF4E2' : '#12A4B4';
+  });
+  geo.rotateZ(0.35);
+  return { geo, R };
+}
+// כדור קפיצי שקוף-צבעוני בסגול, עם "ברק" בהיר ונצנצים בפנים
+export function bouncyBall() {
+  const R = 0.3;
+  const g = coloredSphere(R, 20, 14, (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    if ((x * -0.5 + y * 0.7 + z * 0.5) / l > 0.9) return '#F3E6FF';
+    const h = Math.abs(Math.sin(x * 61.3 + y * 37.1 + z * 53.7));
+    return h > 0.93 ? '#FFC93C' : h > 0.86 ? '#7CF0E0' : '#9B4DDB';
+  });
+  return { geo: g, R };
+}
+
+export const ROUND7 = [
+  { name: 'דיזנגוף: כדור צעצוע טורקיז', build: toyBall, ground: '#D9D4CA' },
+  { name: 'דיזנגוף: כדור קפיצי סגול', build: bouncyBall, ground: '#D9D4CA' },
+  { name: 'דיזנגוף: כדור כדורסל', build: basketball, ground: '#D9D4CA' },
+  { name: 'דיזנגוף: כדור דיסקו', build: discoBall, ground: '#D9D4CA' },
+];
+
 export const ROLLERS = [
   { id: 'harbor', name: 'הנמל (קיים): כדור חוף', build: beachBall, ground: '#C8A06A' },
   { id: 'promenade', name: 'הטיילת: גלגל ים מתנפח', build: swimRing, ground: '#E3D3B5' },
