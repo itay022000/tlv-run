@@ -185,13 +185,17 @@ function rollingDef(id, { geo: makeGeo, R, tilt = 0, thick = 0, bounce = 0, arc 
       const Z = def.zigzag;
       if (Z) {
         // הזיגזג נרגע בשנייה האחרונה, כך שהגלגל מגיע בדיוק לנתיב
+        // הקצב לא קבוע לגמרי, כמו גלגל אמיתי שמאבד יציבות. הוא נוטה לתוך הפנייה, ומתנדנד קצת כי הוא רופף
         const fade = Math.min(1, off / CONFIG.tutorial.ballRollSpeed);
-        const ph = (off / Z.wave) * Math.PI * 2;
-        x += Z.amp * fade * Math.sin(ph);
-        slope += Z.amp * fade * Math.cos(ph) * (Math.PI * 2 / Z.wave);
-        lean += Z.lean * fade * Math.sin(ph); // נוטה לצד שאליו הוא פונה
+        const k = (Math.PI * 2) / Z.wave;
+        const ph = off * k + 0.7 * Math.sin(off * k * 0.43);
+        const dph = k + 0.7 * Math.cos(off * k * 0.43) * k * 0.43;
+        const amp = Z.amp * fade * (0.8 + 0.2 * Math.sin(off * 0.21));
+        x += amp * Math.sin(ph);
+        slope += amp * Math.cos(ph) * dph;
+        lean += Z.lean * fade * Math.sin(ph) + 0.05 * fade * Math.sin(off * 6.5);
       }
-      if (def.wobble) lean += def.wobble * Math.sin(off * 1.3);
+      if (def.wobble) lean += def.wobble * (Math.sin(off * 1.3) + 0.5 * Math.sin(off * 3.1)); // נדנוד לא קבוע
       holder.rotation.set(0, -Math.atan(slope), lean); // פונה לכיוון התנועה
       const y = R * Math.cos(lean) + thick * Math.abs(Math.sin(lean)) + (bounce ? Math.abs(Math.sin(off * 1.6)) * bounce : 0);
       holder.position.set(x, y, -off);
@@ -202,7 +206,7 @@ function rollingDef(id, { geo: makeGeo, R, tilt = 0, thick = 0, bounce = 0, arc 
   return def;
 }
 
-export const swimRing = rollingDef('swimRing', { geo: swimRingGeo, R: 0.5, tilt: 1.2, thick: 0.16, wobble: 0.08 });
+export const swimRing = rollingDef('swimRing', { geo: swimRingGeo, R: 0.5, tilt: 1.2, thick: 0.16, wobble: 0.07, arc: -0.9 });
 export const bikeWheel = rollingDef('bikeWheel', { geo: bikeWheelGeo, R: 0.36, tilt: 0, thick: 0.035, zigzag: { amp: 0.9, wave: 9, lean: 0.4 } });
 export const darbuka = rollingDef('darbuka', { geo: darbukaGeo, R: 0.27, arc: 1.2 });
 export const rollingMelon = rollingDef('rollingMelon', { geo: melonGeo, R: 0.3 * 0.92 });
