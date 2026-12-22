@@ -295,6 +295,40 @@ export const ROUND3 = [
   { name: 'פלורנטין ד: פח אשפה', build: trashBin, ground: '#5E5A58', night: true },
 ];
 
+// ---------- סבב 4: עוד רעיונות ליפו ----------
+// יפו ה: דרבוקה (תוף) מהפשפשים, שוכבת על הצד ומתגלגלת
+export function darbuka() {
+  const pts = [[0, -0.34], [0.12, -0.34], [0.13, -0.2], [0.1, -0.06], [0.18, 0.06], [0.26, 0.16], [0.27, 0.26], [0.26, 0.3], [0, 0.3]].map(([x, y]) => new THREE.Vector2(x, y));
+  const body = paint(new THREE.LatheGeometry(pts, 12), '#B8862E');
+  const parts = [body];
+  // עור התוף למעלה, ופסי עיטור
+  const skin = new THREE.CircleGeometry(0.255, 12); skin.rotateX(-Math.PI / 2); skin.translate(0, 0.302, 0); parts.push(paint(skin, '#EFE2C4'));
+  for (const [y, rr, c] of [[0.2, 0.268, '#7A1F2B'], [0.1, 0.22, '#1F3A5F'], [-0.28, 0.125, '#7A1F2B']]) { const t = new THREE.TorusGeometry(rr, 0.016, 4, 14); t.rotateX(Math.PI / 2); t.translate(0, y, 0); parts.push(paint(t, c)); }
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: 0.27 };
+}
+// יפו ו: סלסלת נצרים עגולה מהשוק, שוכבת על הצד ומתגלגלת
+export function wickerBasket() {
+  const r = 0.3, h = 0.4;
+  const parts = [];
+  const n = 8;
+  for (let i = 0; i < n; i++) { const g = new THREE.CylinderGeometry(r, r * 0.85, h / n, 12, 1, true); g.translate(0, -h / 2 + (h / n) * (i + 0.5), 0); parts.push(paint(g, i % 2 ? '#C8A060' : '#A97F42')); }
+  const bottom = new THREE.CircleGeometry(r * 0.85, 12); bottom.rotateX(Math.PI / 2); bottom.translate(0, -h / 2, 0); parts.push(paint(bottom, '#9A7238'));
+  const rim = new THREE.TorusGeometry(r, 0.03, 4, 14); rim.rotateX(Math.PI / 2); rim.translate(0, h / 2, 0); parts.push(paint(rim, '#8A6430'));
+  const inside = new THREE.CylinderGeometry(r * 0.96, r * 0.82, h * 0.98, 12, 1, true); inside.scale(-1, 1, 1); parts.push(paint(inside, '#6E5028'));
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: r };
+}
+
+export const ROUND4 = [
+  { name: 'יפו: גליל שטיח פרסי', build: carpetRoll, ground: '#D8C3A0' },
+  { name: 'יפו: חבית עץ', build: woodBarrel, ground: '#D8C3A0' },
+  { name: 'יפו: דרבוקה', build: darbuka, ground: '#D8C3A0' },
+  { name: 'יפו: סלסלת נצרים', build: wickerBasket, ground: '#D8C3A0' },
+];
+
 export const ROLLERS = [
   { id: 'harbor', name: 'הנמל (קיים): כדור חוף', build: beachBall, ground: '#C8A06A' },
   { id: 'promenade', name: 'הטיילת: גלגל ים מתנפח', build: swimRing, ground: '#E3D3B5' },
