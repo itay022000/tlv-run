@@ -5,6 +5,7 @@ import {
   CARMEL_COLORS, buildHawker, animateHawker, buildMarketChunk, buildMagenDavidChunk, buildCarmelGround, buildCarmelSky, buildCarmelSkyline, buildSpiceBag,
 } from '../../art/carmel.js';
 import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
+import { rollingMelon } from '../obstacles/rolling.js';
 
 export const carmel = {
   id: 'carmel',
@@ -12,6 +13,8 @@ export const carmel = {
   number: 5,
   name: 'שוק הכרמל',
   item: { name: 'שקית תבלינים', plural: 'שקיות תבלינים' },
+  // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
+  practice: { title: 'אימון בשוק הכרמל', lane: 'רוכל', jump: 'ערימת אבטיחים', slide: 'יריעה מהגג', trail: 'שקיות תבלינים! ככל שאוספים יותר מהן, מקבלים יותר כוכבים', rolling: rollingMelon },
   obstacles: carmelObstacles,
   // אתגר הדקה ה-90: גשם על היריעות. בסוף, הרוכל עם המטאטא שופך את המים על הרץ (קישוט)
   challenge: {

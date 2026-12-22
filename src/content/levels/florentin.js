@@ -6,6 +6,7 @@ import {
   buildBeer, buildBarCrowd, animateBarCrowd, buildNeonFinish,
 } from '../../art/florentin.js';
 import { buildCheckpoint } from '../../art/harbor.js';
+import { bassDrum } from '../obstacles/rolling.js';
 
 export const florentin = {
   id: 'florentin',
@@ -13,6 +14,8 @@ export const florentin = {
   number: 7,
   name: 'פלורנטין',
   item: { name: 'כוס בירה', plural: 'כוסות בירה' },
+  // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
+  practice: { title: 'אימון בפלורנטין', lane: 'קטנוע', jump: 'ארגזי בירה', slide: 'נורות צבעוניות', trail: 'כוסות בירה! ככל שאוספים יותר מהן, מקבלים יותר כוכבים', rolling: bassDrum },
   obstacles: florentinObstacles,
   // אתגר הדקה ה-90: שלוש לפנות בוקר. בקו הסיום: חבורה קטנה שמרימה בירות, ושורה אחת באקראי
   challenge: {

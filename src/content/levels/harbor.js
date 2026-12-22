@@ -6,6 +6,7 @@ import {
   HARBOR_COLORS, buildHarborChunk, buildSea, buildSky, buildSkyline,
   buildIceCream, buildCheckpoint, buildFinish, buildCart, buildScoop, CART_WIDTH,
 } from '../../art/harbor.js';
+import { beachBall } from '../obstacles/beachball.js';
 
 export const harbor = {
   id: 'harbor',
@@ -13,6 +14,8 @@ export const harbor = {
   number: 1,
   name: 'הנמל',
   item: { name: 'גלידה', plural: 'גלידות' },
+  // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
+  practice: { title: 'אימון בנמל', lane: 'אופניים', jump: 'קרשים', slide: 'שמשייה', trail: 'גלידות! ככל שאוספים יותר מהן, מקבלים יותר כוכבים', rolling: beachBall },
   obstacles: harborObstacles,
   // אתגר הדקה ה-90: מתקפת השחפים. העגלה שמתהפכת מסמנת את ההתחלה
   challenge: {

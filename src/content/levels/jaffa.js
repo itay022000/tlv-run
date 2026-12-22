@@ -7,6 +7,7 @@ import {
   buildPortSkyline, buildOrange,
 } from '../../art/jaffa.js';
 import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
+import { darbuka } from '../obstacles/rolling.js';
 
 const L = () => CONFIG.levels.jaffa;
 
@@ -16,6 +17,8 @@ export const jaffa = {
   number: 4,
   name: 'יפו',
   item: { name: 'תפוז יפו', plural: 'תפוזים' },
+  // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
+  practice: { title: 'אימון ביפו', lane: 'דוכן', jump: 'ספה ישנה', slide: 'קשת אבן', trail: 'תפוזים! ככל שאוספים יותר מהם, מקבלים יותר כוכבים', rolling: darbuka },
   obstacles: jaffaObstacles,
   // אתגר הדקה ה-90: מפולת העתיקות. בסוף, המוכר רץ אחרי הסחורה
   challenge: {

@@ -1,28 +1,61 @@
-// הדרכה "אימון בנמל": ריצת דמו קצרה בקצה הנמל, לפני הריצה הראשונה בשלב 1.
+// הדרכה: ריצת דמו קצרה, לפני הריצה הראשונה בשלב 1 ("אימון בנמל", תמיד עם הרץ),
+// ואימון מכפתור "אימון" במפה, בשלב של הדמות שנבחרה ("אימון בטיילת" של המצילה וכו').
 // בדמו אין כישלון והלבבות לא נגמרים. מול כל מכשול המשחק מאט, מופיעה הדגמה של התנועה,
 // וממשיכים רק אחרי שהפעולה נעשית. כל המספרים ב-config.js תחת tutorial.
+// הטקסטים, המכשולים, הפריט והמכשול המתגלגל של כל שלב: בקובץ השלב, תחת practice
 import { CONFIG } from '../config.js';
-import { harborObstacles } from '../content/obstacles/harbor.js';
-import { beachBall } from '../content/obstacles/beachball.js';
 import * as Screens from '../ui/Screens.js';
 
 const FAR = 1e6; // נקודת שמירה, אתגר וקו סיום: אין בדמו, אז הם "רחוקים מאוד"
 
+// מכשול שזז לקראת הדמות (רץ ממול, רוכב, רוכל): באימון הוא עומד במקום, בנקודת המפגש.
+// כך שלב ההדגמה זהה בכל השלבים. CONFIG.tutorial.freezeMovers מחליף בין קפוא לזז (להשוואה)
+const frozenCache = new Map();
+function frozen(def) {
+  if (!CONFIG.tutorial.freezeMovers || !(def.moveSpeed || def.lateral)) return def;
+  if (!frozenCache.has(def)) {
+    const { moveSpeed, ...rest } = def;
+    frozenCache.set(def, {
+      ...rest,
+      id: `${def.id}-frozen`,
+      animate: def.animate && ((root, a) => def.animate(root, { ...a, t: 0, dist: 0, time: 0 })),
+    });
+  }
+  return frozenCache.get(def);
+}
+
+// בסיס לשלב: בלי האתגר, הרמפות, הגשם והחלקים המאוחרים של השלב. רק תחילת השלב, קרקע ישרה וצפויה
+export function practiceLevel(level) {
+  const sc = level.scenery;
+  const first = sc.sections ? sc.sections()[0] : null;
+  return {
+    ...level,
+    challenge: null,
+    scenery: {
+      ...sc,
+      sections: first ? () => [{ ...first, from: 0 }] : undefined,
+      ramps: undefined,
+      rain: undefined,
+    },
+  };
+}
+
 // המסלול של הדמו, באותו מבנה כמו שלב רגיל (LevelBuilder), כדי שהעולם והמנוע יעבדו בלי שינוי
-export function buildTutorialPlan() {
+export function buildTutorialPlan(level) {
   const T = CONFIG.tutorial;
   const all = [...Array(CONFIG.lanes.count).keys()];
   const mid = 1;
+  const ob = level.obstacles;
   const obstacles = [
-    { d: T.ballAt, kind: 'block', def: beachBall, lanes: [mid] },
-    { d: T.laneAt, kind: 'block', def: harborObstacles.block, lanes: [mid] },
-    { d: T.jumpAt, kind: 'low', def: harborObstacles.low, lanes: [...all] },
-    { d: T.slideAt, kind: 'high', def: harborObstacles.high, lanes: [...all] },
-    { d: T.shieldTestAt, kind: 'block', def: harborObstacles.block, lanes: [mid] },
+    { d: T.ballAt, kind: 'block', def: level.practice.rolling, lanes: [mid] },
+    { d: T.laneAt, kind: 'block', def: frozen(ob.block), lanes: [mid] },
+    { d: T.jumpAt, kind: 'low', def: frozen(ob.low), lanes: [...all] },
+    { d: T.slideAt, kind: 'high', def: frozen(ob.high), lanes: [...all] },
+    { d: T.shieldTestAt, kind: 'block', def: frozen(ob.block), lanes: [mid] },
   ];
   obstacles.forEach((o, i) => { o.id = i; o.hit = false; });
   const bonuses = [{ id: 0, d: T.bonusAt, lane: mid, h: CONFIG.bonus.groundHeight, collected: false, type: 'shield' }];
-  // שובל גלידות בנתיב האמצעי, אחרי האופניים שהמגן מעיף: מלמד שאוספים פריטים בשביל הכוכבים
+  // שובל פריטים בנתיב האמצעי, אחרי המכשול שהמגן מעיף: מלמד שאוספים פריטים בשביל הכוכבים
   const items = Array.from({ length: T.trailItems }, (_, k) => ({
     id: k, d: T.trailAt + k * CONFIG.items.spacing, lane: mid, h: CONFIG.items.height, collected: false,
   }));
@@ -32,18 +65,18 @@ export function buildTutorialPlan() {
   };
 }
 
-// הצעדים: מתי מאטים, איזו פעולה מחכים לה, ומה כתוב בבועה (טלפון / מחשב)
-function steps(plan) {
+// הצעדים: מתי מאטים, איזו פעולה מחכים לה, ומה כתוב בבועה (טלפון / מחשב). P = practice של השלב
+function steps(plan, P) {
   const T = CONFIG.tutorial;
   const [, lane, jump, slide] = plan.obstacles;
   const bonus = plan.bonuses[0];
   return [
     { id: 'lane', at: lane.d - lane.def.hitbox.depth / 2, action: 'lane', obstacle: lane,
-      touch: 'אופניים! מחליקים ימינה או שמאלה כדי לעבור נתיב', keys: 'אופניים! לוחצים על חץ ימינה או שמאלה כדי לעבור נתיב' },
+      touch: `${P.lane}! מחליקים ימינה או שמאלה כדי לעבור נתיב`, keys: `${P.lane}! לוחצים על חץ ימינה או שמאלה כדי לעבור נתיב` },
     { id: 'jump', at: jump.d, action: 'jump', obstacle: jump,
-      touch: 'קרשים! מחליקים למעלה כדי לקפוץ', keys: 'קרשים! לוחצים על חץ למעלה כדי לקפוץ' },
+      touch: `${P.jump}! מחליקים למעלה כדי לקפוץ`, keys: `${P.jump}! לוחצים על חץ למעלה כדי לקפוץ` },
     { id: 'slide', at: slide.d, action: 'slide', obstacle: slide,
-      touch: 'שמשייה! מחליקים למטה כדי לגלוש', keys: 'שמשייה! לוחצים על חץ למטה כדי לגלוש' },
+      touch: `${P.slide}! מחליקים למטה כדי לגלוש`, keys: `${P.slide}! לוחצים על חץ למטה כדי לגלוש` },
     // הבונוס: בלי הדגמה. הדמות עוברת לבד לנתיב שלו (update)
     { id: 'bonus', at: bonus.d, action: 'bonus', lane: bonus.lane },
   ].map((s) => ({ ...s, freeze: T.freezeMeters[s.action] }));
@@ -76,7 +109,7 @@ export class Tutorial {
     this.onEnd = onEnd;
     this.practice = practice;
     this.keys = !window.matchMedia('(pointer: coarse)').matches;
-    this.steps = steps(game.plan);
+    this.steps = steps(game.plan, game.practiceInfo);
     this.stepIndex = 0;
     this.learned = new Set();
     this.waiting = null; // הצעד שמחכים לו עכשיו
@@ -106,14 +139,14 @@ export class Tutorial {
     for (const q of [...input.pending()]) {
       let ok = this.waiting ? CMDS[this.waiting.action].includes(q.cmd)
         : [...this.learned].some((a) => CMDS[a].includes(q.cmd));
-      // בקטע הנעול גם קפיצה וגלישה חסומות: אחרת אפשר לעבור מעל המגן או הגלידות (או מתחתם) ולא לאסוף אותם
+      // בקטע הנעול גם קפיצה וגלישה חסומות: אחרת אפשר לעבור מעל המגן או הפריטים (או מתחתם) ולא לאסוף אותם
       if (lockLanes) ok = false;
       if (!ok) input.consume(q);
     }
   }
 
   // מול המגן הדמות עוברת לבד לנתיב שלו (כמו ההובלה אחרי מבוי סתום בדיזנגוף), ומשם אי אפשר לעבור נתיב,
-  // לקפוץ או לגלוש ברצף: עד שהמגן נאסף, דרך האופניים שהמגן מעיף, ועד סוף שובל הגלידות
+  // לקפוץ או לגלוש ברצף: עד שהמגן נאסף, דרך המכשול שהמגן מעיף, ועד סוף שובל הפריטים
   bonusLaneLocked() {
     const b = this.game.plan.bonuses[0];
     const r = this.game.runner;
@@ -227,12 +260,12 @@ export class Tutorial {
       if (Math.abs(this.timeScale - target) < 0.01) this.timeScale = target;
     }
 
-    // שובל הגלידות: בועה קצרה, והמונה מופיע (כמו בריצה אמיתית)
+    // שובל הפריטים: בועה קצרה, והמונה מופיע (כמו בריצה אמיתית)
     if (!this.trailShown && r.d >= T.trailAt - T.trailBubbleMeters) {
       this.trailShown = true;
       g.hud.setTutorial(false);
       g.hud.setCount(g.count);
-      this.bubble('גלידות! ככל שאוספים יותר מהן, מקבלים יותר כוכבים', T.bubbleSeconds);
+      this.bubble(g.practiceInfo.trail, T.bubbleSeconds);
     }
     if (!this.ending && r.d >= T.endAt) {
       this.ending = true;

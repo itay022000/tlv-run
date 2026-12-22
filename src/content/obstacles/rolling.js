@@ -1,0 +1,189 @@
+// המכשולים המתגלגלים של האימון בכל שלב (החלטה 104): הפגיעה הרכה שמדגימה איך לב מתרוקן.
+// בנמל זה כדור החוף (beachball.js). כל מכשול כאן הוא פונקציה נפרדת שמחזירה גאומטריה סביב מרכז הגלגול,
+// כך שקל להחליף כל אחד מהם בנפרד. המכשול מתגלגל לעבר הדמות לאורך ציר Z, וציר הגלגול שלו הוא ציר X.
+// מודלים מקוריים בקוד (Low-poly).
+import * as THREE from 'three';
+import { CONFIG } from '../../config.js';
+import { paint, cyl, rod, merge, mesh } from '../../art/kit.js';
+
+// כדור שכל משולש בו נצבע לפי פונקציה של מרכזו
+function coloredSphere(r, w, h, fn, sx = 1, sy = 1, sz = 1) {
+  const g = new THREE.SphereGeometry(r, w, h).toNonIndexed();
+  g.scale(sx, sy, sz);
+  const pos = g.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i += 3) {
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < 3; k++) { x += pos.getX(i + k); y += pos.getY(i + k); z += pos.getZ(i + k); }
+    c.set(fn(x / 3, y / 3, z / 3));
+    for (let k = 0; k < 3; k++) colors.set([c.r, c.g, c.b], (i + k) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  g.deleteAttribute('uv');
+  g.computeVertexNormals();
+  return g;
+}
+
+// הטיילת: גלגל ים מתנפח, אדום-לבן
+function swimRingGeo() {
+  const R = 0.5, tube = 0.16;
+  const parts = [];
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const g = new THREE.TorusGeometry(R - tube, tube, 7, 4, (Math.PI * 2) / n);
+    g.rotateZ((i * Math.PI * 2) / n);
+    parts.push(paint(g, i % 2 ? '#FFF4E2' : '#E63946'));
+  }
+  parts.push(paint(new THREE.TorusGeometry(R - tube + 0.005, 0.018, 4, 24), '#F2EBDD')); // חבל אחיזה
+  const geo = merge(parts);
+  geo.rotateY(Math.PI / 2); // מישור YZ: מתגלגל לאורך Z
+  return geo;
+}
+
+// רוטשילד: גלגל אופניים שהשתחרר
+function bikeWheelGeo() {
+  const R = 0.36;
+  const parts = [paint(new THREE.TorusGeometry(R - 0.03, 0.035, 5, 20), '#1E2028'), paint(new THREE.TorusGeometry(R - 0.07, 0.012, 4, 20), '#B8BEC6')];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    parts.push(rod([0, 0, 0], [Math.cos(a) * (R - 0.07), Math.sin(a) * (R - 0.07), 0], 0.006, '#C9CED6', 3));
+  }
+  const hub = new THREE.CylinderGeometry(0.035, 0.035, 0.1, 8);
+  hub.rotateX(Math.PI / 2);
+  parts.push(paint(hub, '#7D848E'));
+  const geo = merge(parts);
+  geo.rotateY(Math.PI / 2);
+  return geo;
+}
+
+// יפו: דרבוקה בגוף חרס חום-זהב, עם פסים רחבים בטורקיז ובאדום ושני פסי זהב דקים
+function darbukaGeo() {
+  const pts = [[0, -0.34], [0.12, -0.34], [0.13, -0.2], [0.1, -0.06], [0.18, 0.06], [0.26, 0.16], [0.27, 0.26], [0.26, 0.3], [0, 0.3]]
+    .map(([x, y]) => new THREE.Vector2(x, y));
+  const parts = [paint(new THREE.LatheGeometry(pts, 12), '#B8862E')];
+  const skin = new THREE.CircleGeometry(0.255, 12);
+  skin.rotateX(-Math.PI / 2);
+  skin.translate(0, 0.302, 0);
+  parts.push(paint(skin, '#F4E8CC'));
+  // פס רחב: גליל קצר בדיוק על קו הגוף
+  const lerp = (y) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (y >= a.y && y <= b.y) return new THREE.Vector2(a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y)) + 0.006, y);
+    }
+    return null;
+  };
+  const band = (y0, y1, c) => {
+    const prof = pts.filter((v) => v.y >= y0 && v.y <= y1).map((v) => new THREE.Vector2(v.x + 0.006, v.y));
+    parts.push(paint(new THREE.LatheGeometry([lerp(y0), ...prof, lerp(y1)].filter(Boolean), 12), c));
+  };
+  band(0.2, 0.28, '#12A4B4');
+  band(0.12, 0.18, '#E63946');
+  band(0.0, 0.05, '#12A4B4');
+  band(-0.16, -0.1, '#E63946');
+  band(-0.33, -0.27, '#12A4B4');
+  for (const [y, rr] of [[0.19, 0.27], [0.065, 0.165]]) {
+    const t = new THREE.TorusGeometry(rr, 0.012, 4, 14);
+    t.rotateX(Math.PI / 2);
+    t.translate(0, y, 0);
+    parts.push(paint(t, '#FFC93C'));
+  }
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2); // שוכבת על הצד
+  return geo;
+}
+
+// שוק הכרמל: אבטיח שהתגלגל מהערימה
+function melonGeo() {
+  return coloredSphere(0.3, 14, 8, (x, y, z) => {
+    const band = Math.floor(((Math.atan2(y, z) + Math.PI) / (Math.PI * 2)) * 14) % 2;
+    return band ? '#2F5E2A' : '#7DAE55';
+  }, 1.35, 0.92, 0.92);
+}
+
+// דיזנגוף סנטר: כדור קפיצי סגול, עם ברק בהיר ומעט נצנצים
+function bouncyGeo() {
+  return coloredSphere(0.3, 30, 20, (x, y, z) => {
+    const l = Math.hypot(x, y, z) || 1;
+    if ((x * -0.5 + y * 0.7 + z * 0.5) / l > 0.92) return '#F3E6FF';
+    const h = Math.abs(Math.sin(x * 61.3 + y * 37.1 + z * 53.7));
+    return h > 0.985 ? '#FFC93C' : h > 0.97 ? '#7CF0E0' : (y / l > 0.3 ? '#A45BE3' : '#8A3FCC');
+  });
+}
+
+// פלורנטין: תוף בס אדום של להקה (בלי שם להקה)
+function bassDrumGeo() {
+  const r = 0.34, h = 0.3;
+  const parts = [cyl(r, r, h, '#C0392B', 14, 0, -h / 2, 0)];
+  for (const sd of [-1, 1]) {
+    const head = new THREE.CircleGeometry(r * 0.96, 14);
+    head.rotateX(sd * -Math.PI / 2);
+    head.translate(0, sd * (h / 2 + 0.003), 0);
+    parts.push(paint(head, '#F4F1EA'));
+    const hoop = new THREE.TorusGeometry(r, 0.025, 4, 16);
+    hoop.rotateX(Math.PI / 2);
+    hoop.translate(0, sd * h / 2, 0);
+    parts.push(paint(hoop, '#2A2D38'));
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    parts.push(rod([Math.cos(a) * (r + 0.01), -h / 2, Math.sin(a) * (r + 0.01)], [Math.cos(a) * (r + 0.01), h / 2, Math.sin(a) * (r + 0.01)], 0.008, '#D9D2C0', 3));
+  }
+  const logo = new THREE.CircleGeometry(r * 0.4, 10);
+  logo.rotateX(-Math.PI / 2);
+  logo.translate(0, h / 2 + 0.006, 0);
+  parts.push(paint(logo, '#FFC93C'));
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return geo;
+}
+
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x1b2333, transparent: true, opacity: 0.22, depthWrite: false });
+
+// מכשול מתגלגל: R = רדיוס הגלגול. tilt = הטיה על הצד (גלגלים). bounce = גובה הקפיצות (כדור קפיצי).
+// arc = כמה מטרים הוא סוטה הצידה בתחילת הדרך ומתעקל אל הנתיב (דרבוקה, בגלל הצורה)
+function rollingDef(id, { geo: makeGeo, R, tilt = 0, bounce = 0, arc = 0 }) {
+  let geo = null;
+  const shadowGeo = new THREE.CircleGeometry(R * 0.9, 12).rotateX(-Math.PI / 2);
+  return {
+    id,
+    kind: 'block',
+    noPop: true,
+    hitbox: { yMin: 0, yMax: R * 2, depth: R * 2 },
+    moveSpeed: () => CONFIG.tutorial.ballRollSpeed,
+    buildObject() {
+      if (!geo) geo = makeGeo();
+      const root = new THREE.Group();
+      const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+      shadow.position.y = 0.03;
+      const holder = new THREE.Group(); // ההטיה על הצד
+      holder.rotation.z = tilt;
+      const body = mesh(geo); // הגלגול
+      holder.add(body);
+      holder.position.y = R * Math.cos(tilt);
+      root.add(shadow, holder);
+      root.userData = { shadow, holder, body };
+      return root;
+    },
+    // t = שניות עד שהרץ מגיע. מתגלגל לעברו, ונפגש איתו בדיוק בנקודת המכשול
+    animate(root, { t }) {
+      const { shadow, holder, body } = root.userData;
+      const off = Math.max(0, t) * CONFIG.tutorial.ballRollSpeed;
+      const span = CONFIG.tutorial.ballRollSpeed * 3; // הקשת נגמרת כשלוש שניות לפני המפגש
+      const u = Math.min(1, off / span);
+      const x = arc * u * u;
+      holder.position.set(x, R * Math.cos(tilt) + (bounce ? Math.abs(Math.sin(off * 1.6)) * bounce : 0), -off);
+      holder.rotation.y = arc ? -Math.atan(2 * arc * u / span) : 0; // פונה לכיוון התנועה
+      shadow.position.set(x, 0.03, -off);
+      body.rotation.x = -off / R;
+    },
+  };
+}
+
+export const swimRing = rollingDef('swimRing', { geo: swimRingGeo, R: 0.5, tilt: 0.45 });
+export const bikeWheel = rollingDef('bikeWheel', { geo: bikeWheelGeo, R: 0.36, tilt: 0.45 });
+export const darbuka = rollingDef('darbuka', { geo: darbukaGeo, R: 0.27, arc: 1.2 });
+export const rollingMelon = rollingDef('rollingMelon', { geo: melonGeo, R: 0.3 * 0.92 });
+export const bouncyBall = rollingDef('bouncyBall', { geo: bouncyGeo, R: 0.3, bounce: 0.35 });
+export const bassDrum = rollingDef('bassDrum', { geo: bassDrumGeo, R: 0.34 });

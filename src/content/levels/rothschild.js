@@ -6,6 +6,7 @@ import {
   buildCoffeeCup,
 } from '../../art/rothschild.js';
 import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
+import { bikeWheel } from '../obstacles/rolling.js';
 
 export const rothschild = {
   id: 'rothschild',
@@ -13,6 +14,8 @@ export const rothschild = {
   number: 3,
   name: 'רוטשילד',
   item: { name: 'קפה', plural: 'כוסות קפה' },
+  // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
+  practice: { title: 'אימון ברוטשילד', lane: 'רוכב אופניים ממול', jump: 'רצועה מתוחה', slide: 'סככה', trail: 'כוסות קפה! ככל שאוספים יותר מהן, מקבלים יותר כוכבים', rolling: bikeWheel },
   obstacles: rothschildObstacles,
   // מי בא ממול: אופניים וקורקינטים, ובהמשך גם רוכבים ממהרים
   pickBlock: pickRider,

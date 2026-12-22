@@ -9,6 +9,7 @@ import {
   buildMallGround, buildMallSky, buildMallSkyline, buildPopcorn,
 } from '../../art/dizengoff.js';
 import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
+import { bouncyBall } from '../obstacles/rolling.js';
 
 const L = () => CONFIG.levels.dizengoff;
 const CHUNK = 45;
@@ -22,6 +23,8 @@ export const dizengoff = {
   number: 6,
   name: 'דיזנגוף סנטר',
   item: { name: 'דלי פופקורן', plural: 'דליי פופקורן' },
+  // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
+  practice: { title: 'אימון בדיזנגוף סנטר', lane: 'עגלת דוכן', jump: 'שקיות קניות', slide: 'צמחים תלויים', trail: 'דליי פופקורן! ככל שאוספים יותר מהם, מקבלים יותר כוכבים', rolling: bouncyBall },
   obstacles: { low: shoppingBags, high: hangingPlants, block: kioskCart },
   // אתגר הדקה ה-90: הלכת לאיבוד. ביציאה, ילד סנטר אומר "אל תחזור."
   challenge: {

@@ -13,9 +13,10 @@ import { Audio } from '../audio/Audio.js';
 import { Hud } from '../ui/Hud.js';
 import * as Screens from '../ui/Screens.js';
 import { BONUS_TYPES } from '../art/bonuses.js';
-import { levelMeta } from '../content/catalog.js';
+import { levelMeta, characterById } from '../content/catalog.js';
 import { harbor } from '../content/levels/harbor.js';
-import { Tutorial, buildTutorialPlan } from './Tutorial.js';
+import { levelById } from '../content/levels/index.js';
+import { Tutorial, buildTutorialPlan, practiceLevel } from './Tutorial.js';
 import { Party } from './Party.js';
 import { pushKeys, isBack } from '../ui/keys.js';
 import { logoSvg } from '../ui/icons.js';
@@ -290,21 +291,31 @@ export class Game {
     this.layout();
   }
 
-  // הדרכה "אימון בנמל" על מסלול קצר משלה בתפאורת הנמל. הדמו הראשון עם הרץ; האימון עם הדמות שנבחרה.
+  // הדרכה על מסלול קצר משלה. הדמו הראשון: "אימון בנמל", תמיד עם הרץ.
+  // האימון (מכפתור "אימון" במפה): עם הדמות שנבחרה, בשלב שלה (המצילה בטיילת וכו'), עם המוזיקה של השלב.
   // practice: נפתחה מכפתור "אימון" במפה. onEnd(exited): בסוף הדמו, או ביציאה מהאימון
   startTutorial(opts) {
     this.endTutorial();
     this.tutorialOpts = opts;
     this.runId = (this.runId || 0) + 1;
     this.stepTime = 0;
-    if (!this.tutWorld) {
-      this.tutPlan = buildTutorialPlan();
-      this.tutWorld = new World(harbor, this.tutPlan, this.track, this.debug);
-    }
-    if (this.level !== harbor) this.loadLevel(harbor);
-    this.useWorld(this.tutWorld, this.tutPlan);
     // הדמו הראשון: תמיד הרץ, בלי יתרונות. באימון: הדמות שנבחרה, עם היתרון שלה
     const ch = opts.practice && opts.characterId ? opts.characterId : 'runner';
+    const level = (opts.practice && levelById(characterById(ch).level)) || harbor;
+    // עולם ומסלול לכל שלב, נבנים בפעם הראשונה בלבד
+    this.tutWorlds = this.tutWorlds || new Map();
+    let tw = this.tutWorlds.get(level.id);
+    if (!tw) {
+      const plan = buildTutorialPlan(level);
+      tw = { plan, world: new World(practiceLevel(level), plan, this.track, this.debug) };
+      this.tutWorlds.set(level.id, tw);
+    }
+    // השלב האמיתי נטען (בשביל המוזיקה וצליל הצעדים), והעולם של האימון מוצג במקומו
+    if (this.level !== level) this.loadLevel(level);
+    this.tutPlan = tw.plan;
+    this.tutWorld = tw.world;
+    this.practiceInfo = level.practice;
+    this.useWorld(this.tutWorld, this.tutPlan);
     this.character = ch;
     this.applyPerks(opts.practice ? CONFIG.perks[ch] || {} : {});
     this.world.setCharacter(ch);
@@ -317,7 +328,7 @@ export class Game {
     this.hud.setTutorial(true);
     this.state = 'intro';
     this.input.clear();
-    this.levelNameEl = Screens.showLevelName(this.ui, { kicker: 'הדרכה', name: 'אימון בנמל' });
+    this.levelNameEl = Screens.showLevelName(this.ui, { kicker: 'הדרכה', name: level.practice.title });
     this.tutorial = new Tutorial(this, {
       practice: !!opts.practice,
       onEnd: (skipped) => {

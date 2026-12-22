@@ -5,6 +5,7 @@ import {
   PROMENADE_COLORS, buildPromenadeChunk, buildPromenadeSea, buildPromenadeSky, buildJaffaSkyline, buildPopsicle,
 } from '../../art/promenade.js';
 import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
+import { swimRing } from '../obstacles/rolling.js';
 
 export const promenade = {
   id: 'promenade',
@@ -12,6 +13,8 @@ export const promenade = {
   number: 2,
   name: 'הטיילת',
   item: { name: 'ארטיק קרח', plural: 'ארטיקים' },
+  // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
+  practice: { title: 'אימון בטיילת', lane: 'רץ ממול', jump: 'ערימת חול', slide: 'מתקן כושר', trail: 'ארטיקים! ככל שאוספים יותר מהם, מקבלים יותר כוכבים', rolling: swimRing },
   obstacles: promenadeObstacles,
   // מי הולך ממול: בהתחלה רצי בוקר וזוגות, בהמשך גם תיירים. שני נתיבים = משפחה
   pickBlock: pickCrowd,
