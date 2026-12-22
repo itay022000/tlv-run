@@ -12,7 +12,7 @@ export const florentin = {
   steps: 'asphalt', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 7,
   name: 'פלורנטין',
-  item: { name: 'בירה', plural: 'בירות' },
+  item: { name: 'כוס בירה', plural: 'כוסות בירה' },
   obstacles: florentinObstacles,
   // אתגר הדקה ה-90: שלוש לפנות בוקר. בקו הסיום: חבורה קטנה שמרימה בירות, ושורה אחת באקראי
   challenge: {
