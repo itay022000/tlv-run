@@ -143,11 +143,12 @@ const shadowMat = new THREE.MeshBasicMaterial({ color: 0x1b2333, transparent: tr
 
 // מכשול מתגלגל: R = רדיוס הגלגול. tilt = הטיה על הצד (גלגלים). bounce = גובה הקפיצות (כדור קפיצי).
 // arc = כמה מטרים הוא סוטה הצידה בתחילת הדרך ומתעקל אל הנתיב (דרבוקה, בגלל הצורה)
-function rollingDef(id, { geo: makeGeo, R, tilt = 0, bounce = 0, arc = 0 }) {
+function rollingDef(id, { geo: makeGeo, R, tilt = 0, bounce = 0, arc = 0, thick = 0 }) {
   let geo = null;
   const shadowGeo = new THREE.CircleGeometry(R * 0.9, 12).rotateX(-Math.PI / 2);
-  return {
+  const def = {
     id,
+    tilt,
     kind: 'block',
     noPop: true,
     hitbox: { yMin: 0, yMax: R * 2, depth: R * 2 },
@@ -158,10 +159,10 @@ function rollingDef(id, { geo: makeGeo, R, tilt = 0, bounce = 0, arc = 0 }) {
       const shadow = new THREE.Mesh(shadowGeo, shadowMat);
       shadow.position.y = 0.03;
       const holder = new THREE.Group(); // ההטיה על הצד
-      holder.rotation.z = tilt;
+      holder.rotation.z = def.tilt;
       const body = mesh(geo); // הגלגול
       holder.add(body);
-      holder.position.y = R * Math.cos(tilt);
+      holder.position.y = (R * Math.cos(def.tilt) + thick * Math.sin(def.tilt));
       root.add(shadow, holder);
       root.userData = { shadow, holder, body };
       return root;
@@ -173,16 +174,18 @@ function rollingDef(id, { geo: makeGeo, R, tilt = 0, bounce = 0, arc = 0 }) {
       const span = CONFIG.tutorial.ballRollSpeed * 3; // הקשת נגמרת כשלוש שניות לפני המפגש
       const u = Math.min(1, off / span);
       const x = arc * u * u;
-      holder.position.set(x, R * Math.cos(tilt) + (bounce ? Math.abs(Math.sin(off * 1.6)) * bounce : 0), -off);
+      holder.rotation.z = def.tilt;
+      holder.position.set(x, (R * Math.cos(def.tilt) + thick * Math.sin(def.tilt)) + (bounce ? Math.abs(Math.sin(off * 1.6)) * bounce : 0), -off);
       holder.rotation.y = arc ? -Math.atan(2 * arc * u / span) : 0; // פונה לכיוון התנועה
       shadow.position.set(x, 0.03, -off);
       body.rotation.x = -off / R;
     },
   };
+  return def;
 }
 
-export const swimRing = rollingDef('swimRing', { geo: swimRingGeo, R: 0.5, tilt: 0.45 });
-export const bikeWheel = rollingDef('bikeWheel', { geo: bikeWheelGeo, R: 0.36, tilt: 0.45 });
+export const swimRing = rollingDef('swimRing', { geo: swimRingGeo, R: 0.5, tilt: 0.45, thick: 0.16 });
+export const bikeWheel = rollingDef('bikeWheel', { geo: bikeWheelGeo, R: 0.36, tilt: 0.45, thick: 0.035 });
 export const darbuka = rollingDef('darbuka', { geo: darbukaGeo, R: 0.27, arc: 1.2 });
 export const rollingMelon = rollingDef('rollingMelon', { geo: melonGeo, R: 0.3 * 0.92 });
 export const bouncyBall = rollingDef('bouncyBall', { geo: bouncyGeo, R: 0.3, bounce: 0.35 });

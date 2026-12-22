@@ -40,9 +40,14 @@ export function practiceLevel(level) {
   };
 }
 
-// המסלול של הדמו, באותו מבנה כמו שלב רגיל (LevelBuilder), כדי שהעולם והמנוע יעבדו בלי שינוי
-export function buildTutorialPlan(level) {
+// המסלול של הדמו, באותו מבנה כמו שלב רגיל (LevelBuilder), כדי שהעולם והמנוע יעבדו בלי שינוי.
+// shieldSeconds: כמה זמן המגן של הדמות נמשך (אצל המצילה יותר). שובל הפריטים מתחיל רק אחרי שהמגן נגמר
+export function buildTutorialPlan(level, shieldSeconds) {
   const T = CONFIG.tutorial;
+  // המגן נאסף ב-bonusAt ונגמר כעבור shieldSeconds. הבועה על הפריטים מופיעה בדיוק כשהוא נגמר, והשובל אחריה
+  const shieldEnd = T.bonusAt + shieldSeconds * CONFIG.run.baseSpeed;
+  const trailAt = shieldEnd + T.trailBubbleMeters;
+  const trailEnd = trailAt + (T.trailItems - 1) * CONFIG.items.spacing;
   const all = [...Array(CONFIG.lanes.count).keys()];
   const mid = 1;
   const ob = level.obstacles;
@@ -57,11 +62,12 @@ export function buildTutorialPlan(level) {
   const bonuses = [{ id: 0, d: T.bonusAt, lane: mid, h: CONFIG.bonus.groundHeight, collected: false, type: 'shield' }];
   // שובל פריטים בנתיב האמצעי, אחרי המכשול שהמגן מעיף: מלמד שאוספים פריטים בשביל הכוכבים
   const items = Array.from({ length: T.trailItems }, (_, k) => ({
-    id: k, d: T.trailAt + k * CONFIG.items.spacing, lane: mid, h: CONFIG.items.height, collected: false,
+    id: k, d: trailAt + k * CONFIG.items.spacing, lane: mid, h: CONFIG.items.height, collected: false,
   }));
   return {
     length: FAR, checkpoint: FAR, challengeAt: FAR, cart: { d: FAR },
     obstacles, items, bonuses, totalItems: items.length, tutorial: true,
+    trailAt, trailEnd, endAt: trailEnd + T.endAfterTrailMeters,
   };
 }
 
@@ -152,8 +158,7 @@ export class Tutorial {
     const r = this.game.runner;
     if (!b) return false;
     const T = CONFIG.tutorial;
-    const lockEnd = T.trailAt + (T.trailItems - 1) * CONFIG.items.spacing + 1;
-    return r.d >= b.d - T.slowMeters && r.d <= lockEnd;
+    return r.d >= b.d - T.slowMeters && r.d <= this.game.plan.trailEnd + 1;
   }
 
   onAction(action) {
@@ -261,13 +266,14 @@ export class Tutorial {
     }
 
     // שובל הפריטים: בועה קצרה, והמונה מופיע (כמו בריצה אמיתית)
-    if (!this.trailShown && r.d >= T.trailAt - T.trailBubbleMeters) {
+    // רק אחרי שהמגן נגמר (החסינות והפריטים לא באים יחד)
+    if (!this.trailShown && r.d >= g.plan.trailAt - T.trailBubbleMeters && !g.bonus) {
       this.trailShown = true;
       g.hud.setTutorial(false);
       g.hud.setCount(g.count);
       this.bubble(g.practiceInfo.trail, T.bubbleSeconds);
     }
-    if (!this.ending && r.d >= T.endAt) {
+    if (!this.ending && r.d >= g.plan.endAt) {
       this.ending = true;
       // במחשב: גם המקשים שהדמו לא מלמד (השהיה והשתקה)
       const sub = this.keys ? 'להשהיה לוחצים Esc או P · להשתקה לוחצים M' : '';

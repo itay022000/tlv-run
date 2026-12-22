@@ -304,11 +304,13 @@ export class Game {
     const level = (opts.practice && levelById(characterById(ch).level)) || harbor;
     // עולם ומסלול לכל שלב, נבנים בפעם הראשונה בלבד
     this.tutWorlds = this.tutWorlds || new Map();
-    let tw = this.tutWorlds.get(level.id);
+    const shieldSeconds = (opts.practice && CONFIG.perks[ch]?.shieldSeconds) || CONFIG.bonus.seconds;
+    const key = `${level.id}:${shieldSeconds}`;
+    let tw = this.tutWorlds.get(key);
     if (!tw) {
-      const plan = buildTutorialPlan(level);
+      const plan = buildTutorialPlan(level, shieldSeconds);
       tw = { plan, world: new World(practiceLevel(level), plan, this.track, this.debug) };
-      this.tutWorlds.set(level.id, tw);
+      this.tutWorlds.set(key, tw);
     }
     // השלב האמיתי נטען (בשביל המוזיקה וצליל הצעדים), והעולם של האימון מוצג במקומו
     if (this.level !== level) this.loadLevel(level);
