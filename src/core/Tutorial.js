@@ -8,21 +8,7 @@ import * as Screens from '../ui/Screens.js';
 
 const FAR = 1e6; // נקודת שמירה, אתגר וקו סיום: אין בדמו, אז הם "רחוקים מאוד"
 
-// מכשול שזז לקראת הדמות (רץ ממול, רוכב, רוכל): באימון הוא עומד במקום, בנקודת המפגש.
-// כך שלב ההדגמה זהה בכל השלבים. CONFIG.tutorial.freezeMovers מחליף בין קפוא לזז (להשוואה)
-const frozenCache = new Map();
-function frozen(def) {
-  if (!CONFIG.tutorial.freezeMovers || !(def.moveSpeed || def.lateral)) return def;
-  if (!frozenCache.has(def)) {
-    const { moveSpeed, ...rest } = def;
-    frozenCache.set(def, {
-      ...rest,
-      id: `${def.id}-frozen`,
-      animate: def.animate && ((root, a) => def.animate(root, { ...a, t: 0, dist: 0, time: 0 })),
-    });
-  }
-  return frozenCache.get(def);
-}
+// מכשולים שזזים בשלב (רץ ממול, רוכב, רוכל) זזים גם באימון, בדיוק כמו בשלב
 
 // בסיס לשלב: בלי האתגר, הרמפות, הגשם והחלקים המאוחרים של השלב. רק תחילת השלב, קרקע ישרה וצפויה
 export function practiceLevel(level) {
@@ -53,10 +39,10 @@ export function buildTutorialPlan(level, shieldSeconds) {
   const ob = level.obstacles;
   const obstacles = [
     { d: T.ballAt, kind: 'block', def: level.practice.rolling, lanes: [mid] },
-    { d: T.laneAt, kind: 'block', def: frozen(ob.block), lanes: [mid] },
-    { d: T.jumpAt, kind: 'low', def: frozen(ob.low), lanes: [...all] },
-    { d: T.slideAt, kind: 'high', def: frozen(ob.high), lanes: [...all] },
-    { d: T.shieldTestAt, kind: 'block', def: frozen(ob.block), lanes: [mid] },
+    { d: T.laneAt, kind: 'block', def: ob.block, lanes: [mid] },
+    { d: T.jumpAt, kind: 'low', def: ob.low, lanes: [...all] },
+    { d: T.slideAt, kind: 'high', def: ob.high, lanes: [...all] },
+    { d: T.shieldTestAt, kind: 'block', def: ob.block, lanes: [mid] },
   ];
   obstacles.forEach((o, i) => { o.id = i; o.hit = false; });
   const bonuses = [{ id: 0, d: T.bonusAt, lane: mid, h: CONFIG.bonus.groundHeight, collected: false, type: 'shield' }];

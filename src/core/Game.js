@@ -305,7 +305,7 @@ export class Game {
     // עולם ומסלול לכל שלב, נבנים בפעם הראשונה בלבד
     this.tutWorlds = this.tutWorlds || new Map();
     const shieldSeconds = (opts.practice && CONFIG.perks[ch]?.shieldSeconds) || CONFIG.bonus.seconds;
-    const key = `${level.id}:${shieldSeconds}:${CONFIG.tutorial.freezeMovers}`; // זמני: גם לפי מצב ההשוואה
+    const key = `${level.id}:${shieldSeconds}`;
     let tw = this.tutWorlds.get(key);
     if (!tw) {
       const plan = buildTutorialPlan(level, shieldSeconds);

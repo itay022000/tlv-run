@@ -1,6 +1,5 @@
 // מסכי התפריטים: פתיחה, מפת שלבים, בחירת דמות, ההישגים שלי, הגדרות, וחלונות קטנים (דיאלוג, איך משחקים).
 // כל פונקציה בונה אלמנט של מסך ומחזירה אותו. הניווט בין המסכים נמצא ב-App.js.
-import { CONFIG } from '../config.js';
 import { LEVEL_CATALOG, CHARACTERS, characterById, levelMeta, totalItems } from '../content/catalog.js';
 import { logoSvg, ICONS, smallStar, ITEM_ICONS } from './icons.js';
 import { portraitSvg } from './portraits.js';
@@ -433,8 +432,6 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, on
       </section>
       ${fromPause ? '' : `<section class="card menu-col">
         <!-- זמני, לבדיקות: פותח (או סוגר) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש -->
-        <!-- זמני, להשוואה: מכשולים שזזים באימון (רץ ממול, רוכב, רוכל) קפואים או זזים. יוסר אחרי ההחלטה -->
-        <button class="btn" data-act="test-movers">${moversLabel()}</button>
         <button class="btn" data-act="test-unlock">${save.data.testUnlock ? 'סגירת השלבים והדמויות (בדיקות)' : 'פתיחת כל השלבים והדמויות (בדיקות)'}</button>
         <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>
       </section>`}
@@ -465,27 +462,12 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, on
     save.setTestUnlock(on);
     onTestUnlock?.(on);
   });
-  s.querySelector('[data-act=test-movers]')?.addEventListener('click', (e) => {
-    setFreezeMovers(!CONFIG.tutorial.freezeMovers);
-    e.currentTarget.textContent = moversLabel();
-  });
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
   return s;
 }
 
-// זמני, להשוואה: הבחירה נשמרת בדפדפן בנפרד מההתקדמות. יוסר אחרי ההחלטה
-const MOVERS_KEY = 'tlvrun.testMovers';
-function moversLabel() {
-  return CONFIG.tutorial.freezeMovers ? 'באימון: מכשולים קפואים · להחלפה לזזים (בדיקות)' : 'באימון: מכשולים זזים · להחלפה לקפואים (בדיקות)';
-}
-function setFreezeMovers(on) {
-  CONFIG.tutorial.freezeMovers = on;
-  try { localStorage.setItem(MOVERS_KEY, on ? 'frozen' : 'moving'); } catch { /* אין שמירה בדפדפן */ }
-}
-try {
-  const v = localStorage.getItem(MOVERS_KEY);
-  if (v) CONFIG.tutorial.freezeMovers = v !== 'moving';
-} catch { /* אין שמירה בדפדפן */ }
+// הבחירה הזמנית בין מכשולים קפואים לזזים באימון הוסרה (הוחלט: זזים). מנקים אותה מהדפדפן
+try { localStorage.removeItem('tlvrun.testMovers'); } catch { /* אין שמירה בדפדפן */ }
 
 // ---------- חלונות קטנים ----------
 // דיאלוג עם כפתורים. buttons: [{label, cls, value}]. מחזיר אלמנט; onPick(value) נקרא בבחירה
