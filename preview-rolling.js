@@ -364,6 +364,36 @@ export const ROUND5 = [
   { name: 'יפו: סלסלה צבעונית', build: wickerBright, ground: '#D8C3A0' },
 ];
 
+// ---------- סבב 6: דרבוקה בגרסת ביניים ----------
+// גוף חום-זהב כמו חרס, עם פסים רחבים בצבעים חזקים (טורקיז, אדום וזהב)
+export function darbukaMid() {
+  const pts = [[0, -0.34], [0.12, -0.34], [0.13, -0.2], [0.1, -0.06], [0.18, 0.06], [0.26, 0.16], [0.27, 0.26], [0.26, 0.3], [0, 0.3]].map(([x, y]) => new THREE.Vector2(x, y));
+  const parts = [paint(new THREE.LatheGeometry(pts, 12), '#B8862E')];
+  const skin = new THREE.CircleGeometry(0.255, 12); skin.rotateX(-Math.PI / 2); skin.translate(0, 0.302, 0); parts.push(paint(skin, '#F4E8CC'));
+  // פסים רחבים: גלילים קצרים בדיוק על קו הגוף
+  const band = (y0, y1, c) => {
+    const prof = pts.filter((v) => v.y >= y0 && v.y <= y1).map((v) => new THREE.Vector2(v.x + 0.006, v.y));
+    const lerp = (y) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if (y >= a.y && y <= b.y) return new THREE.Vector2(a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y)) + 0.006, y); } };
+    const all = [lerp(y0), ...prof, lerp(y1)].filter(Boolean);
+    parts.push(paint(new THREE.LatheGeometry(all, 12), c));
+  };
+  band(0.2, 0.28, '#12A4B4');
+  band(0.12, 0.18, '#E63946');
+  band(0.0, 0.05, '#12A4B4');
+  band(-0.16, -0.1, '#E63946');
+  band(-0.33, -0.27, '#12A4B4');
+  for (const [y, rr] of [[0.19, 0.27], [0.065, 0.165]]) { const t = new THREE.TorusGeometry(rr, 0.012, 4, 14); t.rotateX(Math.PI / 2); t.translate(0, y, 0); parts.push(paint(t, '#FFC93C')); }
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: 0.27 };
+}
+
+export const ROUND6 = [
+  { name: 'יפו: דרבוקה חומה', build: darbuka, ground: '#D8C3A0' },
+  { name: 'יפו: דרבוקה בגרסת ביניים', build: darbukaMid, ground: '#D8C3A0' },
+  { name: 'יפו: דרבוקה מעוטרת', build: darbukaBright, ground: '#D8C3A0' },
+];
+
 export const ROLLERS = [
   { id: 'harbor', name: 'הנמל (קיים): כדור חוף', build: beachBall, ground: '#C8A06A' },
   { id: 'promenade', name: 'הטיילת: גלגל ים מתנפח', build: swimRing, ground: '#E3D3B5' },
