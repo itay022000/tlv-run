@@ -164,7 +164,23 @@ export class Tutorial {
     this.learned.add(w.action === 'bonus' ? 'lane' : w.action);
     this.hintEl?.remove();
     this.hintEl = null;
-    this.bubble('יופי!', CONFIG.tutorial.praiseSeconds, 'praise');
+    const T = CONFIG.tutorial;
+    const sb = this.stepBubble;
+    this.stepBubble = null;
+    if (sb && sb === this.bubbleEl && sb.isConnected) {
+      // בועת ההנחיה לא נעלמת מיד: היא מקבלת "✓ יופי!" בתוכה, ונשארת עד שעבר הזמן המינימלי שלה
+      const shown = (performance.now() - sb.shownAt) / 1000;
+      const left = Math.max(T.stepBubbleMinSeconds - shown, T.praiseSeconds);
+      const ok = document.createElement('span');
+      ok.className = 'tut-ok';
+      ok.textContent = '✓ יופי!';
+      sb.appendChild(ok);
+      sb.classList.add('done');
+      setTimeout(() => sb.classList.add('out'), left * 1000);
+      setTimeout(() => { sb.remove(); if (this.bubbleEl === sb) this.bubbleEl = null; }, left * 1000 + 250);
+    } else {
+      this.bubble('יופי!', T.praiseSeconds, 'praise');
+    }
     this.game.audio.play('ui');
     this.timeScale = 1; // ההילוך האיטי נגמר מיד עם הלחיצה
   }
@@ -220,6 +236,8 @@ export class Tutorial {
         this.waiting = next;
         const dir = next.action === 'bonus' ? (next.lane > r.lane ? 'right' : 'left') : next.action;
         this.bubble(this.keys ? next.keys : next.touch, 0);
+        this.stepBubble = this.bubbleEl;
+        this.stepBubble.shownAt = performance.now();
         this.hintEl = Screens.showGestureHint(g.ui, dir, this.keys);
       }
     }
