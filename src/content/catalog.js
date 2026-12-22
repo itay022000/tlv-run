@@ -30,7 +30,7 @@ export const CHARACTERS = [
     progress: () => ({ have: 1, need: 1 }),
   },
   {
-    id: 'lifeguard', name: 'המצילה', level: 'promenade',
+    id: 'lifeguard', name: 'המצילה מהחוף', level: 'promenade',
     look: 'גופייה אדומה, מצחייה, קוקו ומצוף הצלה',
     perk: 'המגן נמשך 7 שניות במקום 5',
     tagline: 'חסינה כמו קרם הגנה 50',
@@ -39,7 +39,7 @@ export const CHARACTERS = [
     progress: (s) => ({ have: totalItems(s), need: U.lifeguardItems }),
   },
   {
-    id: 'hitech', name: 'ההייטקיסט', level: 'rothschild',
+    id: 'hitech', name: 'ההייטקיסט מרוטשילד', level: 'rothschild',
     look: 'קפוצ\'ון, תיק גב וכוס קפה',
     perk: 'מעבר נתיב מהיר פי שניים',
     tagline: 'רגיל לקפוץ בין משימות',
@@ -75,7 +75,7 @@ export const CHARACTERS = [
     progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.cleanChallenge).length, need: LEVEL_CATALOG.length }),
   },
   {
-    id: 'hipster', name: 'ההיפסטר', level: 'florentin',
+    id: 'hipster', name: 'ההיפסטר מפלורנטין', level: 'florentin',
     look: 'זקן מלא, פקעת שיער ומשקפיים עגולים',
     perk: 'סימן אזהרה על הרצפה לפני כל מכשול, והאזהרות מגיעות שנייה מוקדם יותר',
     tagline: 'המכשולים? מכיר אותם מהדמו',
