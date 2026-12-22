@@ -115,27 +115,37 @@ function bouncyGeo() {
 }
 
 // פלורנטין: תוף בס אדום של להקה (בלי שם להקה)
+// פלורנטין: תוף בס של להקה. מוטה על הצד ומתנדנד, כך שרואים את העור הלבן עם הסמל, גם בחושך
+let DRUM_HOOP = '#D9DDE3';
+const DRUM_R = 0.48, DRUM_H = 0.36;
 function bassDrumGeo() {
-  const r = 0.34, h = 0.3;
-  const parts = [cyl(r, r, h, '#C0392B', 14, 0, -h / 2, 0)];
+  const r = DRUM_R, h = DRUM_H;
+  const parts = [cyl(r, r, h, '#E0413A', 16, 0, -h / 2, 0)];
   for (const sd of [-1, 1]) {
-    const head = new THREE.CircleGeometry(r * 0.96, 14);
+    const head = new THREE.CircleGeometry(r * 0.95, 16);
     head.rotateX(sd * -Math.PI / 2);
-    head.translate(0, sd * (h / 2 + 0.003), 0);
-    parts.push(paint(head, '#F4F1EA'));
-    const hoop = new THREE.TorusGeometry(r, 0.025, 4, 16);
+    head.translate(0, sd * (h / 2 + 0.004), 0);
+    parts.push(paint(head, '#FBF7EE'));
+    const hoop = new THREE.TorusGeometry(r, 0.035, 5, 20);
     hoop.rotateX(Math.PI / 2);
     hoop.translate(0, sd * h / 2, 0);
-    parts.push(paint(hoop, '#2A2D38'));
+    parts.push(paint(hoop, DRUM_HOOP));
   }
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    parts.push(rod([Math.cos(a) * (r + 0.01), -h / 2, Math.sin(a) * (r + 0.01)], [Math.cos(a) * (r + 0.01), h / 2, Math.sin(a) * (r + 0.01)], 0.008, '#D9D2C0', 3));
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    parts.push(rod([Math.cos(a) * (r + 0.012), -h / 2, Math.sin(a) * (r + 0.012)], [Math.cos(a) * (r + 0.012), h / 2, Math.sin(a) * (r + 0.012)], 0.012, '#E8E4DA', 3));
   }
-  const logo = new THREE.CircleGeometry(r * 0.4, 10);
-  logo.rotateX(-Math.PI / 2);
-  logo.translate(0, h / 2 + 0.006, 0);
-  parts.push(paint(logo, '#FFC93C'));
+  // סמל על העור: עיגול זהב עם טבעת כהה, בלי שם של להקה
+  for (const sd of [-1, 1]) {
+    const ring = new THREE.RingGeometry(r * 0.36, r * 0.46, 16);
+    ring.rotateX(sd * -Math.PI / 2);
+    ring.translate(0, sd * (h / 2 + 0.008), 0);
+    parts.push(paint(ring, '#1B2333'));
+    const logo = new THREE.CircleGeometry(r * 0.34, 16);
+    logo.rotateX(sd * -Math.PI / 2);
+    logo.translate(0, sd * (h / 2 + 0.008), 0);
+    parts.push(paint(logo, '#FFC93C'));
+  }
   const geo = merge(parts);
   geo.rotateZ(Math.PI / 2);
   return geo;
@@ -213,4 +223,4 @@ export const bikeWheel = rollingDef('bikeWheel', { geo: bikeWheelGeo, R: 0.36, t
 export const darbuka = rollingDef('darbuka', { geo: darbukaGeo, R: 0.27 * DARBUKA_SCALE, arc: 1.2 });
 export const rollingMelon = rollingDef('rollingMelon', { geo: melonGeo, R: 0.3 * 0.92 });
 export const bouncyBall = rollingDef('bouncyBall', { geo: bouncyGeo, R: 0.3, bounce: 0.35 });
-export const bassDrum = rollingDef('bassDrum', { geo: bassDrumGeo, R: 0.34 });
+export const bassDrum = rollingDef('bassDrum', { geo: bassDrumGeo, R: DRUM_R, tilt: 0.75, thick: DRUM_H / 2, wobble: 0.08 });
