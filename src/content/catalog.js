@@ -58,7 +58,7 @@ export const CHARACTERS = [
   {
     id: 'grandma', name: 'הסבתא מהשוק', level: 'carmel',
     look: 'פקעת אפורה, קרדיגן ורוד, שמלה פרחונית ועגלה משובצת',
-    perk: 'אוספת גם פריטים מהנתיב הסמוך כשהיא עוברת לידם',
+    perk: 'אוספת גם פריטים מהנתיב הסמוך',
     tagline: 'הידיים הכי ארוכות בשוק',
     condition: `משיגים ${U.grandmaStars} כוכבים בכל שלב`,
     progress: (s) => ({
