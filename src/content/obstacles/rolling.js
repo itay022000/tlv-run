@@ -141,14 +141,18 @@ function bassDrumGeo() {
 
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x1b2333, transparent: true, opacity: 0.22, depthWrite: false });
 
-// מכשול מתגלגל: R = רדיוס הגלגול. tilt = הטיה על הצד (גלגלים). bounce = גובה הקפיצות (כדור קפיצי).
-// arc = כמה מטרים הוא סוטה הצידה בתחילת הדרך ומתעקל אל הנתיב (דרבוקה, בגלל הצורה)
-function rollingDef(id, { geo: makeGeo, R, tilt = 0, bounce = 0, arc = 0, thick = 0 }) {
+// מכשול מתגלגל: R = רדיוס הגלגול. tilt = הטיה על הצד (גלגלים). thick = עובי (כדי שהקצה ייגע בקרקע כשהוא מוטה).
+// bounce = גובה הקפיצות (כדור קפיצי). arc = כמה מטרים הוא סוטה הצידה בתחילת הדרך ומתעקל אל הנתיב (דרבוקה).
+// wobble = כמה ההטיה מתנדנדת (גלגל ים). zigzag = { amp, wave, lean }: מתקרב בזיגזג, כמו גלגל אופניים
+// שהשתחרר: סוטה עד amp מטרים לכל צד, מחזור כל wave מטרים, ונוטה לתוך הפנייה (lean). בסוף תמיד בנתיב
+function rollingDef(id, { geo: makeGeo, R, tilt = 0, thick = 0, bounce = 0, arc = 0, wobble = 0, zigzag = null }) {
   let geo = null;
   const shadowGeo = new THREE.CircleGeometry(R * 0.9, 12).rotateX(-Math.PI / 2);
   const def = {
     id,
     tilt,
+    wobble,
+    zigzag,
     kind: 'block',
     noPop: true,
     hitbox: { yMin: 0, yMax: R * 2, depth: R * 2 },
@@ -158,25 +162,39 @@ function rollingDef(id, { geo: makeGeo, R, tilt = 0, bounce = 0, arc = 0, thick 
       const root = new THREE.Group();
       const shadow = new THREE.Mesh(shadowGeo, shadowMat);
       shadow.position.y = 0.03;
-      const holder = new THREE.Group(); // ההטיה על הצד
-      holder.rotation.z = def.tilt;
+      const holder = new THREE.Group(); // הכיוון וההטיה על הצד
+      holder.rotation.order = 'YXZ'; // קודם ההטיה, ואז הפנייה לכיוון התנועה
       const body = mesh(geo); // הגלגול
       holder.add(body);
-      holder.position.y = (R * Math.cos(def.tilt) + thick * Math.sin(def.tilt));
       root.add(shadow, holder);
       root.userData = { shadow, holder, body };
+      def.animate(root, { t: 10 });
       return root;
     },
     // t = שניות עד שהרץ מגיע. מתגלגל לעברו, ונפגש איתו בדיוק בנקודת המכשול
     animate(root, { t }) {
       const { shadow, holder, body } = root.userData;
       const off = Math.max(0, t) * CONFIG.tutorial.ballRollSpeed;
-      const span = CONFIG.tutorial.ballRollSpeed * 3; // הקשת נגמרת כשלוש שניות לפני המפגש
-      const u = Math.min(1, off / span);
-      const x = arc * u * u;
-      holder.rotation.z = def.tilt;
-      holder.position.set(x, (R * Math.cos(def.tilt) + thick * Math.sin(def.tilt)) + (bounce ? Math.abs(Math.sin(off * 1.6)) * bounce : 0), -off);
-      holder.rotation.y = arc ? -Math.atan(2 * arc * u / span) : 0; // פונה לכיוון התנועה
+      let x = 0, slope = 0, lean = def.tilt;
+      if (arc) {
+        const span = CONFIG.tutorial.ballRollSpeed * 3; // הקשת נגמרת כשלוש שניות לפני המפגש
+        const u = Math.min(1, off / span);
+        x = arc * u * u;
+        slope = 2 * arc * u / span;
+      }
+      const Z = def.zigzag;
+      if (Z) {
+        // הזיגזג נרגע בשנייה האחרונה, כך שהגלגל מגיע בדיוק לנתיב
+        const fade = Math.min(1, off / CONFIG.tutorial.ballRollSpeed);
+        const ph = (off / Z.wave) * Math.PI * 2;
+        x += Z.amp * fade * Math.sin(ph);
+        slope += Z.amp * fade * Math.cos(ph) * (Math.PI * 2 / Z.wave);
+        lean += Z.lean * fade * Math.sin(ph); // נוטה לצד שאליו הוא פונה
+      }
+      if (def.wobble) lean += def.wobble * Math.sin(off * 1.3);
+      holder.rotation.set(0, -Math.atan(slope), lean); // פונה לכיוון התנועה
+      const y = R * Math.cos(lean) + thick * Math.abs(Math.sin(lean)) + (bounce ? Math.abs(Math.sin(off * 1.6)) * bounce : 0);
+      holder.position.set(x, y, -off);
       shadow.position.set(x, 0.03, -off);
       body.rotation.x = -off / R;
     },
@@ -184,8 +202,8 @@ function rollingDef(id, { geo: makeGeo, R, tilt = 0, bounce = 0, arc = 0, thick 
   return def;
 }
 
-export const swimRing = rollingDef('swimRing', { geo: swimRingGeo, R: 0.5, tilt: 0.45, thick: 0.16 });
-export const bikeWheel = rollingDef('bikeWheel', { geo: bikeWheelGeo, R: 0.36, tilt: 0.45, thick: 0.035 });
+export const swimRing = rollingDef('swimRing', { geo: swimRingGeo, R: 0.5, tilt: 1.2, thick: 0.16, wobble: 0.08 });
+export const bikeWheel = rollingDef('bikeWheel', { geo: bikeWheelGeo, R: 0.36, tilt: 0, thick: 0.035, zigzag: { amp: 0.9, wave: 9, lean: 0.4 } });
 export const darbuka = rollingDef('darbuka', { geo: darbukaGeo, R: 0.27, arc: 1.2 });
 export const rollingMelon = rollingDef('rollingMelon', { geo: melonGeo, R: 0.3 * 0.92 });
 export const bouncyBall = rollingDef('bouncyBall', { geo: bouncyGeo, R: 0.3, bounce: 0.35 });
