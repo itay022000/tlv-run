@@ -7,9 +7,9 @@
 <canvas id="c" width="600" height="600"></canvas>
 <script type="module">
 import * as THREE from 'three';
-import { render, ROLLERS, ROUND2 } from './preview-rolling.js';
+import { render, ROLLERS, ROUND2, ROUND3 } from './preview-rolling.js';
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
-window.shot = (idx, view, roll, round = 1) => render(r, idx, view, roll, round === 2 ? ROUND2 : ROLLERS);
+window.shot = (idx, view, roll, round = 1) => render(r, idx, view, roll, round === 3 ? ROUND3 : round === 2 ? ROUND2 : ROLLERS);
 window.ready = true;
 </script>
 </body>
