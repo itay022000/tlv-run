@@ -329,6 +329,41 @@ export const ROUND4 = [
   { name: 'יפו: סלסלת נצרים', build: wickerBasket, ground: '#D8C3A0' },
 ];
 
+// ---------- סבב 5: דרבוקה וסלסלה בצבעים בולטים יותר ----------
+// דרבוקה מעוטרת: גוף כחול-טורקיז עם פסי זהב ואדום, כמו דרבוקות מצוירות בשוק
+export function darbukaBright() {
+  const pts = [[0, -0.34], [0.12, -0.34], [0.13, -0.2], [0.1, -0.06], [0.18, 0.06], [0.26, 0.16], [0.27, 0.26], [0.26, 0.3], [0, 0.3]].map(([x, y]) => new THREE.Vector2(x, y));
+  const parts = [];
+  const n = 12;
+  for (let i = 0; i < n; i++) parts.push(paint(new THREE.LatheGeometry(pts, 1, (i / n) * Math.PI * 2, (Math.PI * 2) / n), i % 2 ? '#12A4B4' : '#1B6F8A'));
+  const skin = new THREE.CircleGeometry(0.255, 12); skin.rotateX(-Math.PI / 2); skin.translate(0, 0.302, 0); parts.push(paint(skin, '#F4E8CC'));
+  for (const [y, rr, c] of [[0.24, 0.272, '#FFC93C'], [0.16, 0.262, '#E63946'], [0.08, 0.2, '#FFC93C'], [-0.12, 0.125, '#FFC93C'], [-0.3, 0.128, '#E63946']]) { const t = new THREE.TorusGeometry(rr, 0.018, 4, 14); t.rotateX(Math.PI / 2); t.translate(0, y, 0); parts.push(paint(t, c)); }
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: 0.27 };
+}
+// סלסלה צבעונית: נצרים טבעיים עם פסים צבועים בכתום, טורקיז וסגול
+export function wickerBright() {
+  const r = 0.3, h = 0.4;
+  const parts = [];
+  const cols = ['#C8A060', '#E8742A', '#C8A060', '#12A4B4', '#C8A060', '#8E3FA8', '#C8A060', '#E8742A'];
+  const n = cols.length;
+  cols.forEach((c, i) => { const g = new THREE.CylinderGeometry(r, r * 0.85, h / n, 12, 1, true); g.translate(0, -h / 2 + (h / n) * (i + 0.5), 0); parts.push(paint(g, c)); });
+  const bottom = new THREE.CircleGeometry(r * 0.85, 12); bottom.rotateX(Math.PI / 2); bottom.translate(0, -h / 2, 0); parts.push(paint(bottom, '#9A7238'));
+  const rim = new THREE.TorusGeometry(r, 0.03, 4, 14); rim.rotateX(Math.PI / 2); rim.translate(0, h / 2, 0); parts.push(paint(rim, '#8A6430'));
+  const inside = new THREE.CylinderGeometry(r * 0.96, r * 0.82, h * 0.98, 12, 1, true); inside.scale(-1, 1, 1); parts.push(paint(inside, '#6E5028'));
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: r };
+}
+
+export const ROUND5 = [
+  { name: 'יפו: דרבוקה (חומה)', build: darbuka, ground: '#D8C3A0' },
+  { name: 'יפו: דרבוקה מעוטרת', build: darbukaBright, ground: '#D8C3A0' },
+  { name: 'יפו: סלסלת נצרים (טבעית)', build: wickerBasket, ground: '#D8C3A0' },
+  { name: 'יפו: סלסלה צבעונית', build: wickerBright, ground: '#D8C3A0' },
+];
+
 export const ROLLERS = [
   { id: 'harbor', name: 'הנמל (קיים): כדור חוף', build: beachBall, ground: '#C8A06A' },
   { id: 'promenade', name: 'הטיילת: גלגל ים מתנפח', build: swimRing, ground: '#E3D3B5' },
