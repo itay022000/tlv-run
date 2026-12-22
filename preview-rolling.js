@@ -469,6 +469,55 @@ export const ROUND8 = [
   { name: 'דיזנגוף: כדור דיסקו', build: discoBall2, ground: '#D9D4CA' },
 ];
 
+// ---------- סבב 9: עוד רעיונות לפלורנטין ----------
+// דלי צבע של גרפיטי שהתהפך ומתגלגל, עם צבע שנזל על הדפנות
+export function paintBucket() {
+  const r = 0.26, h = 0.42;
+  const parts = [cyl(r, r * 0.88, h, '#ECEFF3', 12, 0, -h / 2, 0)];
+  const rim = new THREE.TorusGeometry(r, 0.02, 4, 14); rim.rotateX(Math.PI / 2); rim.translate(0, h / 2, 0); parts.push(paint(rim, '#C9CED6'));
+  const paintIn = new THREE.CircleGeometry(r * 0.95, 12); paintIn.rotateX(-Math.PI / 2); paintIn.translate(0, h / 2 - 0.01, 0); parts.push(paint(paintIn, '#FF3D8B'));
+  // נזילות צבע ורוד על הדופן, ותווית צהובה
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.3; const len = 0.08 + ((i * 37) % 5) * 0.035; parts.push(rod([Math.cos(a) * (r + 0.006), h / 2, Math.sin(a) * (r + 0.006)], [Math.cos(a) * (r * 0.97 + 0.006), h / 2 - len, Math.sin(a) * (r * 0.97 + 0.006)], 0.025, '#FF3D8B', 4)); }
+  const label = new THREE.CylinderGeometry(r * 0.95 + 0.004, r * 0.93 + 0.004, 0.14, 12, 1, true); label.translate(0, -0.05, 0); parts.push(paint(label, '#FFC93C'));
+  const handle = new THREE.TorusGeometry(r * 0.95, 0.01, 3, 12, Math.PI); handle.translate(0, h / 2, 0); parts.push(paint(handle, '#7D848E'));
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: r };
+}
+// תוף בס של להקה מהבר, שוכב על הצד ומתגלגל
+export function bassDrum() {
+  const r = 0.34, h = 0.3;
+  const parts = [cyl(r, r, h, '#C0392B', 14, 0, -h / 2, 0)];
+  for (const sd of [-1, 1]) {
+    const head = new THREE.CircleGeometry(r * 0.96, 14); head.rotateX(sd * -Math.PI / 2); head.translate(0, sd * (h / 2 + 0.003), 0); parts.push(paint(head, '#F4F1EA'));
+    const hoop = new THREE.TorusGeometry(r, 0.025, 4, 16); hoop.rotateX(Math.PI / 2); hoop.translate(0, sd * h / 2, 0); parts.push(paint(hoop, '#2A2D38'));
+  }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; parts.push(rod([Math.cos(a) * (r + 0.01), -h / 2, Math.sin(a) * (r + 0.01)], [Math.cos(a) * (r + 0.01), h / 2, Math.sin(a) * (r + 0.01)], 0.008, '#D9D2C0', 3)); }
+  // עיגול צבעוני על עור התוף (בלי שם להקה)
+  const logo = new THREE.CircleGeometry(r * 0.4, 10); logo.rotateX(-Math.PI / 2); logo.translate(0, h / 2 + 0.006, 0); parts.push(paint(logo, '#FFC93C'));
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: r };
+}
+// חבית בירה עם פסים בולטים יותר (אדום וצהוב), כדי שלא תיבלע בחושך
+export function beerKegBright() {
+  const r = 0.28, len = 0.56;
+  const parts = [cyl(r, r, len, '#C9CED6', 12, 0, -len / 2, 0)];
+  for (const y of [-len / 2 + 0.02, len / 2 - 0.02]) { const t = new THREE.TorusGeometry(r, 0.026, 4, 14); t.rotateX(Math.PI / 2); t.translate(0, y, 0); parts.push(paint(t, '#E63946')); }
+  const label = new THREE.CylinderGeometry(r + 0.004, r + 0.004, 0.16, 12, 1, true); label.translate(0, 0, 0); parts.push(paint(label, '#FFC93C'));
+  parts.push(cyl(0.05, 0.05, 0.05, '#2A2D38', 6, 0, len / 2, 0));
+  const geo = merge(parts);
+  geo.rotateZ(Math.PI / 2);
+  return { geo, R: r };
+}
+
+export const ROUND9 = [
+  { name: 'פלורנטין: כדורגל רחוב', build: streetFootball, ground: '#5E5A58', night: true },
+  { name: 'פלורנטין: חבית בירה בולטת', build: beerKegBright, ground: '#5E5A58', night: true },
+  { name: 'פלורנטין: דלי צבע של גרפיטי', build: paintBucket, ground: '#5E5A58', night: true },
+  { name: 'פלורנטין: תוף בס של להקה', build: bassDrum, ground: '#5E5A58', night: true },
+];
+
 export const ROLLERS = [
   { id: 'harbor', name: 'הנמל (קיים): כדור חוף', build: beachBall, ground: '#C8A06A' },
   { id: 'promenade', name: 'הטיילת: גלגל ים מתנפח', build: swimRing, ground: '#E3D3B5' },
