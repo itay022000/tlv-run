@@ -69,7 +69,7 @@ export const CHARACTERS = [
   {
     id: 'center', name: 'ילדת הסנטר', level: 'dizengoff',
     look: 'בגדים שחורים, שיער צבוע ופרצוף חמוץ',
-    perk: 'גלישה ארוכה יותר',
+    perk: 'גלישה ארוכה יותר ב-40%',
     tagline: 'אני פה רק כי אין איפה לשבת',
     condition: 'עוברים את כל אתגרי הדקה ה-90 בלי פגיעה',
     progress: (s) => ({ have: LEVEL_CATALOG.filter((l) => s.levels[l.id]?.cleanChallenge).length, need: LEVEL_CATALOG.length }),
