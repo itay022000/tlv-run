@@ -368,7 +368,7 @@ export function achievementsScreen({ save, onBack }) {
   const chars = CHARACTERS.map((c) => {
     const open = save.isUnlocked(c.id);
     const status = open
-      ? (c.id === 'runner' ? '' : `<p class="ok">${ICONS.check}<span>נפתחה</span></p>`)
+      ? `<p class="ok">${ICONS.check}<span>נפתחה</span></p>` // גם לרץ, שפתוח מההתחלה, כדי שכל הדמויות ייראו אחיד
       : howTo(save, c);
     return `<li class="char-row ${open ? '' : 'locked'}">
       <span class="portrait sm">${portraitSvg(c.id)}</span>
