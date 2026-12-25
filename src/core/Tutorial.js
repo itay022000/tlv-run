@@ -260,6 +260,18 @@ export class Tutorial {
       const busy = r.airborne || r.sliding || r.changingLane;
       frozen = !busy && r.d >= this.waiting.at - this.waiting.freeze;
     }
+    // מחכים הרבה זמן במקום: הבועה וההדגמה "קופצות" פעם אחת כל כמה שניות, כדי למשוך את העין (בלי טקסט חדש)
+    this.waitedFor = frozen ? (this.waitedFor || 0) + dt : 0;
+    if (frozen && T.nudgeAfterSeconds > 0 && this.waitedFor >= (this.nextNudgeAt || T.nudgeAfterSeconds)) {
+      this.nextNudgeAt = this.waitedFor + T.nudgeEverySeconds;
+      for (const el of [this.stepBubble, this.hintEl]) {
+        if (!el) continue;
+        el.classList.remove('nudge');
+        void el.offsetWidth; // כדי שהאנימציה תתחיל מחדש
+        el.classList.add('nudge');
+      }
+    }
+    if (!frozen) this.nextNudgeAt = 0;
     if (frozen) this.timeScale = 0;
     else {
       const k = Math.min(1, dt / T.slowRampSeconds);
