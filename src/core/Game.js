@@ -709,7 +709,7 @@ export class Game {
       this.splashed = true;
       this.audio.play('splash');
     }
-    // גשם ברקע שמתחזק (זמני: רחש קצר שחוזר, צפוף יותר לקראת הסוף)
+    // גשם ברקע שמתחזק: רחש קצר שחוזר, צפוף יותר לקראת הסוף
     if (C.rainEverySeconds && r.d >= this.plan.challengeAt - this.levelSpeed() * (this.level.scenery.rain?.leadSeconds || 0)) {
       this.rainTimer = (this.rainTimer || 0) - this.lastDt;
       if (this.rainTimer <= 0) {
