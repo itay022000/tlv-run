@@ -215,7 +215,7 @@ export class Tutorial {
     this.clock = (this.clock || 0) + dt;
     if (!this.heartsShown && g.state === 'running' && this.clock >= CONFIG.ui.levelNameSeconds) {
       this.heartsShown = true;
-      this.bubble('יש לך 3 לבבות בכל שלב. כל פגיעה מורידה לב.', T.bubbleSeconds + 0.6);
+      this.bubble('יש לך 3 לבבות בכל שלב. כל פגיעה מורידה לב', T.bubbleSeconds + 0.6);
     }
     // הצעד הבא: כשמתקרבים אליו מתחילים להאט ומציגים את ההדגמה
     const next = this.steps[this.stepIndex];

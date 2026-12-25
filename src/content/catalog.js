@@ -41,7 +41,7 @@ export const CHARACTERS = [
   {
     id: 'hitech', name: 'ההייטקיסט מרוטשילד', level: 'rothschild',
     look: 'קפוצ\'ון, תיק גב וכוס קפה',
-    perk: 'מעבר נתיב מהיר פי שניים',
+    perk: 'מעבר נתיב מהיר פי 2',
     tagline: 'רגיל לקפוץ בין משימות',
     condition: `אוספים ${U.hitechBonuses} בונוסים`,
     gate: true,
