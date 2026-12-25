@@ -62,7 +62,7 @@ function smoothPath(pts) {
 }
 
 // לחיצה על שלב מתחילה אותו מיד. השלב האחרון ששוחק מודגש ("אתם כאן"). הפס התחתון: כרטיס הדמות בלבד
-export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSettings, onTraining, notice }) {
+export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSettings, onTraining }) {
   const data = save.data;
   const selected = levelMeta(data.selectedLevel) || LEVEL_CATALOG[0];
   const ch = characterById(data.character);
@@ -166,7 +166,6 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
-  if (notice) setTimeout(() => say(notice), 300); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
   s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');
   return s;
 }
@@ -407,7 +406,7 @@ export function achievementsScreen({ save, onBack }) {
 
 // ---------- הגדרות ----------
 // fromPause: נפתח מתוך ההשהיה (בלי מחיקת התקדמות)
-export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, onTestUnlock }) {
+export function settingsScreen({ save, fromPause, onChange, onBack, onDelete }) {
   const st = save.data.settings;
   const pct = (v) => Math.round(v * 100);
   const s = el(`screen settings-screen${fromPause ? ' over-game' : ''}`, `
@@ -431,8 +430,6 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, on
         </button>
       </section>
       ${fromPause ? '' : `<section class="card menu-col">
-        <!-- זמני, לבדיקות: פותח (או סוגר) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש -->
-        <button class="btn" data-act="test-unlock">${save.data.testUnlock ? 'סגירת השלבים והדמויות (בדיקות)' : 'פתיחת כל השלבים והדמויות (בדיקות)'}</button>
         <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>
       </section>`}
       ${save.available ? '' : '<p class="save-warn inline">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
@@ -457,11 +454,6 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, on
   });
   mute.addEventListener('sync', syncMute); // מקש M שינה את ההשתקה בזמן שהמסך פתוח
   s.querySelector('[data-act=delete]')?.addEventListener('click', onDelete);
-  s.querySelector('[data-act=test-unlock]')?.addEventListener('click', () => {
-    const on = !save.data.testUnlock;
-    save.setTestUnlock(on);
-    onTestUnlock?.(on);
-  });
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
   return s;
 }

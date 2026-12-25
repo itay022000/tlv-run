@@ -21,7 +21,6 @@ function fresh() {
     settings: { music: CONFIG.settings.musicVolume, sfx: CONFIG.settings.sfxVolume, muted: false },
     tutorialDone: false, // ההדרכה "אימון בנמל" הוצגה (או שדילגו עליה)
     partySeen: false, // מסיבת הסיום הוצגה פעם אחת (מהפעם השנייה אפשר לדלג)
-    testUnlock: false, // זמני, לבדיקות: כל השלבים שכבר נבנו וכל הדמויות פתוחים (כפתור בהגדרות). יוסר בשלב הליטוש
   };
 }
 
@@ -55,6 +54,14 @@ export class Save {
     let parsed = null;
     try { parsed = raw ? JSON.parse(raw) : null; } catch (e) { parsed = null; }
     this.data = normalize(parsed);
+    // מצב הבדיקה הזמני ("פתיחת כל השלבים והדמויות") הוסר: מנקים אותו משמירה ישנה,
+    // ודמות או שלב שנבחרו בו ועוד לא נפתחו באמת חוזרים לרץ ולנמל
+    if ('testUnlock' in this.data) {
+      delete this.data.testUnlock;
+      if (!this.isUnlocked(this.data.character)) this.data.character = 'runner';
+      if (!this.isOpen(this.data.selectedLevel)) this.data.selectedLevel = 'harbor';
+      this.write();
+    }
   }
 
   write() {
@@ -80,7 +87,6 @@ export class Save {
   // שלב פתוח: הראשון תמיד, וכל שלב שהקודם לו הסתיים
   isOpen(id) {
     const i = LEVEL_CATALOG.findIndex((l) => l.id === id);
-    if (this.data.testUnlock && LEVEL_CATALOG[i]?.def) return true; // מצב בדיקה (זמני)
     return i === 0 || (i > 0 && !!this.data.levels[LEVEL_CATALOG[i - 1].id]?.done);
   }
 
@@ -95,7 +101,7 @@ export class Save {
     return p.have >= p.need;
   }
 
-  isUnlocked(id) { return !!this.data.testUnlock || this.data.unlocked.includes(id); } // במצב בדיקה (זמני) כל הדמויות פתוחות
+  isUnlocked(id) { return this.data.unlocked.includes(id); }
 
   // דמות נפתחת רק כשמשיגים את ההישג וגם עוברים את השלב שלה. מחזיר את הדמויות שנפתחו עכשיו
   checkUnlocks() {
@@ -142,12 +148,6 @@ export class Save {
   clearNewChars() { if (this.data.newChars?.length) { this.data.newChars = []; this.write(); } }
   setSelectedLevel(id) { this.data.selectedLevel = id; this.write(); }
   setSettings(patch) { Object.assign(this.data.settings, patch); this.write(); }
-  setTestUnlock(on) {
-    this.data.testUnlock = on;
-    // כשסוגרים את מצב הבדיקה: דמות שעוד לא נפתחה באמת מתחלפת בחזרה לרץ
-    if (!on && !this.data.unlocked.includes(this.data.character)) this.data.character = 'runner';
-    this.write();
-  }
   setPartySeen() { if (!this.data.partySeen) { this.data.partySeen = true; this.write(); } }
   setTutorialDone() { if (!this.data.tutorialDone) { this.data.tutorialDone = true; this.write(); } }
 }

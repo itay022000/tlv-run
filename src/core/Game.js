@@ -80,7 +80,7 @@ export class Game {
 
     this.last = performance.now();
     this.renderer.setAnimationLoop(() => this.frame());
-    window.__tlv = this; // לבדיקות אוטומטיות ולמצב בדיקה
+    window.__tlv = this; // לבדיקות אוטומטיות
   }
 
   wireEvents() {
