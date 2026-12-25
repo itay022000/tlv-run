@@ -317,6 +317,7 @@ export class World {
     this.chaserX += (runner.x + side - this.chaserX) * (1 - Math.exp(-dt * 5));
     this.chaser.position.set(this.chaserX, 0, -(runner.d - gap));
     this.chaser.rotation.y = Math.PI; // פונה קדימה, אחרי הרץ
+    this.chaser.userData.worldX = this.chaserX; // ביפו: כדי שהסחורה תישאר במקומה לרוחב, גם כשהמוכר עובר נתיב
     this.level.challenge.animateChaser(this.chaser, this.time, this.chaserAge);
   }
 

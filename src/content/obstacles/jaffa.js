@@ -324,7 +324,9 @@ export function animateSeller(p, time, age = 99) {
     const k = 1 - (1 - e) * (1 - e); // מאט כשהוא מגיע
     const back = (1 - k) * (z + E.goodsFromBehindMeters); // כמה הוא עוד מאחורי מקומו
     m.visible = e > 0;
-    m.position.set(x + Math.sin(time * 1.3 + i) * 0.5, y + Math.sin(time * 3 + i * 2) * 0.5, z - back + Math.sin(time * 0.9 + i) * 1.2 * k);
+    // לרוחב: קבועה ביחס לנתיבים, לא זזה עם המוכר כשהוא עובר נתיב (הוא מסובב ב-180°, ולכן ה-x המקומי הפוך)
+    const worldX = x + Math.sin(time * 1.3 + i) * 0.5;
+    m.position.set((p.userData.worldX || 0) - worldX, y + Math.sin(time * 3 + i * 2) * 0.5, z - back + Math.sin(time * 0.9 + i) * 1.2 * k);
     m.rotation.set(time * (1.5 + i * 0.3), time * 0.8 + i, 0);
   }
   walk(p, time * 10, 0.75, true);
