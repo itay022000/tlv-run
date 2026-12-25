@@ -315,10 +315,15 @@ export function buildSeller() {
   p.userData.goods = goods;
   return p;
 }
-export function animateSeller(p, time) {
+export function animateSeller(p, time, age = 99) {
+  const E = CONFIG.chaser;
   for (const [i, m] of (p.userData.goods || []).entries()) {
     const [x, y, z] = m.userData.base;
-    m.position.set(x + Math.sin(time * 1.3 + i) * 0.5, y + Math.sin(time * 3 + i * 2) * 0.5, z + Math.sin(time * 0.9 + i) * 1.2);
+    // נכנסים בהדרגה: כל חפץ עף פנימה מלמעלה (מחוץ למסך), בזה אחר זה, ולא מופיע פתאום באוויר
+    const e = Math.min(1, Math.max(0, (age - i * E.goodsStagger) / E.goodsEnterSeconds));
+    const drop = (1 - e) * (1 - e) * 9;
+    m.visible = e > 0;
+    m.position.set(x + Math.sin(time * 1.3 + i) * 0.5, y + drop + Math.sin(time * 3 + i * 2) * 0.5, z + Math.sin(time * 0.9 + i) * 1.2);
     m.rotation.set(time * (1.5 + i * 0.3), time * 0.8 + i, 0);
   }
   walk(p, time * 10, 0.75, true);

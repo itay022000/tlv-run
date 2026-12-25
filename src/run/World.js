@@ -304,16 +304,20 @@ export class World {
     const startD = this.plan.length - C.chaserSeconds * speed;
     const on = runner.d >= startD; // נשאר עד סוף השלב, גם אחרי קו הסיום
     this.chaser.visible = on;
-    if (!on) return;
-    // נכנס מאחור, נשאר כשני מטרים מאחורי הרץ, קצת לצד, ומתקרב ומתרחק כאילו הוא כמעט משיג אותו
-    const k = Math.min(1, (runner.d - startD) / (speed * 0.8));
+    if (!on) { this.chaserAge = 0; return; }
+    this.chaserAge = (this.chaserAge || 0) + dt;
+    // נכנס מאחורי המצלמה (מתחתית המסך), ומשיג את הרץ בהדרגה עד כשני מטרים מאחוריו, קצת לצד,
+    // ומתקרב ומתרחק כאילו הוא כמעט משיג אותו
+    const E = CONFIG.chaser;
+    const t = Math.min(1, (runner.d - startD) / (speed * E.enterSeconds));
+    const k = 1 - (1 - t) * (1 - t); // מאט כשהוא מגיע
     const ch = this.level.challenge;
-    const gap = (ch.chaserGap || 2.2) + (1 - k) * 4 + Math.sin(this.time * 2.3) * 0.4;
+    const gap = (ch.chaserGap || 2.2) + (1 - k) * E.enterBehindMeters + Math.sin(this.time * 2.3) * 0.4 * k;
     const side = (runner.x <= 0 ? 1 : -1) * (ch.chaserSide || 0.75);
     this.chaserX += (runner.x + side - this.chaserX) * (1 - Math.exp(-dt * 5));
     this.chaser.position.set(this.chaserX, 0, -(runner.d - gap));
     this.chaser.rotation.y = Math.PI; // פונה קדימה, אחרי הרץ
-    this.level.challenge.animateChaser(this.chaser, this.time);
+    this.level.challenge.animateChaser(this.chaser, this.time, this.chaserAge);
   }
 
   flipCart() {
