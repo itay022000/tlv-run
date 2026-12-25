@@ -651,6 +651,9 @@ html, body {
 .map-bar .char-chip { padding: 2px 4px; }
 .chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-family: var(--font); font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; cursor: pointer; }
 .chip-change:active { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
+.chip-portrait { background: none; border: 0; padding: 0; flex: none; cursor: pointer; border-radius: 12px; } /* הדיוקן בכרטיס: לחיץ, נראה כמו קודם */
+.chip-portrait:active { transform: translateY(2px); }
+.chip-portrait:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
 
 /* מעבר כהה רגעי: חזרה מהמבוי הסתום לפיצול (דיזנגוף סנטר) */

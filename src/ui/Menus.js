@@ -125,7 +125,7 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
     <div class="map-toast" role="status" aria-live="polite"></div>
     <footer class="map-bar">
       <div class="char-chip">
-        <span class="portrait sm">${portraitSvg(ch.id)}</span>
+        <button class="chip-portrait" data-act="chars-portrait" aria-label="החלפת דמות"><span class="portrait sm">${portraitSvg(ch.id)}</span></button>
         <span class="chip-text"><small>הדמות שלך</small><b>${ch.name}</b></span>
         <button class="chip-change" data-act="chars" aria-label="החלפת דמות (הדמות שלך: ${ch.name})">החלפה</button>
         ${save.data.newChars?.length ? '<span class="new-badge">חדש!</span>' : ''}
@@ -151,8 +151,8 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
     if (!l.def) { say(`${l.name}: בקרוב`); return; }
     onPlay(l); // לחיצה אחת: רצים
   }));
-  // בחירת דמות בתוך המפה: רק כפתור "החלפה" פותח את החלונית (הדיוקן והשם בכרטיס הם תצוגה בלבד)
-  s.querySelector('[data-act=chars]').addEventListener('click', () => {
+  // בחירת דמות בתוך המפה: רק כפתור "החלפה" והדיוקן פותחים את החלונית (שאר הכרטיס לא מגיב)
+  const openChars = () => {
     s.querySelector('.char-chip .new-badge')?.remove(); // נכנסו לראות את הדמויות: הסימון "חדש!" יורד גם מהכרטיס
     openCharSheet(s, save, (id) => {
       onCharacter(id);
@@ -162,7 +162,9 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
       chip.querySelector('.chip-text b').textContent = c.name;
       s.querySelector('[data-act=chars]').setAttribute('aria-label', `החלפת דמות (הדמות שלך: ${c.name})`);
     });
-  });
+  };
+  s.querySelector('[data-act=chars]').addEventListener('click', openChars);
+  s.querySelector('[data-act=chars-portrait]').addEventListener('click', openChars);
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
