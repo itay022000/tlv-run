@@ -133,14 +133,16 @@ export function buildLevel(level, seed, opts = {}) {
     checkpoint - B.beforeCheckpointSeconds * speed,
     challengeAt - B.beforeChallengeSeconds * speed,
   ];
-  // מוכר הפשפשים: בונוס רביעי בין נקודת השמירה לאתגר
-  if (opts.extraBonusFraction) targets.push(length * opts.extraBonusFraction);
   // הבונוס נגמר לפני האתגר, גם בסקייטבורד (שמכפיל את המהירות)
   const lastBonusD = challengeAt - B.seconds * B.skateSpeedFactor * speed - speed;
-  for (const target of targets) {
+  // מוכר הפשפשים: בונוס רביעי באמצע בין הבונוס של נקודת השמירה לבונוס שלפני האתגר, עם פער של לפחות
+  // minGapSeconds מכל אחד מהם (שלא יחפפו). כדי שיהיה מקום, שני אלה לא זזים זה לקראת זה בחיפוש המכשול
+  const extra = opts.extraBonus;
+  const minGap = (CONFIG.perks.flea.minBonusGapSeconds || 0) * speed;
+  const place = (target, lo, hi) => {
     const win = B.searchSeconds * speed;
     const near = obstacles
-      .filter((o) => !o.challenge && !o.bonus && !o.combo && !o.pair && o.kind !== 'block' && Math.abs(o.d - target) < win && o.d < lastBonusD)
+      .filter((o) => !o.challenge && !o.bonus && !o.combo && !o.pair && o.kind !== 'block' && Math.abs(o.d - target) < win && o.d < lastBonusD && o.d >= lo && o.d <= hi)
       .sort((a, b) => Math.abs(a.d - target) - Math.abs(b.d - target));
     const o = near.find((x) => x.kind === 'low' && x.lanes.length === 1)
       || near.find((x) => x.kind === 'high' && x.lanes.length === 1)
@@ -152,6 +154,12 @@ export function buildLevel(level, seed, opts = {}) {
     } else {
       bonuses.push({ d: Math.min(target, lastBonusD), lane: 1, h: B.groundHeight });
     }
+  };
+  targets.forEach((t, i) => place(t, extra && i === 2 ? t : -Infinity, extra && i === 1 ? t : Infinity));
+  if (extra) {
+    const [, b2, b3] = bonuses;
+    const mid = (b2.d + b3.d) / 2;
+    place(mid, b2.d + minGap, b3.d - minGap);
   }
   bonuses.sort((a, b) => a.d - b.d);
   bonuses.forEach((b, i) => { b.id = i; b.collected = false; });
@@ -288,7 +296,7 @@ export function buildLevel(level, seed, opts = {}) {
   // עומד מכשול אחר, הוא מועבר לנתיב פנוי, ואם אין כזה הוא יורד מהשלב
   const removed = clearMoverPaths(obstacles, lanes, items);
   removed.overlaps = clearOverlaps(obstacles, speed, lanes);
-  removed.bonusesMoved = clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes,
+  removed.bonusesMoved = clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes, minGap: extra ? minGap : 0,
     regular: [B.firstAtSeconds * speed * 0.5, lastBonusD], heart: [checkpoint + 20, challengeAt - 30] });
 
   obstacles.sort((a, b) => a.d - b.d);
@@ -387,7 +395,7 @@ export function clearMoverPaths(obstacles, laneCount = 3, items = []) {
 
 // בונוס על הקרקע (וגם בונוס הלב): בנתיב שלו אין מכשול צמוד לפניו או אחריו, כדי שאפשר יהיה לתפוס אותו בלי להיפגע.
 // רץ אחרי כל הזזות המכשולים. בונוס שאינו פנוי עובר למקום קרוב, בנתיב פנוי אקראי
-function clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes, regular, heart }) {
+function clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes, regular, heart, minGap = 0 }) {
   const B = CONFIG.bonus;
   const before = B.clearBeforeSeconds * speed;
   const after = B.clearAfterSeconds * speed;
@@ -400,7 +408,8 @@ function clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes, regu
   })
     // לא ליד שובל באף נתיב: אחרת צריך לבחור בין הבונוס לפריטים
     && !items.some((it) => Math.abs(it.d - d) < trailGap)
-    && !bonuses.some((x) => x !== b && Math.abs(x.d - d) < 20);
+    // ...ולא קרוב לבונוס אחר (מוכר הפשפשים: לפחות minGap בין בונוסים רגילים, שלא יחפפו)
+    && !bonuses.some((x) => x !== b && Math.abs(x.d - d) < (b.heart || x.heart ? 20 : Math.max(20, minGap)));
   let moved = 0;
   for (const b of bonuses) {
     if (b.over) continue; // מעל / מתחת למכשול: ככה תוכנן
