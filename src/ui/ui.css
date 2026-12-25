@@ -649,9 +649,8 @@ html, body {
 
 /* הפס התחתון במפה: רק כרטיס הדמות (לחיצה = החלפת דמות) */
 .map-bar .char-chip { padding: 2px 4px; }
-.chip-change { position: relative; margin-inline-start: auto; min-height: 46px; min-width: 84px; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 16px; font-family: var(--font); font-size: 17px; font-weight: 900; box-shadow: 0 4px 0 #0F1522; flex: none; cursor: pointer; }
-.chip-change:active { transform: translateY(3px); box-shadow: 0 1px 0 #0F1522; }
-.chip-change .new-badge { top: -14px; right: auto; left: -12px; } /* בפינה, כדי שלא יסתיר את המילה "החלפה" */
+.chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-family: var(--font); font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; cursor: pointer; }
+.chip-change:active { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
 
 
 /* מעבר כהה רגעי: חזרה מהמבוי הסתום לפיצול (דיזנגוף סנטר) */

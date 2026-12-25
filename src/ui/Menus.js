@@ -127,9 +127,8 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
       <div class="char-chip">
         <span class="portrait sm">${portraitSvg(ch.id)}</span>
         <span class="chip-text"><small>הדמות שלך</small><b>${ch.name}</b></span>
-        <button class="chip-change" data-act="chars" aria-label="החלפת דמות (הדמות שלך: ${ch.name})">החלפה
-          ${save.data.newChars?.length ? '<span class="new-badge">חדש!</span>' : ''}
-        </button>
+        <button class="chip-change" data-act="chars" aria-label="החלפת דמות (הדמות שלך: ${ch.name})">החלפה</button>
+        ${save.data.newChars?.length ? '<span class="new-badge">חדש!</span>' : ''}
       </div>
     </footer>
   `);
@@ -154,7 +153,7 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
   }));
   // בחירת דמות בתוך המפה: רק כפתור "החלפה" פותח את החלונית (הדיוקן והשם בכרטיס הם תצוגה בלבד)
   s.querySelector('[data-act=chars]').addEventListener('click', () => {
-    s.querySelector('[data-act=chars] .new-badge')?.remove(); // נכנסו לראות את הדמויות: הסימון "חדש!" יורד גם מהכרטיס
+    s.querySelector('.char-chip .new-badge')?.remove(); // נכנסו לראות את הדמויות: הסימון "חדש!" יורד גם מהכרטיס
     openCharSheet(s, save, (id) => {
       onCharacter(id);
       const c = characterById(id);
