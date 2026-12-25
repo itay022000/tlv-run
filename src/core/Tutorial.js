@@ -194,9 +194,7 @@ export class Tutorial {
       this.bubble(this.practice ? 'אופס! באימון הלב האחרון נשמר' : 'אופס! בדמו הלב האחרון נשמר', CONFIG.tutorial.bubbleSeconds);
       return;
     }
-    if (this.ballHit) return;
-    this.ballHit = true;
-    this.bubble('נשארו 2 לבבות', CONFIG.tutorial.bubbleSeconds);
+    this.ballHit = true; // בלי בועה: רואים את הלב מתרוקן למעלה
   }
 
   onBonus() {
