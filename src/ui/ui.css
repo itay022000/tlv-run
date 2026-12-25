@@ -320,7 +320,7 @@ html, body {
 }
 .icon-btn svg { width: 22px; height: 22px; }
 .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0E1420; }
-.icon-btn:focus-visible, .node:focus-visible .hex, .char-tile:focus-visible, .char-chip:focus-visible, .toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.icon-btn:focus-visible, .node:focus-visible .hex, .char-tile:focus-visible, .chip-change:focus-visible, .toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .pill {
   height: 46px; padding: 0 14px; border-radius: 23px;
   background: var(--night); color: var(--sand);
@@ -439,7 +439,7 @@ html, body {
   display: flex; align-items: center; gap: 10px; z-index: 3;
   box-shadow: 0 5px 0 #0E1420;
 }
-.char-chip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: var(--sand); font-family: var(--font); text-align: right; cursor: pointer; }
+.char-chip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--sand); text-align: right; } /* תצוגה בלבד: רק כפתור "החלפה" לחיץ */
 .char-chip .portrait { border-color: var(--sand); }
 .chip-text { display: flex; flex-direction: column; min-width: 0; }
 .chip-text small { font-size: 12px; color: #B8BFCC; }
@@ -649,8 +649,9 @@ html, body {
 
 /* הפס התחתון במפה: רק כרטיס הדמות (לחיצה = החלפת דמות) */
 .map-bar .char-chip { padding: 2px 4px; }
-.chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; }
-.char-chip:active .chip-change { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
+.chip-change { position: relative; margin-inline-start: auto; min-height: 46px; min-width: 84px; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 16px; font-family: var(--font); font-size: 17px; font-weight: 900; box-shadow: 0 4px 0 #0F1522; flex: none; cursor: pointer; }
+.chip-change:active { transform: translateY(3px); box-shadow: 0 1px 0 #0F1522; }
+.chip-change .new-badge { top: -14px; right: auto; left: -12px; } /* בפינה, כדי שלא יסתיר את המילה "החלפה" */
 
 
 /* מעבר כהה רגעי: חזרה מהמבוי הסתום לפיצול (דיזנגוף סנטר) */

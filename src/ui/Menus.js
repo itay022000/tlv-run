@@ -124,12 +124,13 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
     ${save.available ? '' : '<p class="save-warn">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
     <div class="map-toast" role="status" aria-live="polite"></div>
     <footer class="map-bar">
-      <button class="char-chip" data-act="chars" aria-label="בחירת דמות: ${ch.name}">
+      <div class="char-chip">
         <span class="portrait sm">${portraitSvg(ch.id)}</span>
         <span class="chip-text"><small>הדמות שלך</small><b>${ch.name}</b></span>
-        <span class="chip-change">החלפה</span>
-        ${save.data.newChars?.length ? '<span class="new-badge">חדש!</span>' : ''}
-      </button>
+        <button class="chip-change" data-act="chars" aria-label="החלפת דמות (הדמות שלך: ${ch.name})">החלפה
+          ${save.data.newChars?.length ? '<span class="new-badge">חדש!</span>' : ''}
+        </button>
+      </div>
     </footer>
   `);
 
@@ -151,16 +152,16 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
     if (!l.def) { say(`${l.name}: בקרוב`); return; }
     onPlay(l); // לחיצה אחת: רצים
   }));
-  // בחירת דמות בתוך המפה: חלונית מתחתית המסך. לחיצה על דמות פתוחה בוחרת וסוגרת, ואז לוחצים על שלב
+  // בחירת דמות בתוך המפה: רק כפתור "החלפה" פותח את החלונית (הדיוקן והשם בכרטיס הם תצוגה בלבד)
   s.querySelector('[data-act=chars]').addEventListener('click', () => {
     s.querySelector('[data-act=chars] .new-badge')?.remove(); // נכנסו לראות את הדמויות: הסימון "חדש!" יורד גם מהכרטיס
     openCharSheet(s, save, (id) => {
       onCharacter(id);
       const c = characterById(id);
-      const chip = s.querySelector('[data-act=chars]');
+      const chip = s.querySelector('.char-chip');
       chip.querySelector('.portrait').innerHTML = portraitSvg(c.id);
       chip.querySelector('.chip-text b').textContent = c.name;
-      chip.setAttribute('aria-label', `בחירת דמות: ${c.name}`);
+      s.querySelector('[data-act=chars]').setAttribute('aria-label', `החלפת דמות (הדמות שלך: ${c.name})`);
     });
   });
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
