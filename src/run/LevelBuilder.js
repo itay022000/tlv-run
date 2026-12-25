@@ -421,13 +421,29 @@ function clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes, regu
       if (l !== undefined) { b.lane = l; continue; }
     } else if (isClear(b, b.d, b.lane)) continue;
     const [lo, hi] = b.heart ? heart : regular;
-    let done = false;
-    for (let k = 1; k < 120 && !done; k++) {
-      const d = b.d + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2;
-      if (d < lo || d > hi) continue;
-      for (const ln of order) if (isClear(b, d, ln)) { b.d = d; b.lane = ln; done = true; moved++; break; }
-    }
+    const search = () => {
+      for (let k = 1; k < 120; k++) {
+        const d = b.d + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2;
+        if (d < lo || d > hi) continue;
+        for (const ln of order) if (isClear(b, d, ln)) { b.d = d; b.lane = ln; moved++; return true; }
+      }
+      return false;
+    };
+    if (search()) continue;
+    // אין מקום פנוי בסביבה: השובל שליד הבונוס יורד מהשלב (כולו, לא חצי שובל), כדי שבונוס ושובל לעולם לא יופיעו יחד
+    const near = items.filter((it) => Math.abs(it.d - b.d) < trailGap);
+    const drop = new Set();
+    const grow = (it) => {
+      if (drop.has(it)) return;
+      drop.add(it);
+      for (const o of items) if (o.lane === it.lane && Math.abs(o.d - it.d) <= CONFIG.items.spacing * 1.6) grow(o);
+    };
+    near.forEach(grow);
+    for (let i = items.length - 1; i >= 0; i--) if (drop.has(items[i])) items.splice(i, 1);
+    const l = order.find((ln) => isClear(b, b.d, ln));
+    if (l !== undefined) b.lane = l; else search();
   }
+  items.forEach((it, i) => { it.id = i; });
   bonuses.sort((a, b) => a.d - b.d);
   bonuses.forEach((b, i) => { b.id = i; });
   // מגנט רק כשיש מה למשוך (המיקום אולי השתנה)
