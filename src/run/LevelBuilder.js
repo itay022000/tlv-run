@@ -11,10 +11,11 @@ export function buildLevel(level, seed, opts = {}) {
   const length = speed * CONFIG.run.levelSeconds; // ריצה נקייה = בדיוק 90 שניות
   const checkpoint = length * L.checkpointFraction;
   const cpClear = speed * L.checkpointClearSeconds;
-  // מי שרץ אחרי הרץ בסוף (המוכר ביפו, הצ'יוואווה ברוטשילד) רץ בקטע נקי: האתגר נגמר לפני שהוא מופיע,
-  // עם מרווח של המרחק שבו הוא נכנס מאחור, כדי שלא יעבור דרך מכשול
+  const end = length - speed * CONFIG.run.finishClearSeconds;
+  // מי שרץ אחרי הרץ בסוף (המוכר ביפו, הצ'יוואווה ברוטשילד) רץ בקטע נקי: המכשול האחרון של האתגר
+  // מגיע 1 עד 2 שניות לפני שהוא מופיע (config.js: chaser.gapMinSeconds / gapMaxSeconds)
   const chaserS = L.challenge?.chaserSeconds;
-  const end = length - speed * Math.max(CONFIG.run.finishClearSeconds, chaserS ? chaserS + CONFIG.run.chaserClearSeconds : 0);
+  const chaserAt = chaserS ? length - chaserS * speed : null;
   const challengeAt = length * L.challengeStartFraction;
   const lanes = CONFIG.lanes.count;
   const allLanes = [...Array(lanes).keys()];
@@ -110,7 +111,16 @@ export function buildLevel(level, seed, opts = {}) {
   const cStart = cart.d + (C ? C.leadInSeconds * speed : 0);
   const extraItems = []; // פריטים שהאתגר מציב בעצמו (בדיזנגוף: פופקורן בדרך הנכונה)
   if (C && level.challenge?.plan) {
-    level.challenge.plan({ C, rnd, speed, start: cStart, end, allLanes, obstacles, extraItems });
+    // עם רודף: לולאת האתגר עוצרת gapMin שניות לפני שהוא מופיע (היא עוצרת spacingEnd לפני ה-end שהיא מקבלת)
+    const planEnd = chaserAt ? chaserAt - (CONFIG.chaser.gapMinSeconds - C.spacingEnd) * speed : end;
+    level.challenge.plan({ C, rnd, speed, start: cStart, end: planEnd, allLanes, obstacles, extraItems });
+    if (chaserAt) {
+      // אם המכשול האחרון יצא רחוק מדי מהרודף, הוא זז קדימה (המרווח שלפניו רק גדל)
+      const chal = obstacles.filter((o) => o.challenge);
+      const last = chal.reduce((a, o) => (!a || o.d > a.d ? o : a), null);
+      const maxD = chaserAt - CONFIG.chaser.gapMaxSeconds * speed;
+      if (last && last.d < maxD) last.d = maxD;
+    }
   }
 
   // ---------- בונוסים: אחד בהתחלה, אחד לפני נקודת השמירה ואחד לפני האתגר ----------
