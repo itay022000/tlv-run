@@ -378,13 +378,15 @@ function clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes, regu
   const B = CONFIG.bonus;
   const before = B.clearBeforeSeconds * speed;
   const after = B.clearAfterSeconds * speed;
+  const trailGap = B.trailGapSeconds * speed;
   const isClear = (b, d, lane) => !obstacles.some((o) => {
     if (o.fork) return Math.abs(o.d - d) < 60; // לא ליד פיצול בדיזנגוף
     if (!(o.lanes.includes(lane) || o.def.lateral)) return false; // מי שחוצה מהצד: חוסם את כל הנתיבים
     const hd = (o.def.hitbox?.depth || 2) / 2;
     return o.d + hd > d - before && o.d - hd < d + after;
   })
-    && !items.some((it) => it.lane === lane && Math.abs(it.d - d) < 3)
+    // לא ליד שובל באף נתיב: אחרת צריך לבחור בין הבונוס לפריטים
+    && !items.some((it) => Math.abs(it.d - d) < trailGap)
     && !bonuses.some((x) => x !== b && Math.abs(x.d - d) < 20);
   let moved = 0;
   for (const b of bonuses) {
