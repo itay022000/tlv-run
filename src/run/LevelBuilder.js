@@ -11,7 +11,10 @@ export function buildLevel(level, seed, opts = {}) {
   const length = speed * CONFIG.run.levelSeconds; // ריצה נקייה = בדיוק 90 שניות
   const checkpoint = length * L.checkpointFraction;
   const cpClear = speed * L.checkpointClearSeconds;
-  const end = length - speed * CONFIG.run.finishClearSeconds;
+  // מי שרץ אחרי הרץ בסוף (המוכר ביפו, הצ'יוואווה ברוטשילד) רץ בקטע נקי: האתגר נגמר לפני שהוא מופיע,
+  // עם מרווח של המרחק שבו הוא נכנס מאחור, כדי שלא יעבור דרך מכשול
+  const chaserS = L.challenge?.chaserSeconds;
+  const end = length - speed * Math.max(CONFIG.run.finishClearSeconds, chaserS ? chaserS + CONFIG.run.chaserClearSeconds : 0);
   const challengeAt = length * L.challengeStartFraction;
   const lanes = CONFIG.lanes.count;
   const allLanes = [...Array(lanes).keys()];
