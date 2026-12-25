@@ -59,7 +59,7 @@ export const CHARACTERS = [
     id: 'grandma', name: 'הסבתא מהשוק', level: 'carmel',
     look: 'פקעת אפורה, קרדיגן ורוד, שמלה פרחונית ועגלה משובצת',
     perk: 'אוספת גם פריטים מהנתיב הסמוך',
-    tagline: 'הידיים הכי ארוכות בשוק',
+    tagline: 'יש לה את הידיים הכי ארוכות בשוק',
     condition: `משיגים ${U.grandmaStars} כוכבים בכל שלב`,
     progress: (s) => ({
       have: LEVEL_CATALOG.filter((l) => (s.levels[l.id]?.stars || 0) >= U.grandmaStars).length,
