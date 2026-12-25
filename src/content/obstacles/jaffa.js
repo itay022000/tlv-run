@@ -319,14 +319,12 @@ export function animateSeller(p, time, age = 99) {
   const E = CONFIG.chaser;
   for (const [i, m] of (p.userData.goods || []).entries()) {
     const [x, y, z] = m.userData.base;
-    // נכנסים בהדרגה, בזה אחר זה, ולא מופיעים פתאום באוויר: יורדים מ-goodsDropMeters מעל מקומם (0 = במקום)
+    // נכנסים מקדמת המסך: כל חפץ עף מאחורי המצלמה, מעל הרץ, קדימה אל מקומו באוויר, בזה אחר זה ולא מופיע פתאום
     const e = Math.min(1, Math.max(0, (age - i * E.goodsStagger) / E.goodsEnterSeconds));
-    const drop = (1 - e) * (1 - e) * E.goodsDropMeters;
+    const k = 1 - (1 - e) * (1 - e); // מאט כשהוא מגיע
+    const back = (1 - k) * (z + E.goodsFromBehindMeters); // כמה הוא עוד מאחורי מקומו
     m.visible = e > 0;
-    // ...וגדלים מאפס לגודל המלא תוך כדי (עם קפיצה קטנה בסוף), כך שגם בלי נפילה הם לא קופצים לעין
-    const grow = e < 1 ? 1 + 2.2 * (e - 1) ** 3 + 1.2 * (e - 1) ** 2 : 1;
-    m.scale.setScalar(1.1 * Math.max(0.001, grow));
-    m.position.set(x + Math.sin(time * 1.3 + i) * 0.5, y + drop + Math.sin(time * 3 + i * 2) * 0.5, z + Math.sin(time * 0.9 + i) * 1.2);
+    m.position.set(x + Math.sin(time * 1.3 + i) * 0.5, y + Math.sin(time * 3 + i * 2) * 0.5, z - back + Math.sin(time * 0.9 + i) * 1.2 * k);
     m.rotation.set(time * (1.5 + i * 0.3), time * 0.8 + i, 0);
   }
   walk(p, time * 10, 0.75, true);
