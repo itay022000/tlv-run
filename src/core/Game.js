@@ -460,7 +460,7 @@ export class Game {
   autoPause() {
     if (this.state === 'running' || this.state === 'intro') this.pause();
     if (this.state === 'party') this.holdParty(true);
-    if (this.state === 'oops') this.oopsAway = true; // יצאו באמצע "אופס": בסופו נכנסים להשהיה
+    if (this.state === 'oops') this.endOops(true); // יצאו באמצע "אופס": נגמר מיד, ונכנסים להשהיה
   }
 
   // מסיבת הסיום: כשעוברים חלון או לשונית היא נעצרת (גם המוזיקה), וממשיכה מאותו רגע כשחוזרים
@@ -556,20 +556,24 @@ export class Game {
     this.oopsEl = o;
     const T = CONFIG.hit.oopsSeconds;
     this.oopsT1 = setTimeout(() => o.fadeOut(), T * 450);
-    this.oopsAway = false;
-    this.oopsT2 = setTimeout(() => {
-      this.oopsEl = null;
-      const respawnAt = this.cpReached ? this.plan.checkpoint : 0;
-      this.resetRun(respawnAt, false);
-      this.runner.graceTimer = CONFIG.hit.respawnGraceSeconds;
-      o.remove();
-      if (this.state !== 'oops') return;
-      this.state = 'running';
-      // יצאו מהמשחק או סובבו את הטלפון באמצע "אופס": לא ממשיכים לרוץ לבד
-      if (this.rotateOverlay) { this.pausedFrom = 'running'; this.state = 'paused'; this.rotatePaused = true; this.input.clear(); }
-      else if (this.oopsAway || document.hidden) this.pause();
-      this.oopsAway = false;
-    }, T * 1000);
+    this.oopsT2 = setTimeout(() => this.endOops(false), T * 1000);
+  }
+
+  // סוף "אופס": חוזרים לנקודת השמירה (או להתחלה). away: יצאו מהמשחק באמצע, אז נגמר מיד ונכנסים להשהיה (גם המוזיקה)
+  endOops(away) {
+    if (this.state !== 'oops' || !this.oopsEl) return;
+    clearTimeout(this.oopsT1);
+    clearTimeout(this.oopsT2);
+    const o = this.oopsEl;
+    this.oopsEl = null;
+    const respawnAt = this.cpReached ? this.plan.checkpoint : 0;
+    this.resetRun(respawnAt, false);
+    this.runner.graceTimer = CONFIG.hit.respawnGraceSeconds;
+    o.remove();
+    this.state = 'running';
+    // הטלפון מסובב לרוחב: ממשיכים רק אחרי שמסובבים בחזרה
+    if (this.rotateOverlay) { this.pausedFrom = 'running'; this.state = 'paused'; this.rotatePaused = true; this.input.clear(); }
+    else if (away) this.pause();
   }
 
   // ---------- לוגיקה ----------
