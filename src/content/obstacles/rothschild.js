@@ -1,6 +1,6 @@
-// מכשולי רוטשילד ולב העיר (שלב 3):
+// מכשולי רוטשילד (שלב 3):
 //  - רצועת כלב מתוחה נמוך (low): כלב בצד אחד ובעלים בצד השני, והרצועה ביניהם. קופצים מעליה.
-//  - סוכך של קיוסק (high): בד מפוספס על עמודים, בגובה הראש. גולשים מתחתיו.
+//  - סככה של קיוסק (high): בד מפוספס על עמודים, בגובה הראש. גולשים מתחתיה.
 //  - אופניים וקורקינטים שבאים ממול (block, נע): אופניים (צלצול כפול), רוכב ממהר (צלצול ארוך ועצבני)
 //    וקורקינט חשמלי (צפצוף). עוברים נתיב.
 // אתגר הדקה ה-90 "הכלבים משתחררים": כלבים חוצים את השדרה (עוברים נתיב), כלבים שגוררים רצועה (קופצים),
@@ -37,44 +37,62 @@ export const leash = {
   buildObject(width) {
     const root = new THREE.Group();
     const half = width / 2;
-    // הכלב משמאל, מושך הצידה; הבעלים מימין, מחזיקים את הרצועה ביד מורדת
     const n = Math.round(width / CONFIG.lanes.width);
     const dog = buildDog({ breed: pick(RUN_BREEDS, n + 2) });
-    dog.position.set(-half - 0.15, 0, 0);
-    dog.rotation.y = -Math.PI / 2;
     root.add(dog);
     const owner = person(n + 3, { hat: n === 1 ? 'cap' : null, capColor: '#12A4B4' });
-    owner.position.set(half + 0.25, 0, 0);
-    owner.rotation.y = -Math.PI / 2; // מסתכל לכיוון הכלב
     const { arms } = owner.userData.person;
     arms[0].rotation.x = -0.5;
     arms[1].rotation.x = -0.5;
     root.add(owner);
-    const collarY = 0.66 * dog.userData.dog.scale;
-    root.add(mesh(leashGeo(-half + 0.15, collarY, half - 0.05, 0.78, 0.18)));
-    root.userData = { dog, owner };
+    const leashMesh = mesh(new THREE.BufferGeometry());
+    root.add(leashMesh);
+    root.userData = { dog, owner, half, leashMesh, side: null };
+    leash.layout(root, 'mid');
     return root;
   },
-  animate(root, { time, seed }) {
+  // המיקום של הכלב והבעלים תלוי בנתיב: בנתיב צדדי (או על כל הרוחב) הבעלים עומדים מחוץ לשביל,
+  // והכלב על קו הנתיב הפנימי. בנתיב האמצעי שניהם על קווי הנתיב. כך אף אחד מהם לא נראה כאילו הוא חוסם נתיב
+  layout(root, side) {
+    const u = root.userData;
+    if (u.side === side) return;
+    u.side = side;
+    const out = CONFIG.leash.ownerOutside;
+    const dir = side === 'left' ? -1 : 1; // לאיזה צד יוצאים הבעלים
+    const ownerX = side === 'mid' ? u.half : dir * (u.half + out);
+    const dogX = -dir * u.half;
+    u.dog.position.set(dogX, 0, -0.3);
+    u.owner.position.set(ownerX, 0, 0);
+    u.owner.rotation.y = -dir * Math.PI / 2; // מסתכלים לכיוון הכלב
+    const collarY = 0.6 * u.dog.userData.dog.scale;
+    u.leashMesh.geometry.dispose();
+    u.leashMesh.geometry = leashGeo(dogX + dir * 0.08, collarY, ownerX - dir * 0.3, 0.78, 0.18);
+  },
+  animate(root, { time, seed, data }) {
+    const lanes = data.lanes;
+    const last = CONFIG.lanes.count - 1;
+    const side = lanes.includes(last) ? 'right' : lanes.includes(0) ? 'left' : 'mid';
+    leash.layout(root, side);
     wag(root.userData.dog, time + seed);
     const { arms } = root.userData.owner.userData.person;
     arms[1].rotation.z = Math.sin(time * 3 + seed) * 0.08; // מושך קצת בחזרה
   },
 };
 
-// ---------- סוכך של קיוסק ----------
+// ---------- סככה של קיוסק ----------
 const AWNING_COLS = [['#12A4B4', '#FFFFFF'], ['#FF6B35', '#FFF4E2'], ['#2E9E5B', '#FFFFFF']];
 export const awning = {
   id: 'awning',
   kind: 'high',
   hitbox: { yMin: 1.05, yMax: 2.6, depth: 1.8 },
-  build(width) {
+  keyByLanes: true, // הקיוסק עומד בצד שבו הסככה מגיעה לשפת השביל
+  build(width, lanes = [0, 1, 2]) {
     const parts = [];
     const half = width / 2;
     const n = Math.max(1, Math.round(width / CONFIG.lanes.width));
     const [c1, c2] = AWNING_COLS[n % AWNING_COLS.length];
     const depth = 2.0;
-    // בד מפוספס בשיפוע (גבוה מאחור, נמוך בחזית): הפסים לאורך, מהחזית לאחור, כמו סוכך אמיתי
+    // בד מפוספס בשיפוע (גבוה מאחור, נמוך בחזית): הפסים לאורך, מהחזית לאחור, כמו סככה אמיתית
     const stripes = Math.max(4, Math.round(width / 0.5));
     const sw = (width + 0.2) / stripes;
     for (let i = 0; i < stripes; i++) {
@@ -94,13 +112,17 @@ export const awning = {
       parts.push(cyl(0.05, 0.05, 2.1, '#2B2F36', 6, x, 0, -depth / 2 + 0.1));
     }
     parts.push(rod([-half - 0.05, 1.5, depth / 2 - 0.1], [half + 0.05, 1.5, depth / 2 - 0.1], 0.04, '#2B2F36'));
-    // הקיוסק עצמו, משמאל מחוץ לשביל: דלפק, ויטרינה ומכונת קפה קטנה
-    const kx = -half - 1.25;
-    parts.push(box(1.9, 1.05, 1.7, '#F4EFE6', kx, 0, 0));
-    parts.push(box(2.0, 0.08, 1.8, '#B8784A', kx, 1.05, 0));
-    parts.push(box(1.9, 1.0, 1.7, '#9FD3DD', kx, 1.13, -0.1));
-    parts.push(box(1.95, 0.2, 1.8, c1, kx, 2.15, -0.1));
-    parts.push(box(0.35, 0.4, 0.3, '#5E6B78', kx + 0.4, 1.13, 0.5));
+    // הקיוסק עצמו, תמיד מחוץ לשביל: בצד שבו הסככה מגיעה לשפת השביל (שמאל אם היא מגיעה לנתיב השמאלי, אחרת ימין).
+    // סככה רק על הנתיב האמצעי: בלי קיוסק, כדי ששום דבר לא יעמוד בנתיב שכן (גם רוכב שבא ממול לא עובר דרכו)
+    const side = lanes.includes(0) ? -1 : lanes.includes(CONFIG.lanes.count - 1) ? 1 : 0;
+    if (side) {
+      const kx = side * (half + 1.25);
+      parts.push(box(1.9, 1.05, 1.7, '#F4EFE6', kx, 0, 0));
+      parts.push(box(2.0, 0.08, 1.8, '#B8784A', kx, 1.05, 0));
+      parts.push(box(1.9, 1.0, 1.7, '#9FD3DD', kx, 1.13, -0.1));
+      parts.push(box(1.95, 0.2, 1.8, c1, kx, 2.15, -0.1));
+      parts.push(box(0.35, 0.4, 0.3, '#5E6B78', kx - side * 0.4, 1.13, 0.5));
+    }
     return merge(parts);
   },
 };
@@ -114,6 +136,7 @@ function riderDef(id, { speedKey, warnSound, build, ride }) {
     noPop: true,
     warnSound,
     warnSeconds: () => P().riders.warnSeconds,
+    moveSpeed: () => P().riders[speedKey], // מטרים לשנייה לקראת הרץ
     hitbox: { yMin: 0, yMax: 2.0, depth: 1.4 },
     buildObject() {
       const root = new THREE.Group();

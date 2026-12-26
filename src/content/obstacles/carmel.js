@@ -1,6 +1,6 @@
 // מכשולי שוק הכרמל (שלב 5):
 //  - אבטיחים (low): ערימה על משטח עץ, עם אבטיח חצוי ושלט קרטון. קופצים מעליהם. בנתיב אחד או על כל הנתיבים.
-//  - יריעה שצנחה נמוך (high): בד שנקרע מהתקרה ותלוי נמוך. גולשים מתחתיו.
+//  - יריעה תלויה (high): יריעה שהשתחררה מהתקרה ותלויה נמוך על חבלים. גולשים מתחתיה.
 //  - רוכל שמושיט טעימה (block, נע): עומד ליד הדוכן, ורגע לפני שהרץ מגיע יוצא לנתיב עם מגש ונשאר שם.
 //    לפניו נשמעת קריאה: "רק היום!", "הכל בעשר!", "מה בשבילך אחי?". עוברים נתיב.
 // אתגר הדקה ה-90 "גשם על היריעות": יורד גשם, והמים שמצטברים על היריעות נשפכים כמפל לנתיב.
@@ -83,7 +83,7 @@ export const watermelons = {
   },
 };
 
-// ---------- יריעה שצנחה ----------
+// ---------- יריעה תלויה ----------
 // בד דהוי שנקרע מהתקרה: תלוי משני חבלים, והשפה התחתונה שלו שוקעת באמצע (הכי נמוך: 1.25 מטר)
 export const fallenTarp = {
   id: 'fallenTarp',
@@ -138,6 +138,7 @@ export const vendor = {
   id: 'vendor',
   kind: 'block',
   noPop: true,
+  lateral: true, // נכנס לנתיב מהצד (מהדוכן)
   warnSound: 'vendor',
   warnSeconds: () => P().vendor.warnSeconds,
   hitbox: { yMin: 0, yMax: 2.0, depth: 1.0 },
@@ -149,11 +150,11 @@ export const vendor = {
     return root;
   },
   // t = שניות עד שהרץ מגיע. runnerX = מיקום הרץ יחסית למרכז הנתיב. הרוכל יוצא מהצד הקרוב לדוכן
-  animate(root, { t, time, seed }) {
+  animate(root, { t, time, seed, data }) {
     const V = P().vendor;
     const { p } = root.userData;
     const laneX = root.parent ? root.parent.position.x : 0;
-    const side = Math.abs(laneX) > 0.5 ? Math.sign(laneX) : (seed % 2 ? 1 : -1);
+    const side = Math.abs(laneX) > 0.5 ? Math.sign(laneX) : (data?.side || (seed % 2 ? 1 : -1)); // באמצע: הצד שנבחר בבניית השלב
     const from = side * (4.6 - Math.abs(laneX)); // ליד הדוכן, מול השולחן
     // מתי הוא יוצא ומתי מגיע לאמצע הנתיב
     const k = Math.min(1, Math.max(0, (V.stepOutSeconds - t) / (V.stepOutSeconds - V.inLaneSeconds)));

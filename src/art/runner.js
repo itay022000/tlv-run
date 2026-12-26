@@ -218,7 +218,7 @@ export function buildRunner(characterId = 'runner') {
   let phase = 0;
 
   function animate(state, dt) {
-    // state: { speedFactor, airborne, sliding, tripping, vy, lean, riding, lowSlide }
+    // state: { speedFactor, airborne, sliding, tripping, vy, lean, riding }
     phase += dt * 11 * Math.max(0.45, state.speedFactor);
     const s = Math.sin(phase);
     const c = Math.cos(phase);
@@ -229,9 +229,9 @@ export function buildRunner(characterId = 'runner') {
     hips.position.y = 0.88;
 
     if (state.sliding) {
-      // גלישה: נשכבים לאחור, רגליים קדימה (ילדת הסנטר: כמעט שוכבת על הרצפה)
-      body.rotation.x = C.lowSlide || state.lowSlide ? 1.3 : 1.05;
-      body.position.y = C.lowSlide || state.lowSlide ? -0.42 : -0.28;
+      // גלישה: נשכבים לאחור, רגליים קדימה (אותה תנוחה לכל הדמויות)
+      body.rotation.x = 1.05;
+      body.position.y = -0.28;
       body.position.z = 0.2;
       legs[0].rotation.x = legs[1].rotation.x = -0.25;
       arms[0].rotation.x = arms[1].rotation.x = -2.4;

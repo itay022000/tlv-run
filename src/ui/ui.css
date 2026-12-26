@@ -254,6 +254,7 @@ html, body {
   animation: count 0.9s ease-out;
 }
 @keyframes count { from { transform: scale(1.8); opacity: 0; } 30% { opacity: 1; } }
+.countdown.resume-note { font-size: 40px; }
 
 /* הודעה קצרה בעולם (נקודת שמירה) */
 .toast {
@@ -319,7 +320,7 @@ html, body {
 }
 .icon-btn svg { width: 22px; height: 22px; }
 .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0E1420; }
-.icon-btn:focus-visible, .node:focus-visible .hex, .char-tile:focus-visible, .char-chip:focus-visible, .toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.icon-btn:focus-visible, .node:focus-visible .hex, .char-tile:focus-visible, .chip-change:focus-visible, .toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .pill {
   height: 46px; padding: 0 14px; border-radius: 23px;
   background: var(--night); color: var(--sand);
@@ -438,11 +439,11 @@ html, body {
   display: flex; align-items: center; gap: 10px; z-index: 3;
   box-shadow: 0 5px 0 #0E1420;
 }
-.char-chip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: var(--sand); font-family: var(--font); text-align: right; cursor: pointer; }
+.char-chip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--sand); text-align: right; } /* תצוגה בלבד: רק כפתור "החלפה" לחיץ */
 .char-chip .portrait { border-color: var(--sand); }
 .chip-text { display: flex; flex-direction: column; min-width: 0; }
 .chip-text small { font-size: 12px; color: #B8BFCC; }
-.chip-text b { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip-text b { font-size: 16px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; } /* שם ארוך (ההייטקיסט מרוטשילד) יורד לשורה שנייה בטלפון קטן, במקום להיחתך */
 .main-btn { min-width: 0; padding: 0 20px; height: 60px; font-size: 21px; border-radius: 20px; border: 4px solid #0F1522; box-shadow: inset 0 -7px 0 #D94F1E, inset 0 3px 0 #FF9A6B; white-space: nowrap; }
 .main-btn:disabled { box-shadow: inset 0 -7px 0 #7E8896, inset 0 3px 0 #B5BCC6; }
 .screen-foot .main-btn { box-shadow: inset 0 -7px 0 #D94F1E, inset 0 3px 0 #FF9A6B, 0 5px 0 var(--night); }
@@ -460,8 +461,10 @@ html, body {
 .save-warn.inline { position: static; transform: none; text-align: center; align-self: center; }
 
 /* ---------- בחירת דמות ---------- */
-.hero-card { display: flex; gap: 14px; align-items: flex-start; }
-.hero-text { flex: 1; min-width: 0; }
+.hero-card { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; } /* הכיתוב מתחת לציור */
+.hero-card .portrait.big { width: 96px; height: 96px; border-radius: 22px; }
+.hero-text { width: 100%; min-width: 0; }
+.hero-text .how-to { text-align: start; display: inline-block; max-width: 100%; }
 .hero-text h2 { margin: 0 0 4px; font-size: 22px; font-weight: 900; color: #fff; }
 .hero-text p { margin: 0 0 6px; font-size: 15px; line-height: 1.4; }
 .tagline { font-weight: 800; color: var(--gold); }
@@ -566,7 +569,7 @@ html, body {
 .chip-text small { white-space: nowrap; }
 .char-chip { min-width: 112px; }
 
-/* ---------- הדרכה: חימום על המזח ---------- */
+/* ---------- הדרכה: אימון בנמל ---------- */
 .hud.tutorial .counter { display: none; }
 .tut-bubble {
   position: absolute; left: 50%; top: calc(var(--safe-top) + 19%); transform: translateX(-50%);
@@ -579,8 +582,21 @@ html, body {
 }
 .tut-bubble.praise { background: var(--gold); color: var(--night); font-size: 24px; font-weight: 900; }
 .tut-bubble small { display: block; margin-top: 6px; font-size: 14px; font-weight: 800; opacity: 0.8; direction: rtl; }
+.tut-bubble.done { border-color: var(--gold); }
+.tut-ok { display: block; margin-top: 6px; color: var(--gold); font-size: 20px; font-weight: 900; direction: rtl; }
 .tut-bubble.out { opacity: 0; transform: translate(-50%, -8px); transition: opacity 0.22s, transform 0.22s; }
 @keyframes bubble-in { from { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } }
+/* תזכורת כשמחכים הרבה זמן: הגדלה קצרה ורטט קל, פעם אחת */
+.tut-bubble.nudge { animation: bubble-nudge 0.7s ease-in-out both; }
+@keyframes bubble-nudge {
+  0%, 100% { transform: translateX(-50%) scale(1) rotate(0); }
+  20% { transform: translateX(-50%) scale(1.12) rotate(-2deg); }
+  40% { transform: translateX(-50%) scale(1.12) rotate(2deg); }
+  60% { transform: translateX(-50%) scale(1.08) rotate(-1.5deg); }
+  80% { transform: translateX(-50%) scale(1.03) rotate(0.5deg); }
+}
+.gesture-hint.nudge { animation: hint-nudge 0.7s ease-in-out both; }
+@keyframes hint-nudge { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 35% { transform: translate(-50%, -50%) scale(1.3); } 70% { transform: translate(-50%, -50%) scale(0.95); } }
 
 .gesture-hint {
   position: absolute; left: 50%; top: calc(var(--safe-top) + 44%); transform: translate(-50%, -50%);
@@ -644,12 +660,16 @@ html, body {
 
 /* הפס התחתון במפה: רק כרטיס הדמות (לחיצה = החלפת דמות) */
 .map-bar .char-chip { padding: 2px 4px; }
-.chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; }
-.char-chip:active .chip-change { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
+.chip-change { margin-inline-start: auto; background: var(--gold); color: var(--night); border: 3px solid #0F1522; border-radius: 14px; padding: 6px 14px; font-family: var(--font); font-size: 16px; font-weight: 900; box-shadow: 0 3px 0 #0F1522; flex: none; cursor: pointer; }
+.chip-change:active { transform: translateY(2px); box-shadow: 0 1px 0 #0F1522; }
+.chip-portrait { background: none; border: 0; padding: 0; flex: none; cursor: pointer; border-radius: 12px; } /* הדיוקן בכרטיס: לחיץ, נראה כמו קודם */
+.chip-portrait:active { transform: translateY(2px); }
+.chip-portrait:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
 
 /* מעבר כהה רגעי: חזרה מהמבוי הסתום לפיצול (דיזנגוף סנטר) */
-.veil { position: absolute; inset: 0; background: #1B2333; opacity: 0; pointer-events: none; z-index: 5; display: none; }
+/* המעבר האפל במבוי הסתום (דיזנגוף): מעל העולם ומעל ה-HUD, אבל מתחת להשהיה ולכל חלון אחר, ולא חוסם לחיצות */
+#ui > .veil { position: absolute; inset: 0; background: #1B2333; opacity: 0; pointer-events: none; display: none; }
 
 /* דמות חדשה שנפתחה: תג על כרטיס הדמות במפה ועל האריח שלה, עד שנכנסים למסך הדמויות */
 .char-chip { position: relative; }
@@ -675,3 +695,40 @@ html, body {
 .party-logo .logo { width: 62%; max-width: 280px; filter: drop-shadow(0 6px 0 rgba(14,20,32,0.35)); }
 .party-logo.show { opacity: 1; transform: scale(1); }
 @media (prefers-reduced-motion: reduce) { .party-logo { transition: opacity 0.3s; transform: none; } }
+
+/* חלונית בחירת דמות במפה (מעל המפה, מתחתית המסך) */
+.char-sheet-wrap { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; }
+.char-sheet-backdrop { position: absolute; inset: 0; background: rgba(14, 20, 32, 0.45); animation: fadein 0.2s ease-out both; }
+.char-sheet { position: relative; background: var(--night); color: var(--sand); border-radius: 26px 26px 0 0; padding: 10px 14px calc(var(--safe-bottom) + 18px); box-shadow: 0 -6px 0 rgba(14, 20, 32, 0.5); animation: slideup 0.28s cubic-bezier(.22,.8,.3,1) both; will-change: transform; } /* עלייה חלקה, בלי "קפיצה" מעבר לסוף */
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 12px; }
+.sheet-head b { font-size: 18px; font-weight: 900; color: #fff; }
+.char-sheet .sheet-close { flex: none; width: auto; min-width: 0; height: auto; padding: 6px 16px; font-size: 15px; border-radius: 14px; }
+.sheet-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.sheet-strip .char-tile, .sheet-strip .char-tile .portrait { border-radius: 14px; }
+.sheet-strip .portrait { border-width: 2px; }
+.sheet-strip .tile-lock { width: 18px; height: 18px; bottom: 2px; left: 2px; }
+.sheet-strip .tile-lock svg { width: 11px; height: 11px; }
+.sheet-strip .new-badge { font-size: 10px; padding: 1px 5px; top: -9px; right: -6px; }
+.sheet-info { min-height: 168px; padding: 14px 4px 0; }
+.sheet-info h2 { margin: 0 0 2px; font-size: 21px; font-weight: 900; color: #fff; }
+.sheet-info p { margin: 0 0 6px; font-size: 15px; line-height: 1.4; }
+.sheet-info .tagline { color: var(--gold); font-weight: 800; }
+.char-sheet-wrap.out .char-sheet { transform: translateY(110%); transition: transform 0.2s ease-in; }
+.char-sheet-wrap.out .char-sheet-backdrop { opacity: 0; transition: opacity 0.2s; }
+@media (prefers-reduced-motion: reduce) { .char-sheet, .char-sheet-backdrop { animation-duration: 0.01s; } }
+
+/* תנאי פתיחה: "איך פותחים:" ורשימה קצרה */
+.how-to { color: #D5DAE3; }
+.how-to .how-title { display: flex; gap: 6px; align-items: center; margin: 0 0 2px; font-weight: 800; font-size: 14px; color: #B8BFCC; }
+.how-to .how-title svg { width: 14px; height: 14px; flex: none; }
+.how-to ul { margin: 0 0 6px; padding: 0 18px 0 0; }
+.how-to li { font-weight: 700; font-size: 15px; line-height: 1.45; list-style: disc; }
+.how-to li.done { list-style: none; margin-right: -18px; display: flex; gap: 6px; align-items: center; color: var(--gold); }
+.how-to li.done svg { width: 14px; height: 14px; flex: none; }
+.screen-foot .chars-after { flex-wrap: nowrap; margin-top: 10px; }
+.screen-foot .chars-after .btn { flex: 1; min-width: 0; }
+.char-tile.viewing .portrait { box-shadow: 0 0 0 3px var(--sand), 0 0 0 5px var(--night); outline: 2px dashed var(--sun); outline-offset: 5px; }
+.screen-foot [hidden] { display: none !important; }
+.sheet-info .sheet-pick { margin-top: 12px; }
+.sheet-info .sheet-chosen { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; color: var(--gold); font-weight: 800; }
+.sheet-info .sheet-chosen svg { width: 18px; height: 18px; }

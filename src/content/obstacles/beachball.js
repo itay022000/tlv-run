@@ -36,6 +36,7 @@ export const beachBall = {
   kind: 'block',
   noPop: true,
   hitbox: { yMin: 0, yMax: R * 2, depth: R * 2 },
+  moveSpeed: () => CONFIG.tutorial.ballRollSpeed,
   buildObject() {
     if (!geo) geo = ballGeometry();
     const root = new THREE.Group();

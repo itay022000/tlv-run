@@ -1,4 +1,4 @@
-// שלב 3: רוטשילד ולב העיר. הגדרת השלב כנתונים: שם, מכשולים, פריט, תפאורה וצבעים.
+// שלב 3: רוטשילד. הגדרת השלב כנתונים: שם, מכשולים, פריט, תפאורה וצבעים.
 // המספרים (מרווחים, מהירויות הרוכבים, האתגר וכו') נמצאים ב-config.js תחת levels.rothschild.
 import { rothschildObstacles, pickRider, planDogs, buildChaser, animateChaser } from '../obstacles/rothschild.js';
 import {
@@ -6,13 +6,16 @@ import {
   buildCoffeeCup,
 } from '../../art/rothschild.js';
 import { buildCheckpoint, buildFinish } from '../../art/harbor.js';
+import { bikeWheel } from '../obstacles/rolling.js';
 
 export const rothschild = {
   id: 'rothschild',
   steps: 'gravel', // צליל הצעדים (סוג הקרקע, src/audio/Audio.js)
   number: 3,
-  name: 'רוטשילד ולב העיר',
-  item: { name: 'קפה הפוך', plural: 'כוסות הפוך' },
+  name: 'רוטשילד',
+  item: { name: 'קפה', plural: 'כוסות קפה' },
+  // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
+  practice: { title: 'אימון ברוטשילד', lane: 'רוכב אופניים ממול', jump: 'רצועה מתוחה', slide: 'סככה', trail: 'כוסות קפה! ככל שאוספים יותר מהן בשלב, מקבלים יותר כוכבים', rolling: bikeWheel },
   obstacles: rothschildObstacles,
   // מי בא ממול: אופניים וקורקינטים, ובהמשך גם רוכבים ממהרים
   pickBlock: pickRider,

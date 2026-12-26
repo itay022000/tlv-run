@@ -219,7 +219,6 @@ export class Audio {
       this[`cue_${c}`](pan, delay);
       this.duckMusic(delay + 0.7);
     }
-    if (this.onSpeak) setTimeout(() => this.onSpeak(line, { pan, seconds: dur }), delay * 1000);
     return dur;
   }
 
@@ -314,6 +313,13 @@ export class Audio {
   sfx_checkpoint() { // צליל מעודד
     if (!this.begin(0.6, 2)) return;
     [523, 659, 784].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.18, peak: 0.08, delay: i * 0.09 }));
+  }
+
+  sfx_heart() { // בונוס "לב": שני צלילים חמים שעולים, כמו פעימה שחוזרת
+    if (!this.begin(0.6, 2)) return;
+    this.tone({ type: 'sine', f0: 392, f1: 523, dur: 0.16, peak: 0.1 });
+    this.tone({ type: 'triangle', f0: 659, dur: 0.3, peak: 0.08, delay: 0.14 });
+    this.tone({ type: 'sine', f0: 1318, dur: 0.25, peak: 0.025, delay: 0.14 });
   }
 
   sfx_finish() { // מנגינת ניצחון קצרה (מקורית)
@@ -592,7 +598,6 @@ export class Audio {
       this.tone({ type: 'sine', f0: 1800 + v * 60, f1: 1750, dur: 0.12, peak: 0.05, delay: 0.15 });
       this.tone({ type: 'sine', f0: 2400 + v * 60, dur: 0.15, peak: 0.04, delay: 0.2 });
     }
-    this.say('group', { pan: 0.4, delay: 0.3, priority: 3 });
   }
 
   // ----- צעדים: שקטים מאוד, לפי סוג הקרקע בשלב. לא תופסים מקום של צליל אחר -----

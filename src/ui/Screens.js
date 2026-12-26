@@ -55,15 +55,16 @@ export function showPause(root, { muted, onResume, onRestart, onSettings, onExit
 }
 
 // כניסה לשלב: שם השלב מופיע לרגע
-export function showLevelName(root, meta) {
+export function showLevelName(root, meta, seconds = CONFIG.ui.levelNameSeconds) {
+  const kicker = meta.kicker ?? `שלב ${meta.number}`;
   const el = overlay(root, 'clear level-name', `
     <div class="level-name-tag">
-      <span class="level-num">${meta.kicker || `שלב ${meta.number}`}</span>
+      ${kicker ? `<span class="level-num">${kicker}</span>` : ''}
       <span class="level-title">${meta.name}</span>
     </div>
   `);
-  el.style.setProperty('--dur', `${CONFIG.ui.levelNameSeconds}s`);
-  setTimeout(() => el.remove(), CONFIG.ui.levelNameSeconds * 1000);
+  el.style.setProperty('--dur', `${seconds}s`);
+  setTimeout(() => el.remove(), seconds * 1000);
   return el;
 }
 
@@ -82,17 +83,10 @@ export function showOops(root) {
   };
 }
 
-export function showCountdown(root, seconds, onTick, onDone) {
-  const el = overlay(root, 'clear', '');
-  let n = seconds;
-  const tick = () => {
-    if (n <= 0) { el.remove(); onDone(); return; }
-    el.innerHTML = `<div class="countdown">${n}</div>`;
-    onTick?.(n);
-    n--;
-    el._t = setTimeout(tick, 800);
-  };
-  tick();
+// הודעה קצרה לפני שהריצה ממשיכה (אחרי סיבוב הטלפון בחזרה לתצוגה אנכית)
+export function showResumeNotice(root, seconds, text, onDone) {
+  const el = overlay(root, 'clear', `<div class="countdown resume-note">${text}</div>`);
+  el._t = setTimeout(() => { el.remove(); onDone(); }, seconds * 1000);
   return { cancel() { clearTimeout(el._t); el.remove(); } };
 }
 
@@ -150,7 +144,7 @@ export function showRotate(root) {
   return overlay(root, 'rotate', `
     ${phoneSvg}
     <h2>סובבו את הטלפון</h2>
-    <p>המשחק עובד במצב אנכי.<br/>טיפ: אפשר לנעול סיבוב מסך בהגדרות הטלפון.</p>
+    <p>המשחק עובד במצב אנכי בלבד<br/>טיפ: אפשר לנעול סיבוב מסך בהגדרות הטלפון</p>
   `);
 }
 

@@ -3,6 +3,8 @@
 import { LEVEL_CATALOG, CHARACTERS, characterById, levelMeta, totalItems } from '../content/catalog.js';
 import { logoSvg, ICONS, smallStar, ITEM_ICONS } from './icons.js';
 import { portraitSvg } from './portraits.js';
+import { pushKeys, isBack } from './keys.js';
+import { lockUi } from './tapGuard.js';
 
 const el = (cls, html) => {
   const d = document.createElement('div');
@@ -60,7 +62,7 @@ function smoothPath(pts) {
 }
 
 // לחיצה על שלב מתחילה אותו מיד. השלב האחרון ששוחק מודגש ("אתם כאן"). הפס התחתון: כרטיס הדמות בלבד
-export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettings, onTraining, notice }) {
+export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSettings, onTraining }) {
   const data = save.data;
   const selected = levelMeta(data.selectedLevel) || LEVEL_CATALOG[0];
   const ch = characterById(data.character);
@@ -106,7 +108,7 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
         <path class="road-dash" d="${pathD}"/>
       </svg>
       ${nodes}
-      ${data.tutorialDone ? `<button class="training-btn" data-act="training" aria-label="אימון: ריצת ההדרכה שוב">
+      ${data.tutorialDone ? `<button class="training-btn" data-act="training" aria-label="אימון">
         <span class="training-ico">${ICONS.runner}</span>
         <span class="training-label">אימון</span>
       </button>` : ''}
@@ -122,12 +124,12 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
     ${save.available ? '' : '<p class="save-warn">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
     <div class="map-toast" role="status" aria-live="polite"></div>
     <footer class="map-bar">
-      <button class="char-chip" data-act="chars" aria-label="בחירת דמות: ${ch.name}">
-        <span class="portrait sm">${portraitSvg(ch.id)}</span>
+      <div class="char-chip">
+        <button class="chip-portrait" data-act="chars-portrait" aria-label="החלפת דמות"><span class="portrait sm">${portraitSvg(ch.id)}</span></button>
         <span class="chip-text"><small>הדמות שלך</small><b>${ch.name}</b></span>
-        <span class="chip-change">החלפה</span>
+        <button class="chip-change" data-act="chars" aria-label="החלפת דמות (הדמות שלך: ${ch.name})">החלפה</button>
         ${save.data.newChars?.length ? '<span class="new-badge">חדש!</span>' : ''}
-      </button>
+      </div>
     </footer>
   `);
 
@@ -149,13 +151,110 @@ export function mapScreen({ save, onPlay, onCharacters, onAchievements, onSettin
     if (!l.def) { say(`${l.name}: בקרוב`); return; }
     onPlay(l); // לחיצה אחת: רצים
   }));
-  s.querySelector('[data-act=chars]').addEventListener('click', () => onCharacters(selected));
+  // בחירת דמות בתוך המפה: רק כפתור "החלפה" והדיוקן פותחים את החלונית (שאר הכרטיס לא מגיב)
+  const openChars = () => {
+    s.querySelector('.char-chip .new-badge')?.remove(); // נכנסו לראות את הדמויות: הסימון "חדש!" יורד גם מהכרטיס
+    openCharSheet(s, save, (id) => {
+      onCharacter(id);
+      const c = characterById(id);
+      const chip = s.querySelector('.char-chip');
+      chip.querySelector('.portrait').innerHTML = portraitSvg(c.id);
+      chip.querySelector('.chip-text b').textContent = c.name;
+      s.querySelector('[data-act=chars]').setAttribute('aria-label', `החלפת דמות (הדמות שלך: ${c.name})`);
+    });
+  };
+  s.querySelector('[data-act=chars]').addEventListener('click', openChars);
+  s.querySelector('[data-act=chars-portrait]').addEventListener('click', openChars);
   s.querySelector('[data-act=achievements]').addEventListener('click', onAchievements);
   s.querySelector('[data-act=settings]').addEventListener('click', onSettings);
   s.querySelector('[data-act=training]')?.addEventListener('click', onTraining);
-  if (notice) setTimeout(() => say(notice), 300); // מופיע רק אחרי שהדמו נעשה (או שדילגו עליו)
   s.primary = s.querySelector('.node.selected') || s.querySelector('[data-act=chars]');
   return s;
+}
+
+// ---------- חלונית בחירת דמות (במפה) ----------
+// הדמות שנבחרה מסומנת תמיד (טבעת כתומה). דמות נעולה שמסתכלים עליה מסומנת בקו מקווקו
+function markTiles(root, selected, viewing) {
+  root.querySelectorAll('.char-tile').forEach((t) => {
+    const on = t.dataset.id === selected;
+    t.classList.toggle('on', on);
+    t.classList.toggle('viewing', t.dataset.id === viewing && !on);
+    t.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+
+function openCharSheet(screen, save, onPick) {
+  let current = save.data.character;
+  const fresh = save.data.newChars || [];
+  save.clearNewChars();
+  const wrap = el('char-sheet-wrap', `
+    <div class="char-sheet-backdrop" data-act="close"></div>
+    <div class="char-sheet" role="dialog" aria-label="בחירת דמות">
+      <div class="sheet-head">
+        <b>בחירת דמות</b>
+        <button class="btn small sheet-close" data-act="done">סגירה</button>
+      </div>
+      <div class="sheet-strip" role="radiogroup" aria-label="דמויות">
+        ${CHARACTERS.map((c) => {
+          const open = save.isUnlocked(c.id);
+          return `<button class="char-tile ${open ? '' : 'locked'}" role="radio" data-id="${c.id}" aria-label="${c.name}${open ? '' : ', נעולה'}">
+            <span class="portrait">${portraitSvg(c.id)}</span>
+            ${open ? '' : `<span class="tile-lock">${ICONS.lock}</span>`}
+            ${fresh.includes(c.id) ? '<span class="new-badge">חדש!</span>' : ''}
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="sheet-info"></div>
+    </div>
+  `);
+  const info = wrap.querySelector('.sheet-info');
+  let viewing = current;
+  const render = (id) => {
+    viewing = id;
+    const c = characterById(id);
+    const open = save.isUnlocked(c.id);
+    info.innerHTML = `
+      <h2>${c.name}</h2>
+      <p class="tagline">${c.tagline}</p>
+      ${open ? `<p class="perk"><b>יתרון:</b> ${c.perk}</p>` : lockStatus(save, c)}
+      ${!open ? '' : id === current
+        ? `<p class="sheet-chosen">${ICONS.check}<span>הדמות שלך</span></p>`
+        : '<button class="btn main-btn wide sheet-pick" data-act="pick">בחירת הדמות</button>'}`;
+    markTiles(wrap, current, id);
+    // בחירה רק בכפתור הייעודי: הדמות נבחרת והחלונית נסגרת
+    info.querySelector('[data-act=pick]')?.addEventListener('click', () => {
+      current = id;
+      save.setCharacter(id);
+      onPick(id);
+      close();
+    });
+  };
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    popKeys();
+    wrap.classList.add('out');
+    setTimeout(() => wrap.remove(), 220);
+  };
+  // "חזרה" (Esc): סוגרת את החלונית מיד, בלחיצה אחת. הדמות השמורה היא האחרונה שנבחרה
+  const popKeys = pushKeys((e) => {
+    if (!isBack(e)) return false;
+    close();
+    return true;
+  });
+  wrap.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
+    render(t.dataset.id); // לחיצה על דיוקן רק מציגה את הדמות. בוחרים בכפתור "בחירת הדמות"
+  }));
+  wrap.querySelector('[data-act=close]').addEventListener('click', close);
+  wrap.querySelector('[data-act=done]').addEventListener('click', close);
+  render(current);
+  screen.appendChild(wrap);
+  lockUi(); // פתיחת החלונית היא מעבר מסך
+  // פוקוס רק במחשב (למקלדת), ובלי גלילה: בטלפון הפוקוס גרם למסך "לקפוץ" בזמן שהחלונית עולה
+  if (!window.matchMedia('(pointer: coarse)').matches) {
+    requestAnimationFrame(() => wrap.querySelector('.char-tile.on')?.focus({ preventScroll: true }));
+  }
 }
 
 // ---------- בחירת דמות ----------
@@ -168,18 +267,30 @@ function progressHtml(save, c) {
     <span class="bar-num ltr">${have}/${p.need}</span>`;
 }
 
-function lockStatus(save, c) {
-  if (save.isUnlocked(c.id)) return '';
-  if (save.achieved(c)) return `<p class="lock-note gold">ההישג הושג! הדמות תיפתח כשתסיימו את ${levelMeta(c.level).name}</p>`;
-  return `<p class="lock-note">${ICONS.lock}<span>${c.condition}</span></p>${progressHtml(save, c)}`;
+// "איך פותחים": רשימה קצרה, כל שורה פעולה אחת. חוק כללי: דמות נפתחת רק כשמשיגים את ההישג
+// וגם עוברים את השלב שלה. שורת השלב מופיעה רק כשהתנאי לא מחייב אותו ממילא, ונעלמת אחרי שעוברים אותו
+function howTo(save, c) {
+  const done = save.achieved(c);
+  const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${c.condition}</span></li>`];
+  if (c.gate) { // השלב נשאר ברשימה ומסומן כשעוברים אותו; הדמות נפתחת כשגם התנאי מתקיים
+    const passed = !!save.data.levels[c.level]?.done;
+    rows.push(`<li class="${passed ? 'done' : ''}">${passed ? ICONS.check : ''}<span>עוברים את שלב ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
+  }
+  return `<div class="how-to"><p class="how-title">${ICONS.lock}<span>איך פותחים:</span></p><ul>${rows.join('')}</ul>${done ? '' : progressHtml(save, c)}</div>`;
 }
 
-export function charactersScreen({ save, level, onBack, onStart }) {
+function lockStatus(save, c) {
+  if (save.isUnlocked(c.id)) return '';
+  return howTo(save, c);
+}
+
+// afterEnd: נכנסים ישר ממסך סיום שלב. אז יש מעבר לשלב הבא (אם יש), ריצה חוזרת ומפה
+export function charactersScreen({ save, level, onBack, onStart, afterEnd = false, next = null, onNext, onMap }) {
   let current = save.data.character;
   const fresh = save.data.newChars || []; // דמויות שנפתחו ועוד לא נראו: מסומנות בפעם הזו, ואז הסימון יורד
   save.clearNewChars();
   const s = el('screen chars-screen', `
-    ${header('בחירת דמות', `לשלב: ${level.name}`)}
+    ${header('בחירת דמות', afterEnd ? '' : `לשלב: ${level.name}`)}
     <div class="chars-body scrollable">
       <div class="hero-card card"></div>
       <div class="char-grid" role="radiogroup" aria-label="דמויות">
@@ -194,11 +305,20 @@ export function charactersScreen({ save, level, onBack, onStart }) {
       </div>
     </div>
     <footer class="screen-foot">
-      <button class="btn main-btn wide" data-act="start"></button>
+      ${next ? '<button class="btn main-btn wide" data-act="next"></button>' : ''}
+      ${afterEnd ? `<div class="btn-row chars-after">
+        <button class="btn ${next ? 'secondary' : 'main-btn'}" data-act="start"></button>
+        <button class="btn ghost" data-act="map">מפה</button>
+      </div>` : '<button class="btn main-btn wide" data-act="start"></button>'}
+      <button class="btn main-btn wide" data-act="locked-map" hidden>מפה</button>
     </footer>
   `);
   const hero = s.querySelector('.hero-card');
   const startBtn = s.querySelector('[data-act=start]');
+  const nextBtn = s.querySelector('[data-act=next]');
+  const lockedMap = s.querySelector('[data-act=locked-map]');
+  // דמות נעולה אפשר רק להציג: הכפתורים נשארים פעילים ויוצאים לריצה עם הדמות הפתוחה האחרונה שנבחרה
+  const runner = () => (save.isUnlocked(current) ? current : save.data.character);
   const render = () => {
     const c = characterById(current);
     const open = save.isUnlocked(c.id);
@@ -207,27 +327,29 @@ export function charactersScreen({ save, level, onBack, onStart }) {
       <span class="portrait big">${portraitSvg(c.id)}</span>
       <div class="hero-text">
         <h2>${open ? c.name : `${c.name}`}</h2>
-        <p class="tagline">"${c.tagline}"</p>
+        <p class="tagline">${c.tagline}</p>
         <p class="perk"><b>יתרון:</b> ${c.perk}</p>
         ${lockStatus(save, c)}
       </div>`;
-    s.querySelectorAll('.char-tile').forEach((t) => {
-      const on = t.dataset.id === current;
-      t.classList.toggle('on', on);
-      t.setAttribute('aria-checked', on ? 'true' : 'false');
-    });
-    startBtn.disabled = !open;
-    startBtn.textContent = open ? `יאללה, רצים ${level.to}!` : 'הדמות נעולה';
+    markTiles(s, runner(), current);
+    // עם דמות נעולה אי אפשר לרוץ: במקום כפתורי הריצה יש כפתור אחד, "מפה" (וחזרה לדמות שלי למעלה)
+    for (const b of [nextBtn, afterEnd ? s.querySelector('.chars-after') : startBtn]) if (b) b.hidden = !open;
+    lockedMap.hidden = open;
+    startBtn.textContent = afterEnd ? 'שוב' : `יאללה, רצים ${level.to}!`; // אחרי סיום שלב: "שוב", כמו במסך הסיום
+    if (nextBtn) nextBtn.textContent = `יאללה, רצים ${next.to}!`;
   };
   s.querySelectorAll('.char-tile').forEach((t) => t.addEventListener('click', () => {
     current = t.dataset.id;
-    if (save.isUnlocked(current)) save.setCharacter(current);
+    if (save.isUnlocked(current)) save.setCharacter(current); // דמות פתוחה נבחרת מיד, ונשארת גם כשחוזרים למפה
     render();
   }));
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
-  startBtn.addEventListener('click', () => onStart(current));
+  startBtn.addEventListener('click', () => { if (save.isUnlocked(current)) onStart(current); });
+  nextBtn?.addEventListener('click', () => { if (save.isUnlocked(current)) onNext(current); });
+  s.querySelector('[data-act=map]')?.addEventListener('click', onMap);
+  lockedMap.addEventListener('click', onMap);
   render();
-  s.primary = startBtn;
+  s.primary = nextBtn || startBtn;
   return s;
 }
 
@@ -248,10 +370,8 @@ export function achievementsScreen({ save, onBack }) {
   const chars = CHARACTERS.map((c) => {
     const open = save.isUnlocked(c.id);
     const status = open
-      ? `<p class="ok">${ICONS.check}<span>${c.id === 'runner' ? 'זמין מההתחלה' : 'נפתחה'}</span></p>`
-      : save.achieved(c)
-        ? `<p class="lock-note gold">ההישג הושג! תיפתח כשתסיימו את ${levelMeta(c.level).name}</p>`
-        : `<p class="cond">${c.condition}</p>${progressHtml(save, c)}`;
+      ? `<p class="ok">${ICONS.check}<span>נפתחה</span></p>` // גם לרץ, שפתוח מההתחלה, כדי שכל הדמויות ייראו אחיד
+      : howTo(save, c);
     return `<li class="char-row ${open ? '' : 'locked'}">
       <span class="portrait sm">${portraitSvg(c.id)}</span>
       <div><b>${c.name}</b>${status}</div>
@@ -288,7 +408,7 @@ export function achievementsScreen({ save, onBack }) {
 
 // ---------- הגדרות ----------
 // fromPause: נפתח מתוך ההשהיה (בלי מחיקת התקדמות)
-export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, onTestUnlock }) {
+export function settingsScreen({ save, fromPause, onChange, onBack, onDelete }) {
   const st = save.data.settings;
   const pct = (v) => Math.round(v * 100);
   const s = el(`screen settings-screen${fromPause ? ' over-game' : ''}`, `
@@ -311,9 +431,7 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, on
           <span class="switch"><span></span></span>
         </button>
       </section>
-      ${fromPause ? '' : `<section class="card menu-col">
-        <!-- זמני, לבדיקות: פותח (או סוגר) את כל השלבים שכבר נבנו. יוסר בשלב הליטוש -->
-        <button class="btn" data-act="test-unlock">${save.data.testUnlock ? 'סגירת השלבים והדמויות (בדיקות)' : 'פתיחת כל השלבים והדמויות (בדיקות)'}</button>
+      ${fromPause || !save.data.tutorialDone ? '' : `<section class="card menu-col">
         <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>
       </section>`}
       ${save.available ? '' : '<p class="save-warn inline">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
@@ -338,14 +456,12 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete, on
   });
   mute.addEventListener('sync', syncMute); // מקש M שינה את ההשתקה בזמן שהמסך פתוח
   s.querySelector('[data-act=delete]')?.addEventListener('click', onDelete);
-  s.querySelector('[data-act=test-unlock]')?.addEventListener('click', () => {
-    const on = !save.data.testUnlock;
-    save.setTestUnlock(on);
-    onTestUnlock?.(on);
-  });
   s.querySelector('[data-act=back]').addEventListener('click', onBack);
   return s;
 }
+
+// הבחירה הזמנית בין מכשולים קפואים לזזים באימון הוסרה (הוחלט: זזים). מנקים אותה מהדפדפן
+try { localStorage.removeItem('tlvrun.testMovers'); } catch { /* אין שמירה בדפדפן */ }
 
 // ---------- חלונות קטנים ----------
 // דיאלוג עם כפתורים. buttons: [{label, cls, value}]. מחזיר אלמנט; onPick(value) נקרא בבחירה

@@ -141,12 +141,21 @@ function flying(build, { restY = 0, spin = 'tumble', shadowScale = 1, tilt = 0, 
   };
 }
 
-function animateFlying(root, { t, time, seed, pace, speed }) {
+// הזמן נמדד לפי המרחק ובמהירות השלב הקבועה, ולא במהירות הרגעית: כך שינוי מהירות (סוף הסקייטבורד, מעידה)
+// לא "מחזיר" את החפץ אחורה באוויר ולא משאיר אותו תקוע במקום על המסך. עם הסקייטבורד הכל פשוט קורה מהר יותר
+function animateFlying(root, { dist, time, seed, pace, baseSpeed }) {
   const u = root.userData;
+  const speed = baseSpeed;
+  const t = dist / Math.max(1, speed);
   const C = P().challenge;
   const v = u.still ? 0 : C.rollSpeedSlow + (C.rollSpeedFast - C.rollSpeedSlow) * (pace || 0);
   const tLand = C.landSecondsSlow + (C.landSecondsFast - C.landSecondsSlow) * (pace || 0);
   const tFrom = CONFIG.view.obstacleSeconds; // החפץ מופיע (באוויר) כשנשארות כך-וכך שניות
+  // לפני שהחפץ נזרק (הוא כבר בטווח הראייה, למשל עם הסקייטבורד שמכפיל אותו): עוד לא רואים אותו
+  const thrown = t <= tFrom;
+  u.item.visible = thrown;
+  u.shadow.visible = thrown;
+  if (!thrown) return;
   let z;
   let y;
   if (t > tLand) {
@@ -306,10 +315,18 @@ export function buildSeller() {
   p.userData.goods = goods;
   return p;
 }
-export function animateSeller(p, time) {
+export function animateSeller(p, time, age = 99) {
+  const E = CONFIG.chaser;
   for (const [i, m] of (p.userData.goods || []).entries()) {
     const [x, y, z] = m.userData.base;
-    m.position.set(x + Math.sin(time * 1.3 + i) * 0.5, y + Math.sin(time * 3 + i * 2) * 0.5, z + Math.sin(time * 0.9 + i) * 1.2);
+    // נכנסים מקדמת המסך: כל חפץ עף מאחורי המצלמה, מעל הרץ, קדימה אל מקומו באוויר, בזה אחר זה ולא מופיע פתאום
+    const e = Math.min(1, Math.max(0, (age - i * E.goodsStagger) / E.goodsEnterSeconds));
+    const k = 1 - (1 - e) * (1 - e); // מאט כשהוא מגיע
+    const back = (1 - k) * (z + E.goodsFromBehindMeters); // כמה הוא עוד מאחורי מקומו
+    m.visible = e > 0;
+    // לרוחב: קבועה ביחס לנתיבים, לא זזה עם המוכר כשהוא עובר נתיב (הוא מסובב ב-180°, ולכן ה-x המקומי הפוך)
+    const worldX = x + Math.sin(time * 1.3 + i) * 0.5;
+    m.position.set((p.userData.worldX || 0) - worldX, y + Math.sin(time * 3 + i * 2) * 0.5, z - back + Math.sin(time * 0.9 + i) * 1.2 * k);
     m.rotation.set(time * (1.5 + i * 0.3), time * 0.8 + i, 0);
   }
   walk(p, time * 10, 0.75, true);

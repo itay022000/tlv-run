@@ -13,12 +13,14 @@ import { Audio } from '../audio/Audio.js';
 import { Hud } from '../ui/Hud.js';
 import * as Screens from '../ui/Screens.js';
 import { BONUS_TYPES } from '../art/bonuses.js';
-import { levelMeta } from '../content/catalog.js';
+import { levelMeta, characterById } from '../content/catalog.js';
 import { harbor } from '../content/levels/harbor.js';
-import { Tutorial, buildTutorialPlan } from './Tutorial.js';
+import { levelById } from '../content/levels/index.js';
+import { Tutorial, buildTutorialPlan, practiceLevel } from './Tutorial.js';
 import { Party } from './Party.js';
 import { pushKeys, isBack } from '../ui/keys.js';
 import { logoSvg } from '../ui/icons.js';
+import { SPEAKERS } from '../content/voices.js';
 
 const MAX_STEP = 1 / 120; // צעד לוגיקה מקסימלי: מונע "דילוג" דרך מכשולים בפריים איטי
 const PLAY_STATES = ['intro', 'running', 'oops', 'finishing']; // מצבים שבהם המקלדת שולטת בדמות
@@ -65,8 +67,9 @@ export class Game {
     this.layout();
     window.addEventListener('resize', () => this.layout());
     window.addEventListener('orientationchange', () => setTimeout(() => this.layout(), 120));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); else this.holdParty(false); });
     window.addEventListener('blur', () => this.autoPause());
+    window.addEventListener('focus', () => this.holdParty(false));
 
     if (this.debug) {
       this.debugEl = document.createElement('div');
@@ -78,7 +81,7 @@ export class Game {
 
     this.last = performance.now();
     this.renderer.setAnimationLoop(() => this.frame());
-    window.__tlv = this; // לבדיקות אוטומטיות ולמצב בדיקה
+    window.__tlv = this; // לבדיקות אוטומטיות
   }
 
   wireEvents() {
@@ -89,15 +92,7 @@ export class Game {
     this.input.onCommand((cmd) => {
       if (cmd === 'pause') this.pause();
     });
-    // משפט של דמות במשחק: בועה מעליו, מהצד שלו (גם למי שמשחק בלי סאונד)
-    this.audio.onSpeak = (text, { pan, seconds }) => {
-      if (!['running', 'intro', 'finishing'].includes(this.state)) return;
-      this.speechEl?.remove();
-      const T = Math.max(CONFIG.audio.speechMinSeconds, seconds + 0.5, text.length * CONFIG.audio.speechSecondsPerChar);
-      const el = Screens.showBubble(this.ui, text, { seconds: T, tone: 'speech' });
-      el.style.left = `${50 + Math.max(-1, Math.min(1, pan)) * 18}%`;
-      this.speechEl = el;
-    };
+    // בלי בועות משפטים במשחק (החלטה 79): נשארים רק צלילי האזהרה
   }
 
   // המוזיקה עוקבת אחרי מצב המשחק: מתחילה עם הריצה, נעצרת בהשהיה, ונגמרת בקו הסיום או ביציאה
@@ -158,6 +153,7 @@ export class Game {
     const landscape = touch && W > H;
     if (landscape && !this.rotateOverlay) {
       this.rotateOverlay = Screens.showRotate(this.ui);
+      if (this.state === 'party') this.holdParty(true); // מסיבת הסיום נעצרת, כמו במעבר חלון
       if (this.state === 'running' || this.state === 'intro') {
         this.pausedFrom = this.state;
         this.state = 'paused';
@@ -167,6 +163,7 @@ export class Game {
     } else if (!landscape && this.rotateOverlay) {
       this.rotateOverlay.remove();
       this.rotateOverlay = null;
+      if (this.state === 'party') this.holdParty(false, true); // מסיבת הסיום ממשיכה מאותו רגע
       if (this.rotatePaused) {
         this.rotatePaused = false;
         this.countdownThenRun();
@@ -178,7 +175,7 @@ export class Game {
   resetRun(distance, full) {
     // ריצה חדשה בשלב: מסלול חדש (נתיבי המכשולים והשובלים). לא בדמו, ולא בחזרה לנקודת השמירה
     if (full && this.plan === this.main.plan) {
-      Object.assign(this.plan, buildLevel(this.level, Math.floor(Math.random() * 1e9), { extraBonusFraction: this.perks.extraBonusFraction }));
+      Object.assign(this.plan, buildLevel(this.level, Math.floor(Math.random() * 1e9), { extraBonus: !!this.perks.extraBonus }));
     }
     if (full) {
       for (const it of this.plan.items) it.collected = false;
@@ -186,8 +183,9 @@ export class Game {
       // סוג כל בונוס מוגרל מחדש בכל ריצה (המיקום קבוע). אסור שכל הבונוסים בשלב יהיו זהים:
       // אם השניים הראשונים זהים, השלישי חייב להיות שונה
       const pick = (list) => list[Math.floor(Math.random() * list.length)];
-      this.plan.bonuses.forEach((b, i, all) => {
-        b.collected = false;
+      for (const b of this.plan.bonuses) b.collected = false;
+      this.heartGiven = false; // בונוס הלב: לכל היותר פעם אחת בשלב
+      this.plan.bonuses.filter((b) => !b.heart).forEach((b, i, all) => {
         const prev = all.slice(0, i).map((x) => x.type);
         const allSame = i === all.length - 1 && i >= 2 && prev.every((t) => t === prev[0]);
         // מגנט רק בבונוס שאחריו יש פריטים לאסוף
@@ -199,7 +197,7 @@ export class Game {
       this.count = 0;
       this.bonusCount = 0;
       this.cpBonusCount = 0;
-      this.heartLost = false; // לסטטיסטיקה: האם איבדו לב בריצה הזו (ילדת הסנטר)
+      this.heartLost = false; // לסטטיסטיקה: האם איבדו לב בריצה הזו (ההיפסטר)
     } else {
       // חזרה לנקודת שמירה: פריטים ובונוסים שנאספו אחריה נאבדים ויופיעו שוב
       for (const it of this.plan.items) if (it.d > distance) it.collected = false;
@@ -222,10 +220,11 @@ export class Game {
     this.world.turnK = 0;
     this.setVeil(0);
     this.lastKidLine = -99;
-    this.challengeHit = false; // לסטטיסטיקה: פגיעה בתוך אתגר הדקה ה-90 (ההיפסטר). נקודת השמירה תמיד לפני האתגר
+    this.challengeHit = false; // לסטטיסטיקה: פגיעה בתוך אתגר הדקה ה-90 (ילדת הסנטר). נקודת השמירה תמיד לפני האתגר
     this.endBonus(true);
     this.hearts = CONFIG.hit.hearts;
     this.runner.reset(distance);
+    this.world.allowHeart = () => !this.heartGiven && this.hearts < CONFIG.hit.hearts;
     this.world.resetFrom(distance);
     this.finishTimer = 0;
     this.input.clear();
@@ -262,7 +261,6 @@ export class Game {
     s.slideDuration = CONFIG.slide.duration * (p.slideFactor || 1);
     for (const w of [...(this.worlds ? this.worlds.values() : [this.main]), { world: this.world }]) {
       w.world.warnExtra = p.warnExtraSeconds || 0;
-      w.world.lowSlide = !!p.slideFactor;
     }
   }
 
@@ -295,21 +293,36 @@ export class Game {
     this.layout();
   }
 
-  // הדרכה "חימום על המזח": תמיד עם הרץ, על מסלול קצר משלה בתפאורת הנמל.
+  // הדרכה על מסלול קצר משלה. הדמו הראשון: "אימון בנמל", תמיד עם הרץ.
+  // האימון (מכפתור "אימון" במפה): עם הדמות שנבחרה, בשלב שלה (המצילה בטיילת וכו'), עם המוזיקה של השלב.
   // practice: נפתחה מכפתור "אימון" במפה. onEnd(exited): בסוף הדמו, או ביציאה מהאימון
   startTutorial(opts) {
     this.endTutorial();
     this.tutorialOpts = opts;
     this.runId = (this.runId || 0) + 1;
     this.stepTime = 0;
-    if (!this.tutWorld) {
-      this.tutPlan = buildTutorialPlan();
-      this.tutWorld = new World(harbor, this.tutPlan, this.track, this.debug);
+    // הדמו הראשון: תמיד הרץ, בלי יתרונות. באימון: הדמות שנבחרה, עם היתרון שלה
+    const ch = opts.practice && opts.characterId ? opts.characterId : 'runner';
+    const level = (opts.practice && levelById(characterById(ch).level)) || harbor;
+    // עולם ומסלול לכל שלב, נבנים בפעם הראשונה בלבד
+    this.tutWorlds = this.tutWorlds || new Map();
+    const shieldSeconds = (opts.practice && CONFIG.perks[ch]?.shieldSeconds) || CONFIG.bonus.seconds;
+    const key = `${level.id}:${shieldSeconds}`;
+    let tw = this.tutWorlds.get(key);
+    if (!tw) {
+      const plan = buildTutorialPlan(level, shieldSeconds);
+      tw = { plan, world: new World(practiceLevel(level), plan, this.track, this.debug) };
+      this.tutWorlds.set(key, tw);
     }
-    if (this.level !== harbor) this.loadLevel(harbor);
+    // השלב האמיתי נטען (בשביל המוזיקה וצליל הצעדים), והעולם של האימון מוצג במקומו
+    if (this.level !== level) this.loadLevel(level);
+    this.tutPlan = tw.plan;
+    this.tutWorld = tw.world;
+    this.practiceInfo = level.practice;
     this.useWorld(this.tutWorld, this.tutPlan);
-    this.character = 'runner';
-    this.applyPerks({}); // בדמו אין יתרונות: כולם לומדים את אותו משחק
+    this.character = ch;
+    this.applyPerks(opts.practice ? CONFIG.perks[ch] || {} : {});
+    this.world.setCharacter(ch);
     this.clearOverlays();
     this.resetRun(0, true);
     this.plan.bonuses.forEach((b) => { b.type = 'shield'; }); // בדמו תמיד המגן
@@ -319,7 +332,7 @@ export class Game {
     this.hud.setTutorial(true);
     this.state = 'intro';
     this.input.clear();
-    this.levelNameEl = Screens.showLevelName(this.ui, { kicker: 'הדרכה', name: 'חימום על המזח' });
+    this.levelNameEl = Screens.showLevelName(this.ui, { kicker: 'הדרכה', name: level.practice.title });
     this.tutorial = new Tutorial(this, {
       practice: !!opts.practice,
       onEnd: (skipped) => {
@@ -340,6 +353,11 @@ export class Game {
   toMenu() {
     this.endTutorial();
     this.clearOverlays();
+    // יציאה באמצע מבוי סתום (דיזנגוף): בלי מסך אפל ובלי מצלמה מסובבת שנשארים מעל המפה
+    this.deadEnd = null;
+    this.guided = null;
+    this.world.turnK = 0;
+    this.setVeil(0);
     this.endBonus(true);
     this.hud.show(false);
     this.state = 'menu';
@@ -350,6 +368,7 @@ export class Game {
   // ids: הדמויות שנפתחו, chosen: הדמות שרצה. canSkip: מהפעם השנייה. done: אחרי הסצנה (או דילוג)
   playParty({ ids, chosen, canSkip }, done) {
     this.state = 'party';
+    this.partyHeld = this.partyMusicHeld = false;
     this.hud.show(false);
     this.speechEl?.remove();
     this.speechEl = null;
@@ -368,6 +387,7 @@ export class Game {
 
   updateParty(dt) {
     const P = this.party;
+    if (this.partyHeld) { this.renderer.render(P.scene, P.camera); return; } // עצורה: רק מציירים את הרגע הנוכחי
     P.update(dt);
     if (P.time >= CONFIG.party.logoAt) this.partyLogoEl?.classList.add('show');
     this.renderer.render(P.scene, P.camera);
@@ -376,6 +396,8 @@ export class Game {
 
   endParty(skipped) {
     if (this.state !== 'party') return;
+    if (this.partyMusicHeld) { this.audio.music?.pause(false); this.partyMusicHeld = false; }
+    this.partyHeld = false;
     if (skipped) this.audio.music?.stop(false);
     this.partyKeys?.();
     this.partyKeys = null;
@@ -390,7 +412,7 @@ export class Game {
   }
 
   clearOverlays() {
-    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl', 'speechEl']) {
+    for (const k of ['pauseEl', 'endEl', 'levelNameEl', 'oopsEl', 'speechEl', 'finaleTitleEl']) {
       this[k]?.remove();
       this[k] = null;
     }
@@ -437,13 +459,28 @@ export class Game {
   // השהיה אוטומטית ביציאה מהמשחק (לשונית אחרת, נעילת מסך, שיחה)
   autoPause() {
     if (this.state === 'running' || this.state === 'intro') this.pause();
+    if (this.state === 'party') this.holdParty(true);
+    if (this.state === 'oops') this.endOops(true); // יצאו באמצע "אופס": נגמר מיד, ונכנסים להשהיה
+  }
+
+  // מסיבת הסיום: כשעוברים חלון או לשונית היא נעצרת (גם המוזיקה), וממשיכה מאותו רגע כשחוזרים
+  // force: בסיבוב הטלפון חזרה (בלי בדיקת פוקוס). כל עוד הטלפון מסובב לרוחב, המסיבה נשארת עצורה
+  holdParty(on, force) {
+    if (this.state !== 'party' || !on === !this.partyHeld) return;
+    if (!on && this.rotateOverlay) return;
+    if (!on && !force && (document.hidden || !document.hasFocus())) return; // עוד לא חזרנו באמת
+    this.partyHeld = on;
+    const m = this.audio.music;
+    if (on && m?.timer) { m.pause(true); this.partyMusicHeld = true; }
+    if (!on && this.partyMusicHeld) { m?.pause(false); this.partyMusicHeld = false; }
   }
 
   get paused() { return this.state === 'paused'; }
 
   countdownThenRun() {
     if (this.state !== 'paused' || this.pauseEl) return;
-    this.countdown = Screens.showCountdown(this.ui, CONFIG.ui.resumeCountdownSeconds, () => this.audio.play('tick'), () => {
+    this.audio.play('tick');
+    this.countdown = Screens.showResumeNotice(this.ui, CONFIG.ui.resumeSeconds, CONFIG.ui.resumeText, () => {
       this.countdown = null;
       if (!this.rotateOverlay && this.state === 'paused' && !this.pauseEl) {
         this.state = this.pausedFrom || 'running';
@@ -519,14 +556,24 @@ export class Game {
     this.oopsEl = o;
     const T = CONFIG.hit.oopsSeconds;
     this.oopsT1 = setTimeout(() => o.fadeOut(), T * 450);
-    this.oopsT2 = setTimeout(() => {
-      this.oopsEl = null;
-      const respawnAt = this.cpReached ? this.plan.checkpoint : 0;
-      this.resetRun(respawnAt, false);
-      this.runner.graceTimer = CONFIG.hit.respawnGraceSeconds;
-      o.remove();
-      this.state = this.state === 'oops' ? 'running' : this.state;
-    }, T * 1000);
+    this.oopsT2 = setTimeout(() => this.endOops(false), T * 1000);
+  }
+
+  // סוף "אופס": חוזרים לנקודת השמירה (או להתחלה). away: יצאו מהמשחק באמצע, אז נגמר מיד ונכנסים להשהיה (גם המוזיקה)
+  endOops(away) {
+    if (this.state !== 'oops' || !this.oopsEl) return;
+    clearTimeout(this.oopsT1);
+    clearTimeout(this.oopsT2);
+    const o = this.oopsEl;
+    this.oopsEl = null;
+    const respawnAt = this.cpReached ? this.plan.checkpoint : 0;
+    this.resetRun(respawnAt, false);
+    this.runner.graceTimer = CONFIG.hit.respawnGraceSeconds;
+    o.remove();
+    this.state = 'running';
+    // הטלפון מסובב לרוחב: ממשיכים רק אחרי שמסובבים בחזרה
+    if (this.rotateOverlay) { this.pausedFrom = 'running'; this.state = 'paused'; this.rotatePaused = true; this.input.clear(); }
+    else if (away) this.pause();
   }
 
   // ---------- לוגיקה ----------
@@ -574,8 +621,15 @@ export class Game {
       const cx = this.world.obstacleCenterX(o);
       if (Math.abs(r.x - cx) > halfW + hw) continue;
       if (r.y >= hb.yMax || r.y + r.height <= hb.yMin) continue;
+      // ילדת הסנטר: כל מגע במכשול באתגר הוא פגיעה, עם או בלי בונוס, עם או בלי איבוד לב
+      if (r.d >= this.plan.challengeAt) this.challengeHit = true;
       if (r.invulnerable) { o.hit = true; continue; } // חסינים: עוברים דרכו
-      if (o.def.noKnock && this.bonus) { o.hit = true; continue; } // האדנית בפיצול: הבונוס לא מעיף אותה
+      if (o.def.noKnock && this.bonus) {
+        // האדנית בפיצול: הבונוס לא מעיף אותה. סקייטבורד ומגנט סופגים את הפגיעה ונגמרים, המגן ממשיך
+        o.hit = true;
+        if (this.bonusType !== 'shield') { this.endBonus(); r.graceTimer = CONFIG.bonus.hitGraceSeconds; }
+        continue;
+      }
       const dir = Math.sign(r.x - cx) || 1;
       if (this.bonusType === 'shield') {
         // מגן: המכשול עף הצידה, בלי לאבד לב
@@ -584,13 +638,13 @@ export class Game {
         this.audio.play('shieldBump');
         continue;
       }
-      if (this.bonusType === 'skate') {
-        // הסקייטבורד סופג פגיעה אחת: הבונוס נגמר, בלי לאבד לב
+      if (this.bonusType === 'skate' || this.bonusType === 'magnet') {
+        // סקייטבורד ומגנט סופגים פגיעה אחת: הבונוס נגמר, בלי לאבד לב (המגן סופג את כולן)
         o.hit = true;
         this.world.knockObstacle(a, -dir);
         this.audio.play('shieldBump');
         this.endBonus();
-        r.graceTimer = CONFIG.bonus.skateHitGraceSeconds;
+        r.graceTimer = CONFIG.bonus.hitGraceSeconds;
         continue;
       }
       // האם כבר היינו לצד המכשול לפני הצעד הזה? אם כן, נכנסנו אליו מהצד
@@ -634,8 +688,16 @@ export class Game {
       if (Math.abs(this.track.laneX(b.lane) - r.x) > R) continue;
       if (b.h < r.y - 0.35 || b.h > r.y + r.height + 0.25) continue;
       b.collected = true;
-      this.bonusCount++;
       this.world.collectBonus(a);
+      if (b.heart) {
+        // לב: מחזיר לב אחד (לא נספר כבונוס, ולא מחליף את הבונוס הפעיל)
+        this.heartGiven = true;
+        this.hearts = Math.min(CONFIG.hit.hearts, this.hearts + 1);
+        this.hud.setHearts(this.hearts);
+        this.audio.play('heart');
+        continue;
+      }
+      this.bonusCount++;
       this.startBonus(b.type); // בונוס חדש מחליף את הפעיל
       this.tutorial?.onBonus();
     }
@@ -667,12 +729,17 @@ export class Game {
     if (ch && ch.finaleSound && !this.finaleCalled && r.d >= this.plan.length - C.finaleCallSeconds * this.levelSpeed()) {
       this.finaleCalled = true;
       this.audio.play(ch.finaleSound);
+      // פלורנטין: שורה של החבורה ככותרת גדולה (לא בועה)
+      if (ch.finaleTitle) {
+        const lines = SPEAKERS[ch.finaleTitle].lines;
+        this.finaleTitleEl = Screens.showLevelName(this.ui, { kicker: '', name: this.audio.pickLine(`${ch.finaleTitle}.title`, lines) }, CONFIG.ui.finaleTitleSeconds);
+      }
     }
     if (ch && ch.finaleSplash && !this.splashed && r.d >= this.plan.length - 0.3) {
       this.splashed = true;
       this.audio.play('splash');
     }
-    // גשם ברקע שמתחזק (זמני: רחש קצר שחוזר, צפוף יותר לקראת הסוף)
+    // גשם ברקע שמתחזק: רחש קצר שחוזר, צפוף יותר לקראת הסוף
     if (C.rainEverySeconds && r.d >= this.plan.challengeAt - this.levelSpeed() * (this.level.scenery.rain?.leadSeconds || 0)) {
       this.rainTimer = (this.rainTimer || 0) - this.lastDt;
       if (this.rainTimer <= 0) {
@@ -687,8 +754,13 @@ export class Game {
       for (const o of this.plan.obstacles) {
         if (o.marked || o.d < r.d) continue;
         const hasWarn = o.warnSound || o.def.warnSound;
-        const base = hasWarn ? (typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1) + this.perks.warnExtraSeconds : this.perks.markSeconds;
-        if (o.d - r.d > base * Math.max(1, speed)) continue;
+        let base = hasWarn ? (typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1) + this.perks.warnExtraSeconds : this.perks.markSeconds;
+        // ...ותמיד לפחות markLeadSeconds לפני שהמכשול עצמו מופיע על המסך.
+        // המכשול מופיע לפי מהירות השלב (גם אחרי מעידה, כשהרץ איטי), אז גם הסימן נמדד לפיה
+        const view = this.bonusType === 'skate' ? CONFIG.bonus.skateViewFactor : 1;
+        const showAt = (o.def.viewSeconds || CONFIG.view.obstacleSeconds) * this.levelSpeed() * view;
+        const markAt = Math.max(base * Math.max(1, speed), showAt + (this.perks.markLeadSeconds || 0) * Math.max(speed, this.levelSpeed()));
+        if (o.d - r.d > markAt) continue;
         o.marked = true;
         this.world.addWarnMark(o);
       }
@@ -710,7 +782,7 @@ export class Game {
 
   // ---------- הפיצולים (דיזנגוף סנטר: הלכת לאיבוד) ----------
   // הפיצול הקרוב: בוחרים דרך כשמגיעים לקצה האדנית. מהנתיב השמאלי שמאלה, מהימני ימינה.
-  // מי שבאמצע פוגע באדנית (מכשול רגיל), ואז ממשיך בדרך הנכונה. דרך שהתריס שלה סגור, או דרך לא נכונה: מבוי סתום
+  // מי שבאמצע פוגע באדנית (מכשול רגיל), ואז מוסט באקראי ימינה או שמאלה. דרך שהתריס שלה סגור, או דרך לא נכונה: מבוי סתום
   forkAhead(range) {
     const r = this.runner;
     for (const o of this.plan.obstacles) {
@@ -725,7 +797,8 @@ export class Game {
     const C = this.levelCfg.challenge;
     if (!C || !C.branchMeters) return false;
     const o = this.forkAhead(C.branchMeters);
-    const front = o ? o.d - o.def.hitbox.depth / 2 : Infinity;
+    // הנעילה מתחילה קצת לפני האדנית: מעבר נתיב שהתחיל ממש לפני כן מספיק להסתיים, בלי פגיעה מהצד
+    const front = o ? o.d - o.def.hitbox.depth / 2 - (C.lockSeconds || 0) * this.levelSpeed() : Infinity;
     return !!o && this.runner.d >= front && this.runner.d <= o.d + C.branchMeters;
   }
 
@@ -750,8 +823,9 @@ export class Game {
     f.decided = true;
     let lane = r.lane;
     if (lane === 1) {
-      // באמצע: פגיעה באדנית (אם לא נפגעה כבר), ואז הדרך הנכונה
-      lane = f.correct;
+      if (r.d >= this.plan.challengeAt) this.challengeHit = true; // ריצה באמצע לפני הפיצול: פגיעה, גם כשבונוס חוסך את הלב
+      // באמצע: פגיעה באדנית (לב), ואז הסטה אקראית ימינה או שמאלה, בלי קשר לדרך הנכונה
+      lane = Math.random() < 0.5 ? 0 : 2;
       r.startLaneChange(lane, CONFIG.hit.sideBumpSeconds);
     }
     f.lane = lane;
@@ -842,7 +916,7 @@ export class Game {
       if (!k) return;
       this.veil = document.createElement('div');
       this.veil.className = 'veil';
-      this.ui.appendChild(this.veil);
+      this.hud.el.after(this.veil); // מיד אחרי ה-HUD: כל חלון שנפתח (השהיה, הגדרות) יהיה מעליו
     }
     this.veil.style.opacity = String(k);
     this.veil.style.display = k > 0 ? 'block' : 'none';

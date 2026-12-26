@@ -21,7 +21,7 @@ export const popsicleSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
   <path d="M8 11 V16" stroke="#FFD3B8" stroke-width="1.6" stroke-linecap="round"/>
 </svg>`;
 
-// כוס קפה הפוך: כוס נייר לבנה שמתרחבת למעלה, שרוול חום ומכסה
+// כוס קפה: כוס נייר לבנה שמתרחבת למעלה, שרוול חום ומכסה
 export const coffeeSvg = `<svg viewBox="0 0 24 28" aria-hidden="true">
   <path d="M6 9 L8 26 H16 L18 9 Z" fill="#FFFFFF" stroke="#1B2333" stroke-width="2" stroke-linejoin="round"/>
   <path d="M6.9 13.5 H17.1 L16.5 19.5 H7.5 Z" fill="#B8784A" stroke="#1B2333" stroke-width="1.6" stroke-linejoin="round"/>

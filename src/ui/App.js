@@ -8,6 +8,7 @@ import { LEVEL_CATALOG, levelMeta, CHARACTERS } from '../content/catalog.js';
 import * as Menus from './Menus.js';
 import * as Screens from './Screens.js';
 import { pushKeys, isBack } from './keys.js';
+import { installTapGuard } from './tapGuard.js';
 
 export class App {
   constructor({ app, canvas, ui }) {
@@ -32,6 +33,7 @@ export class App {
     this.screen = null; // המסך הנוכחי: { name, el, popKeys, back }
     this.overlays = []; // חלונות מעל המסך (דיאלוג, הגדרות מתוך ההשהיה)
     this.guard = false;
+    installTapGuard(this.ui);
     window.addEventListener('popstate', () => this.onHistoryBack());
     // מקש M במחשב: משתיק ומחזיר את הצליל בכל רגע, גם באמצע ריצה
     window.addEventListener('keydown', (e) => {
@@ -75,17 +77,20 @@ export class App {
         save: this.save,
         // ישר לשלב (או לדמו, בפעם הראשונה) עם הדמות שבכרטיס. הכרטיס עצמו פותח את בחירת הדמות
         onPlay: (l) => { this.click(); this.startGame(l, this.save.data.character); },
-        onCharacters: (l) => { this.click(); this.go('chars', { level: l.def ? l : levelMeta('harbor') }); },
+        onCharacter: () => this.click(),
         onAchievements: () => { this.click(); this.go('achievements'); },
         onSettings: () => { this.click(); this.go('settings'); },
         onTraining: () => this.practice(),
-        notice: params.notice,
       }),
       chars: () => Menus.charactersScreen({
         save: this.save,
         level: params.level,
         onBack: () => this.back(),
         onStart: (charId) => { this.click(); this.startGame(params.level, charId); },
+        afterEnd: !!params.afterEnd,
+        next: params.next || null,
+        onNext: (charId) => { this.click(); this.startGame(params.next, charId); },
+        onMap: () => { this.click(); this.go('map'); },
       }),
       achievements: () => Menus.achievementsScreen({ save: this.save, onBack: () => this.back() }),
       settings: () => this.buildSettings(false),
@@ -153,7 +158,7 @@ export class App {
     this.save.setCharacter(charId);
     this.currentLevel = meta;
     this.ensureGuard();
-    // לפני הריצה הראשונה בשלב 1: הדרכה "חימום על המזח", ומיד אחריה הריצה האמיתית
+    // לפני הריצה הראשונה בשלב 1: הדרכה "אימון בנמל", ומיד אחריה הריצה האמיתית
     if (meta.id === 'harbor' && !this.save.data.tutorialDone) {
       this.game.startTutorial({
         onEnd: () => {
@@ -171,8 +176,10 @@ export class App {
     this.click();
     if (this.screen) { this.leave(this.screen); this.screen = null; }
     this.ensureGuard();
+    const ch = this.save.data.character;
     this.game.startTutorial({
       practice: true,
+      characterId: this.save.isUnlocked(ch) ? ch : 'runner',
       onEnd: () => {
         this.save.setTutorialDone();
         this.game.toMenu();
@@ -207,7 +214,7 @@ export class App {
       character: this.game.character,
       onNext: () => { this.click(); this.game.endEl = null; this.startGame(next, this.game.character); },
       onAgain: () => { this.click(); this.game.endEl = null; this.startGame(meta, this.game.character); },
-      onChange: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: meta }); },
+      onChange: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('chars', { level: meta, afterEnd: true, next: next?.def ? next : null }); },
       onMap: () => { this.click(); this.game.endEl = null; this.game.toMenu(); this.go('map'); },
     });
     // "טינג" לכל כוכב, בזמן שהוא מופיע (השלישי גבוה יותר), ואז צליל חגיגי לדמות חדשה
@@ -225,8 +232,6 @@ export class App {
       onChange: (patch) => { this.save.setSettings(patch); this.applySettings(); },
       onBack: () => (fromPause ? close() : this.back()),
       onDelete: () => { this.click(); this.confirmDelete(); },
-      // זמני, לבדיקות: חזרה למפה עם הודעה. יוסר בשלב הליטוש
-      onTestUnlock: (on) => { this.click(); this.go('map', { notice: on ? 'כל השלבים שנבנו פתוחים (בדיקות)' : 'השלבים נסגרו בחזרה' }); },
     });
   }
 
@@ -269,7 +274,7 @@ export class App {
   confirmDelete() {
     this.dialog({
       title: 'למחוק את ההתקדמות?',
-      text: 'כל השלבים, הכוכבים, הקופה והדמויות יימחקו, ואי אפשר לבטל את זה.',
+      text: 'כל השלבים והדמויות שנפתחו, הכוכבים, הפריטים והבונוסים יימחקו, ואי אפשר לבטל את זה',
       buttons: [{ label: 'כן, למחוק הכל', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
       onPick: (v) => {
         if (v !== 'yes') return;

@@ -198,6 +198,7 @@ export const forkDivider = {
   get viewSeconds() { return P().challenge.viewSeconds; },
   warnSeconds: () => P().challenge.warnSeconds,
   hitbox: { yMin: 0, yMax: 2.6, depth: 1.6 },
+  get tailMeters() { return P().challenge.branchMeters + 1; }, // האדנית ממשיכה עוד כך-וכך מטרים אחרי הילד
   buildObject() {
     const C = P().challenge;
     const laneW = CONFIG.lanes.width;

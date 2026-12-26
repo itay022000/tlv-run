@@ -1,48 +1,76 @@
-// הדרכה "חימום על המזח": ריצת דמו קצרה בקצה הנמל, לפני הריצה הראשונה בשלב 1.
+// הדרכה: ריצת דמו קצרה, לפני הריצה הראשונה בשלב 1 ("אימון בנמל", תמיד עם הרץ),
+// ואימון מכפתור "אימון" במפה, בשלב של הדמות שנבחרה ("אימון בטיילת" של המצילה וכו').
 // בדמו אין כישלון והלבבות לא נגמרים. מול כל מכשול המשחק מאט, מופיעה הדגמה של התנועה,
 // וממשיכים רק אחרי שהפעולה נעשית. כל המספרים ב-config.js תחת tutorial.
+// הטקסטים, המכשולים, הפריט והמכשול המתגלגל של כל שלב: בקובץ השלב, תחת practice
 import { CONFIG } from '../config.js';
-import { harborObstacles } from '../content/obstacles/harbor.js';
-import { beachBall } from '../content/obstacles/beachball.js';
 import * as Screens from '../ui/Screens.js';
 
 const FAR = 1e6; // נקודת שמירה, אתגר וקו סיום: אין בדמו, אז הם "רחוקים מאוד"
 
-// המסלול של הדמו, באותו מבנה כמו שלב רגיל (LevelBuilder), כדי שהעולם והמנוע יעבדו בלי שינוי
-export function buildTutorialPlan() {
-  const T = CONFIG.tutorial;
-  const all = [...Array(CONFIG.lanes.count).keys()];
-  const mid = 1;
-  const obstacles = [
-    { d: T.ballAt, kind: 'block', def: beachBall, lanes: [mid] },
-    { d: T.laneAt, kind: 'block', def: harborObstacles.block, lanes: [mid] },
-    { d: T.jumpAt, kind: 'low', def: harborObstacles.low, lanes: [...all] },
-    { d: T.slideAt, kind: 'high', def: harborObstacles.high, lanes: [...all] },
-    { d: T.shieldTestAt, kind: 'block', def: harborObstacles.block, lanes: [mid] },
-  ];
-  obstacles.forEach((o, i) => { o.id = i; o.hit = false; });
-  const bonuses = [{ id: 0, d: T.bonusAt, lane: mid, h: CONFIG.bonus.groundHeight, collected: false, type: 'shield' }];
+// מכשולים שזזים בשלב (רץ ממול, רוכב, רוכל) זזים גם באימון, בדיוק כמו בשלב
+
+// בסיס לשלב: בלי האתגר, הרמפות, הגשם והחלקים המאוחרים של השלב. רק תחילת השלב, קרקע ישרה וצפויה
+export function practiceLevel(level) {
+  const sc = level.scenery;
+  const first = sc.sections ? sc.sections()[0] : null;
   return {
-    length: FAR, checkpoint: FAR, challengeAt: FAR, cart: { d: FAR },
-    obstacles, items: [], bonuses, totalItems: 0, tutorial: true,
+    ...level,
+    challenge: null,
+    scenery: {
+      ...sc,
+      sections: first ? () => [{ ...first, from: 0 }] : undefined,
+      ramps: undefined,
+      rain: undefined,
+    },
   };
 }
 
-// הצעדים: מתי מאטים, איזו פעולה מחכים לה, ומה כתוב בבועה (טלפון / מחשב)
-function steps(plan) {
+// המסלול של הדמו, באותו מבנה כמו שלב רגיל (LevelBuilder), כדי שהעולם והמנוע יעבדו בלי שינוי.
+// shieldSeconds: כמה זמן המגן של הדמות נמשך (אצל המצילה יותר). שובל הפריטים מתחיל רק אחרי שהמגן נגמר
+export function buildTutorialPlan(level, shieldSeconds) {
+  const T = CONFIG.tutorial;
+  // המגן נאסף ב-bonusAt ונגמר כעבור shieldSeconds. הבועה על הפריטים מופיעה בדיוק כשהוא נגמר, והשובל אחריה
+  const shieldEnd = T.bonusAt + shieldSeconds * CONFIG.run.baseSpeed;
+  const trailAt = shieldEnd + T.trailBubbleMeters;
+  const trailEnd = trailAt + (T.trailItems - 1) * CONFIG.items.spacing;
+  const all = [...Array(CONFIG.lanes.count).keys()];
+  const mid = 1;
+  const ob = level.obstacles;
+  const obstacles = [
+    { d: T.ballAt, kind: 'block', def: level.practice.rolling, lanes: [mid] },
+    { d: T.laneAt, kind: 'block', def: ob.block, lanes: [mid] },
+    { d: T.jumpAt, kind: 'low', def: ob.low, lanes: [...all] },
+    { d: T.slideAt, kind: 'high', def: ob.high, lanes: [...all] },
+    { d: T.shieldTestAt, kind: 'block', def: ob.block, lanes: [mid] },
+  ];
+  obstacles.forEach((o, i) => { o.id = i; o.hit = false; });
+  const bonuses = [{ id: 0, d: T.bonusAt, lane: mid, h: CONFIG.bonus.groundHeight, collected: false, type: 'shield' }];
+  // שובל פריטים בנתיב האמצעי, אחרי המכשול שהמגן מעיף: מלמד שאוספים פריטים בשביל הכוכבים
+  const items = Array.from({ length: T.trailItems }, (_, k) => ({
+    id: k, d: trailAt + k * CONFIG.items.spacing, lane: mid, h: CONFIG.items.height, collected: false,
+  }));
+  return {
+    length: FAR, checkpoint: FAR, challengeAt: FAR, cart: { d: FAR },
+    obstacles, items, bonuses, totalItems: items.length, tutorial: true,
+    trailAt, trailEnd, endAt: trailEnd + T.endAfterTrailMeters,
+  };
+}
+
+// הצעדים: מתי מאטים, איזו פעולה מחכים לה, ומה כתוב בבועה (טלפון / מחשב). P = practice של השלב
+function steps(plan, P) {
   const T = CONFIG.tutorial;
   const [, lane, jump, slide] = plan.obstacles;
   const bonus = plan.bonuses[0];
   return [
     { id: 'lane', at: lane.d - lane.def.hitbox.depth / 2, action: 'lane', obstacle: lane,
-      touch: 'אופניים! מחליקים ימינה או שמאלה', keys: 'אופניים! לוחצים על חץ ימינה או שמאלה' },
+      touch: `${P.lane}! מחליקים ימינה או שמאלה כדי לעבור נתיב`, keys: `${P.lane}! לוחצים על חץ ימינה או שמאלה כדי לעבור נתיב` },
     { id: 'jump', at: jump.d, action: 'jump', obstacle: jump,
-      touch: 'קרשים! מחליקים למעלה כדי לקפוץ', keys: 'קרשים! לוחצים על חץ למעלה כדי לקפוץ' },
+      touch: `${P.jump}! מחליקים למעלה כדי לקפוץ`, keys: `${P.jump}! לוחצים על חץ למעלה כדי לקפוץ` },
     { id: 'slide', at: slide.d, action: 'slide', obstacle: slide,
-      touch: 'שמשייה! מחליקים למטה כדי לגלוש', keys: 'שמשייה! לוחצים על חץ למטה כדי לגלוש' },
-    // הבונוס: מחכים רק אם הדמות לא בנתיב שלו
-    { id: 'bonus', at: bonus.d, action: 'bonus', lane: bonus.lane,
-      touch: 'בונוס! עוברים לנתיב שלו כדי לאסוף', keys: 'בונוס! עוברים לנתיב שלו כדי לאסוף' },
+      touch: `${P.slide}! מחליקים למטה כדי לגלוש`, keys: `${P.slide}! לוחצים על חץ למטה כדי לגלוש` },
+    // הבונוס: בלי הדגמה. הדמות עוברת לבד לנתיב שלו (update)
+    { id: 'bonus', at: bonus.d, action: 'bonus', lane: bonus.lane },
   ].map((s) => ({ ...s, freeze: T.freezeMeters[s.action] }));
 }
 
@@ -73,7 +101,7 @@ export class Tutorial {
     this.onEnd = onEnd;
     this.practice = practice;
     this.keys = !window.matchMedia('(pointer: coarse)').matches;
-    this.steps = steps(game.plan);
+    this.steps = steps(game.plan, game.practiceInfo);
     this.stepIndex = 0;
     this.learned = new Set();
     this.waiting = null; // הצעד שמחכים לו עכשיו
@@ -103,19 +131,20 @@ export class Tutorial {
     for (const q of [...input.pending()]) {
       let ok = this.waiting ? CMDS[this.waiting.action].includes(q.cmd)
         : [...this.learned].some((a) => CMDS[a].includes(q.cmd));
-      if (lockLanes && (q.cmd === 'left' || q.cmd === 'right')) ok = false;
+      // בקטע הנעול גם קפיצה וגלישה חסומות: אחרת אפשר לעבור מעל המגן או הפריטים (או מתחתם) ולא לאסוף אותם
+      if (lockLanes) ok = false;
       if (!ok) input.consume(q);
     }
   }
 
-  // כשהדמות כבר בנתיב של המגן, הנתיבים האחרים "נחסמים" (אי אפשר לעבור נתיב) ברצף: עד שהמגן נאסף,
-  // וממשיכים עד אחרי האופניים שהמגן מעיף, כדי שלא יסטו לנתיב אחר ויפספסו חלק מההדגמה
+  // מול המגן הדמות עוברת לבד לנתיב שלו (כמו ההובלה אחרי מבוי סתום בדיזנגוף), ומשם אי אפשר לעבור נתיב,
+  // לקפוץ או לגלוש ברצף: עד שהמגן נאסף, דרך המכשול שהמגן מעיף, ועד סוף שובל הפריטים
   bonusLaneLocked() {
     const b = this.game.plan.bonuses[0];
     const r = this.game.runner;
-    if (!b || this.waiting?.action === 'bonus') return false;
-    const testD = CONFIG.tutorial.shieldTestAt;
-    return b.d - r.d <= CONFIG.tutorial.slowMeters && r.d <= testD + 1.5 && r.lane === b.lane && !r.changingLane;
+    if (!b) return false;
+    const T = CONFIG.tutorial;
+    return r.d >= b.d - T.slowMeters && r.d <= this.game.plan.trailEnd + 1;
   }
 
   onAction(action) {
@@ -135,7 +164,23 @@ export class Tutorial {
     this.learned.add(w.action === 'bonus' ? 'lane' : w.action);
     this.hintEl?.remove();
     this.hintEl = null;
-    this.bubble('יופי!', CONFIG.tutorial.praiseSeconds, 'praise');
+    const T = CONFIG.tutorial;
+    const sb = this.stepBubble;
+    this.stepBubble = null;
+    if (sb && sb === this.bubbleEl && sb.isConnected) {
+      // בועת ההנחיה לא נעלמת מיד: היא מקבלת "✓ יופי!" בתוכה, ונשארת עד שעבר הזמן המינימלי שלה
+      const shown = (performance.now() - sb.shownAt) / 1000;
+      const left = Math.max(T.stepBubbleMinSeconds - shown, T.praiseSeconds);
+      const ok = document.createElement('span');
+      ok.className = 'tut-ok';
+      ok.textContent = '✓ יופי!';
+      sb.appendChild(ok);
+      sb.classList.add('done');
+      setTimeout(() => sb.classList.add('out'), left * 1000);
+      setTimeout(() => { sb.remove(); if (this.bubbleEl === sb) this.bubbleEl = null; }, left * 1000 + 250);
+    } else {
+      this.bubble('יופי!', T.praiseSeconds, 'praise');
+    }
     this.game.audio.play('ui');
     this.timeScale = 1; // ההילוך האיטי נגמר מיד עם הלחיצה
   }
@@ -146,18 +191,17 @@ export class Tutorial {
     if (saved) {
       if (this.savedShown) return;
       this.savedShown = true;
-      this.bubble('אופס! בדמו הלב האחרון נשמר :)', CONFIG.tutorial.bubbleSeconds);
+      this.bubble(this.practice ? 'אופס! באימון הלב האחרון נשמר' : 'אופס! בדמו הלב האחרון נשמר', CONFIG.tutorial.bubbleSeconds);
       return;
     }
-    if (this.ballHit) return;
-    this.ballHit = true;
-    this.bubble('נשארו 2 לבבות', CONFIG.tutorial.bubbleSeconds);
+    this.ballHit = true; // בלי בועה: רואים את הלב מתרוקן למעלה
   }
 
   onBonus() {
     if (this.shieldShown) return;
     this.shieldShown = true;
-    this.bubble('מגן! 5 שניות שבהן שום מכשול לא פוגע בך', CONFIG.tutorial.bubbleSeconds);
+    const secs = this.game.perks.shieldSeconds || CONFIG.bonus.seconds; // אצל המצילה המגן נמשך יותר
+    this.bubble(`מגן! ${secs} שניות שבהן שום מכשול לא פוגע בך`, CONFIG.tutorial.bubbleSeconds);
   }
 
   // נקרא בכל פריים, עם הזמן האמיתי (לא המואט). מחזיר את קצב הזמן של המשחק
@@ -169,7 +213,7 @@ export class Tutorial {
     this.clock = (this.clock || 0) + dt;
     if (!this.heartsShown && g.state === 'running' && this.clock >= CONFIG.ui.levelNameSeconds) {
       this.heartsShown = true;
-      this.bubble('יש לך 3 לבבות בכל שלב. כל פגיעה מורידה לב.', T.bubbleSeconds + 0.6);
+      this.bubble('יש לך 3 לבבות בכל שלב, כל פגיעה מורידה לב', T.bubbleSeconds + 0.6);
     }
     // הצעד הבא: כשמתקרבים אליו מתחילים להאט ומציגים את ההדגמה
     const next = this.steps[this.stepIndex];
@@ -180,11 +224,18 @@ export class Tutorial {
       : T.slowMeters;
     if (!this.waiting && next && r.d >= next.at - startDist) {
       this.stepIndex++;
+      if (next.action === 'bonus') {
+        // הבונוס: בלי הדגמה ובלי המתנה. הדמות עוברת לבד לנתיב המגן
+        if (r.lane !== next.lane) r.startLaneChange(next.lane, T.guideLaneSeconds * Math.abs(r.lane - next.lane));
+        return this.endTick(dt);
+      }
       const already = next.action === 'bonus' && r.lane === next.lane && !r.changingLane;
       if (!already) {
         this.waiting = next;
         const dir = next.action === 'bonus' ? (next.lane > r.lane ? 'right' : 'left') : next.action;
         this.bubble(this.keys ? next.keys : next.touch, 0);
+        this.stepBubble = this.bubbleEl;
+        this.stepBubble.shownAt = performance.now();
         this.hintEl = Screens.showGestureHint(g.ui, dir, this.keys);
       }
     }
@@ -209,6 +260,18 @@ export class Tutorial {
       const busy = r.airborne || r.sliding || r.changingLane;
       frozen = !busy && r.d >= this.waiting.at - this.waiting.freeze;
     }
+    // מחכים הרבה זמן במקום: הבועה וההדגמה "קופצות" פעם אחת כל כמה שניות, כדי למשוך את העין (בלי טקסט חדש)
+    this.waitedFor = frozen ? (this.waitedFor || 0) + dt : 0;
+    if (frozen && T.nudgeAfterSeconds > 0 && this.waitedFor >= (this.nextNudgeAt || T.nudgeAfterSeconds)) {
+      this.nextNudgeAt = this.waitedFor + T.nudgeEverySeconds;
+      for (const el of [this.stepBubble, this.hintEl]) {
+        if (!el) continue;
+        el.classList.remove('nudge');
+        void el.offsetWidth; // כדי שהאנימציה תתחיל מחדש
+        el.classList.add('nudge');
+      }
+    }
+    if (!frozen) this.nextNudgeAt = 0;
     if (frozen) this.timeScale = 0;
     else {
       const k = Math.min(1, dt / T.slowRampSeconds);
@@ -216,14 +279,31 @@ export class Tutorial {
       if (Math.abs(this.timeScale - target) < 0.01) this.timeScale = target;
     }
 
-    if (!this.ending && r.d >= T.endAt) {
+    // שובל הפריטים: בועה קצרה, והמונה מופיע (כמו בריצה אמיתית)
+    // רק אחרי שהמגן נגמר (החסינות והפריטים לא באים יחד)
+    if (!this.trailShown && r.d >= g.plan.trailAt - T.trailBubbleMeters && !g.bonus) {
+      this.trailShown = true;
+      g.hud.setTutorial(false);
+      g.hud.setCount(g.count);
+      this.bubble(g.practiceInfo.trail, T.bubbleSeconds);
+    }
+    if (!this.ending && r.d >= g.plan.endAt) {
       this.ending = true;
       // במחשב: גם המקשים שהדמו לא מלמד (השהיה והשתקה)
-      const sub = this.keys ? 'Esc או P: השהיה · M: השתקה' : '';
+      const sub = this.keys ? 'להשהיה לוחצים Esc או P · להשתקה לוחצים M' : '';
       this.bubbleEl?.remove();
-      this.bubbleEl = Screens.showBubble(g.ui, this.practice ? 'כל הכבוד! חוזרים למפה' : 'מוכנים? רצים לנמל!',
-        { seconds: T.endSeconds + (sub ? 0.8 : 0), tone: 'praise', sub });
-      this.later(() => this.finish(false), T.endSeconds + (this.keys ? 0.8 : 0));
+      // הבועה נשארת עד הסוף, והספירה לאחור עומדת בזמן השהיה (update לא נקרא כשהמשחק מושהה)
+      this.bubbleEl = Screens.showBubble(g.ui, this.practice ? 'סוף האימון! חוזרים למפה' : 'מוכנים? יוצאים לדרך!',
+        { seconds: 0, tone: 'praise', sub });
+      this.endLeft = T.endSeconds + (this.keys ? 0.8 : 0);
+    }
+    return this.endTick(dt);
+  }
+
+  endTick(dt) {
+    if (this.endLeft != null) {
+      this.endLeft -= dt;
+      if (this.endLeft <= 0) { this.endLeft = null; this.finish(false); }
     }
     return this.timeScale;
   }

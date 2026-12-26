@@ -70,8 +70,8 @@ export class World {
     this.oi = 0;
     this.ii = 0;
     // בונוסים: מודל לכל סוג, ומאגר קטן
-    this.bonusGeos = Object.fromEntries(BONUS_TYPES.map((t) => [t, buildBonusPickup(t)]));
-    this.bonusPool = Object.fromEntries(BONUS_TYPES.map((t) => [t, []]));
+    this.bonusGeos = Object.fromEntries([...BONUS_TYPES, 'heart'].map((t) => [t, buildBonusPickup(t)]));
+    this.bonusPool = Object.fromEntries([...BONUS_TYPES, 'heart'].map((t) => [t, []]));
     this.activeBonuses = [];
     this.bi = 0;
   }
@@ -302,18 +302,23 @@ export class World {
     if (!this.chaser) return;
     const C = CONFIG.levels[this.level.id].challenge;
     const startD = this.plan.length - C.chaserSeconds * speed;
-    const on = runner.d >= startD && runner.d < this.plan.length + speed * 2;
+    const on = runner.d >= startD; // נשאר עד סוף השלב, גם אחרי קו הסיום
     this.chaser.visible = on;
-    if (!on) return;
-    // נכנס מאחור, נשאר כשני מטרים מאחורי הרץ, קצת לצד, ומתקרב ומתרחק כאילו הוא כמעט משיג אותו
-    const k = Math.min(1, (runner.d - startD) / (speed * 0.8));
+    if (!on) { this.chaserAge = 0; return; }
+    this.chaserAge = (this.chaserAge || 0) + dt;
+    // נכנס מאחורי המצלמה (מתחתית המסך), ומשיג את הרץ בהדרגה עד כשני מטרים מאחוריו, קצת לצד,
+    // ומתקרב ומתרחק כאילו הוא כמעט משיג אותו
+    const E = CONFIG.chaser;
+    const t = Math.min(1, (runner.d - startD) / (speed * E.enterSeconds));
+    const k = 1 - (1 - t) * (1 - t); // מאט כשהוא מגיע
     const ch = this.level.challenge;
-    const gap = (ch.chaserGap || 2.2) + (1 - k) * 4 + Math.sin(this.time * 2.3) * 0.4;
+    const gap = (ch.chaserGap || 2.2) + (1 - k) * E.enterBehindMeters + Math.sin(this.time * 2.3) * 0.4 * k;
     const side = (runner.x <= 0 ? 1 : -1) * (ch.chaserSide || 0.75);
     this.chaserX += (runner.x + side - this.chaserX) * (1 - Math.exp(-dt * 5));
     this.chaser.position.set(this.chaserX, 0, -(runner.d - gap));
     this.chaser.rotation.y = Math.PI; // פונה קדימה, אחרי הרץ
-    this.level.challenge.animateChaser(this.chaser, this.time);
+    this.chaser.userData.worldX = this.chaserX; // ביפו: כדי שהסחורה תישאר במקומה לרוחב, גם כשהמוכר עובר נתיב
+    this.level.challenge.animateChaser(this.chaser, this.time, this.chaserAge);
   }
 
   flipCart() {
@@ -398,18 +403,22 @@ export class World {
     if (!this.warnMarks) this.warnMarks = [];
     // קצת לפני המכשול (לכיוון הרץ), כדי שהמכשול עצמו לא יסתיר את הסימן
     const d = o.d - CONFIG.view.warnMarkAheadMeters;
+    // שני מכשולים צמודים באותו נתיב: סימן אחד מספיק (לפני הראשון)
+    const merge = (this.plan.speed || CONFIG.run.baseSpeed) * CONFIG.view.warnMarkMergeSeconds;
     for (const lane of o.lanes) {
+      if (this.warnMarks.some((w) => w.lane === lane && d - w.d >= 0 && d - w.d <= merge)) continue;
       const m = buildWarnMark();
       m.position.set(this.track.laneX(lane), this.heightAt(d) + 0.05, -d);
       this.scene.add(m);
-      this.warnMarks.push({ mesh: m, d, t: 0 });
+      this.warnMarks.push({ mesh: m, d, t: 0, lane });
     }
   }
 
   updateWarnMarks(runnerD) {
     if (!this.warnMarks?.length) return;
     this.warnMarks = this.warnMarks.filter((w) => {
-      if (runnerD > w.d + 1) { this.scene.remove(w.mesh); return false; }
+      // נשאר על הרצפה וחולף עם המכשול, ונמחק רק כשהוא כבר מאחורי המצלמה (כמו המכשולים)
+      if (runnerD > w.d + CONFIG.view.warnMarkAheadMeters + 12) { this.scene.remove(w.mesh); return false; }
       w.t += 1 / 60;
       // מופיע בקפיצה קטנה, ואז פועם
       const pop = Math.min(1, w.t * 5);
@@ -424,7 +433,8 @@ export class World {
   }
 
   // ---------- מכשולים ופריטים ----------
-  obstacleKey(o) { return `${o.def.id}:${o.lanes.length}`; }
+  // מכשול שהמראה שלו תלוי באילו נתיבים הוא עומד (keyByLanes, למשל הקיוסק שבצד השביל): לכל צירוף נתיבים מודל משלו
+  obstacleKey(o) { return o.def.keyByLanes ? `${o.def.id}:${o.lanes.join('')}` : `${o.def.id}:${o.lanes.length}`; }
 
   takeObstacleMesh(o) {
     const key = this.obstacleKey(o);
@@ -433,7 +443,7 @@ export class World {
     let m = pool.pop();
     if (!m) {
       if (!o.def.buildObject && !this.geoCache.has(key)) {
-        this.geoCache.set(key, o.def.build(o.lanes.length * this.track.laneWidth));
+        this.geoCache.set(key, o.def.build(o.lanes.length * this.track.laneWidth, o.lanes));
       }
       m = new THREE.Group();
       if (o.def.buildObject) {
@@ -534,6 +544,7 @@ export class World {
     while (this.bi < bonuses.length && bonuses[this.bi].d - runnerD < itemView) {
       const b = bonuses[this.bi++];
       if (b.collected || b.d < runnerD - 5) continue;
+      if (b.heart && !this.allowHeart?.()) continue; // הלב מופיע רק כשחסר לב
       const type = b.type || 'shield';
       const m = this.bonusPool[type].pop() || mesh(this.bonusGeos[type]);
       m.scale.setScalar(1);
@@ -557,7 +568,8 @@ export class World {
     }
     // מחזור מה שנשאר מאחור
     this.activeObstacles = this.activeObstacles.filter((a) => {
-      if (a.data.d < runnerD - 12) { this.releaseObstacleMesh(a.mesh); return false; }
+      // מכשול ארוך (האדנית בפיצול) נשאר עד שהקצה האחורי שלו עובר את המצלמה, ולא נעלם כשהרץ עוד לצידו
+      if (a.data.d + (a.data.def.tailMeters || 0) < runnerD - 12) { this.releaseObstacleMesh(a.mesh); return false; }
       return true;
     });
     this.activeItems = this.activeItems.filter((a) => {
@@ -572,7 +584,9 @@ export class World {
     const d = runner.d;
     this.spawnAndCull(d, viewFactor);
     this.updateCart(dt);
-    this.updateChaser(dt, runner, speed);
+    // הרודף בסוף השלב נשען על מהירות השלב הקבועה: בזמן ההאטה בקו הסיום המהירות יורדת לאפס,
+    // והחלון שלו היה נסגר לרגע ונפתח שוב (הבהוב)
+    this.updateChaser(dt, runner, this.plan.speed || CONFIG.run.baseSpeed);
     this.updateFinale(dt, runner);
     this.updateRain(dt, runner);
     this.updateCrowd(runner);
@@ -618,9 +632,11 @@ export class World {
         a.mesh.scale.set(1, Math.max(0.05, s), 1);
       }
       if (a.data.def.animate && !a.knock) {
-        // שחפים: המיקום נקבע לפי כמה שניות נשארו עד שהרץ מגיע
+        // המיקום נקבע לפי כמה שניות נשארו עד שהרץ מגיע, במהירות השלב הקבועה (לפי המרחק):
+        // כך שינוי מהירות (סוף הסקייטבורד, מעידה) לא גורם למכשול "לקפוץ" אחורה או להיתקע על המסך
+        const baseSpeed = this.plan.speed || CONFIG.run.baseSpeed;
         a.data.def.animate(a.mesh.children[0], {
-          t: (a.data.d - d) / Math.max(1, speed),
+          t: (a.data.d - d) / baseSpeed,
           dist: a.data.d - d, // מטרים עד נקודת המפגש
           time: this.time,
           scale: a.data.scale || 1,
@@ -628,6 +644,7 @@ export class World {
           pace: a.data.pace || 0,
           runnerX: runner.x - a.mesh.position.x, // יחסית למרכז המכשול
           speed,
+          baseSpeed, // מהירות השלב הקבועה (בלי סקייטבורד או מעידה)
           data: a.data,
           warnExtra: this.warnExtra || 0, // ההיפסטר: אזהרות שנראות (כמו הדלת של הבר) מגיעות מוקדם יותר
         });
@@ -700,7 +717,6 @@ export class World {
       vy: runner.vy,
       lean: runner.lean,
       riding: this.activeBonus?.type === 'skate',
-      lowSlide: this.lowSlide,
     }, dt);
     this.updateBonusLook(dt);
     this.updateWarnMarks(d);
