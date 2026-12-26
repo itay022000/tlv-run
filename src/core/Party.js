@@ -10,10 +10,14 @@ const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const mix = (a, b, t) => a + (b - a) * t;
 
 // מקומות הדמויות על הגג: הדמות שרצה באמצע השורה הקדמית (עד 3 בשורה הקדמית, והשאר בשורה אחורית, בין הקדמיים)
-// כך כולן נכנסות למסך אנכי
-export function partyLineup(ids, chosen) {
+// כך כולן נכנסות למסך אנכי. שתי השכנות בשורה הקדמית (והסדר מאחור) אקראיים בכל מסיבה
+export function partyLineup(ids, chosen, random = Math.random) {
   const gap = CONFIG.party.spacing;
   const rest = ids.filter((id) => id !== chosen);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
   const front = [chosen];
   if (rest.length) front.unshift(rest.shift());
   if (rest.length) front.push(rest.shift());
