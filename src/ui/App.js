@@ -274,7 +274,7 @@ export class App {
   confirmDelete() {
     this.dialog({
       title: 'למחוק את ההתקדמות?',
-      text: 'כל השלבים, הכוכבים, הקופה והדמויות יימחקו, ואי אפשר לבטל את זה.',
+      text: 'כל השלבים והדמויות שנפתחו, הכוכבים, הפריטים והבונוסים יימחקו, ואי אפשר לבטל את זה',
       buttons: [{ label: 'כן, למחוק הכל', cls: 'danger', value: 'yes' }, { label: 'ביטול', cls: 'ghost', value: 'no' }],
       onPick: (v) => {
         if (v !== 'yes') return;
