@@ -464,7 +464,7 @@ export const CONFIG = {
       combos: { fromFraction: 0.5, max: 3, minGapSeconds: 8, chance: 0.5 },
       mix: { low: 0.34, high: 0.3, block: 0.36 },
       fullWidthChance: 0.3, // ארגזי בירה / שרשרת נורות על כל הנתיבים
-      trailEverySeconds: 1.95, // שובל פריטים כל כך-וכך שניות (ברירת המחדל: items.trailEverySeconds). השלב צפוף, אז שובלים בתדירות גבוהה יותר (כ-100 פריטים)
+      trailEverySeconds: 2.12, // שובל פריטים כל כך-וכך שניות (ברירת המחדל: items.trailEverySeconds). השלב צפוף, אז שובלים בתדירות גבוהה יותר. 2.12 נותן כ-100 פריטים בממוצע (1.95 נתן כ-110). רגיש: שינוי קטן כאן יכול להזיז את הממוצע בהרבה, אז לבדוק ב-60 ריצות
       // אתגר הדקה ה-90: שלוש לפנות בוקר
       challenge: {
         leadInSeconds: 1.8, // מתחילת האתגר ועד החבורה הראשונה
