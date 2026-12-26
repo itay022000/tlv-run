@@ -15,7 +15,7 @@ export const rothschild = {
   name: 'רוטשילד',
   item: { name: 'קפה', plural: 'כוסות קפה' },
   // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
-  practice: { title: 'אימון ברוטשילד', lane: 'רוכב אופניים ממול', jump: 'רצועה מתוחה', slide: 'סככה', trail: 'כוסות קפה! ככל שאוספים יותר מהן, מקבלים יותר כוכבים', rolling: bikeWheel },
+  practice: { title: 'אימון ברוטשילד', lane: 'רוכב אופניים ממול', jump: 'רצועה מתוחה', slide: 'סככה', trail: 'כוסות קפה! ככל שאוספים יותר מהן בשלב, מקבלים יותר כוכבים', rolling: bikeWheel },
   obstacles: rothschildObstacles,
   // מי בא ממול: אופניים וקורקינטים, ובהמשך גם רוכבים ממהרים
   pickBlock: pickRider,

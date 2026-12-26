@@ -24,7 +24,7 @@ export const dizengoff = {
   name: 'דיזנגוף סנטר',
   item: { name: 'דלי פופקורן', plural: 'דליי פופקורן' },
   // האימון של הדמות של השלב (מכפתור "אימון" במפה): הכותרת, שמות המכשולים בבועות, הפריט והמכשול המתגלגל
-  practice: { title: 'אימון בדיזנגוף סנטר', lane: 'עגלת דוכן', jump: 'שקיות קניות', slide: 'צמחים תלויים', trail: 'דליי פופקורן! ככל שאוספים יותר מהם, מקבלים יותר כוכבים', rolling: bouncyBall },
+  practice: { title: 'אימון בדיזנגוף סנטר', lane: 'עגלת דוכן', jump: 'שקיות קניות', slide: 'צמחים תלויים', trail: 'דליי פופקורן! ככל שאוספים יותר מהם בשלב, מקבלים יותר כוכבים', rolling: bouncyBall },
   obstacles: { low: shoppingBags, high: hangingPlants, block: kioskCart },
   // אתגר הדקה ה-90: הלכת לאיבוד. ביציאה, ילד סנטר אומר "אל תחזור."
   challenge: {
