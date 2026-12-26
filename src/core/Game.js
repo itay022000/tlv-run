@@ -740,8 +740,13 @@ export class Game {
       for (const o of this.plan.obstacles) {
         if (o.marked || o.d < r.d) continue;
         const hasWarn = o.warnSound || o.def.warnSound;
-        const base = hasWarn ? (typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1) + this.perks.warnExtraSeconds : this.perks.markSeconds;
-        if (o.d - r.d > base * Math.max(1, speed)) continue;
+        let base = hasWarn ? (typeof o.def.warnSeconds === 'function' ? o.def.warnSeconds() : C.warnSeconds || 1) + this.perks.warnExtraSeconds : this.perks.markSeconds;
+        // ...ותמיד לפחות markLeadSeconds לפני שהמכשול עצמו מופיע על המסך.
+        // המכשול מופיע לפי מהירות השלב (גם אחרי מעידה, כשהרץ איטי), אז גם הסימן נמדד לפיה
+        const view = this.bonusType === 'skate' ? CONFIG.bonus.skateViewFactor : 1;
+        const showAt = (o.def.viewSeconds || CONFIG.view.obstacleSeconds) * this.levelSpeed() * view;
+        const markAt = Math.max(base * Math.max(1, speed), showAt + (this.perks.markLeadSeconds || 0) * Math.max(speed, this.levelSpeed()));
+        if (o.d - r.d > markAt) continue;
         o.marked = true;
         this.world.addWarnMark(o);
       }
