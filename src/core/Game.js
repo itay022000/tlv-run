@@ -153,6 +153,7 @@ export class Game {
     const landscape = touch && W > H;
     if (landscape && !this.rotateOverlay) {
       this.rotateOverlay = Screens.showRotate(this.ui);
+      if (this.state === 'party') this.holdParty(true); // מסיבת הסיום נעצרת, כמו במעבר חלון
       if (this.state === 'running' || this.state === 'intro') {
         this.pausedFrom = this.state;
         this.state = 'paused';
@@ -162,6 +163,7 @@ export class Game {
     } else if (!landscape && this.rotateOverlay) {
       this.rotateOverlay.remove();
       this.rotateOverlay = null;
+      if (this.state === 'party') this.holdParty(false, true); // מסיבת הסיום ממשיכה מאותו רגע
       if (this.rotatePaused) {
         this.rotatePaused = false;
         this.countdownThenRun();
@@ -458,12 +460,15 @@ export class Game {
   autoPause() {
     if (this.state === 'running' || this.state === 'intro') this.pause();
     if (this.state === 'party') this.holdParty(true);
+    if (this.state === 'oops') this.oopsAway = true; // יצאו באמצע "אופס": בסופו נכנסים להשהיה
   }
 
   // מסיבת הסיום: כשעוברים חלון או לשונית היא נעצרת (גם המוזיקה), וממשיכה מאותו רגע כשחוזרים
-  holdParty(on) {
+  // force: בסיבוב הטלפון חזרה (בלי בדיקת פוקוס). כל עוד הטלפון מסובב לרוחב, המסיבה נשארת עצורה
+  holdParty(on, force) {
     if (this.state !== 'party' || !on === !this.partyHeld) return;
-    if (!on && (document.hidden || !document.hasFocus())) return; // עוד לא חזרנו באמת
+    if (!on && this.rotateOverlay) return;
+    if (!on && !force && (document.hidden || !document.hasFocus())) return; // עוד לא חזרנו באמת
     this.partyHeld = on;
     const m = this.audio.music;
     if (on && m?.timer) { m.pause(true); this.partyMusicHeld = true; }
@@ -551,13 +556,19 @@ export class Game {
     this.oopsEl = o;
     const T = CONFIG.hit.oopsSeconds;
     this.oopsT1 = setTimeout(() => o.fadeOut(), T * 450);
+    this.oopsAway = false;
     this.oopsT2 = setTimeout(() => {
       this.oopsEl = null;
       const respawnAt = this.cpReached ? this.plan.checkpoint : 0;
       this.resetRun(respawnAt, false);
       this.runner.graceTimer = CONFIG.hit.respawnGraceSeconds;
       o.remove();
-      this.state = this.state === 'oops' ? 'running' : this.state;
+      if (this.state !== 'oops') return;
+      this.state = 'running';
+      // יצאו מהמשחק או סובבו את הטלפון באמצע "אופס": לא ממשיכים לרוץ לבד
+      if (this.rotateOverlay) { this.pausedFrom = 'running'; this.state = 'paused'; this.rotatePaused = true; this.input.clear(); }
+      else if (this.oopsAway || document.hidden) this.pause();
+      this.oopsAway = false;
     }, T * 1000);
   }
 
