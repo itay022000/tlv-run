@@ -431,7 +431,7 @@ export function settingsScreen({ save, fromPause, onChange, onBack, onDelete }) 
           <span class="switch"><span></span></span>
         </button>
       </section>
-      ${fromPause ? '' : `<section class="card menu-col">
+      ${fromPause || !save.data.tutorialDone ? '' : `<section class="card menu-col">
         <button class="btn danger" data-act="delete">מחיקת ההתקדמות</button>
       </section>`}
       ${save.available ? '' : '<p class="save-warn inline">ההתקדמות לא נשמרת בדפדפן הזה</p>'}
