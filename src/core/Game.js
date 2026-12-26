@@ -67,8 +67,9 @@ export class Game {
     this.layout();
     window.addEventListener('resize', () => this.layout());
     window.addEventListener('orientationchange', () => setTimeout(() => this.layout(), 120));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); else this.holdParty(false); });
     window.addEventListener('blur', () => this.autoPause());
+    window.addEventListener('focus', () => this.holdParty(false));
 
     if (this.debug) {
       this.debugEl = document.createElement('div');
@@ -366,6 +367,7 @@ export class Game {
   // ids: הדמויות שנפתחו, chosen: הדמות שרצה. canSkip: מהפעם השנייה. done: אחרי הסצנה (או דילוג)
   playParty({ ids, chosen, canSkip }, done) {
     this.state = 'party';
+    this.partyHeld = this.partyMusicHeld = false;
     this.hud.show(false);
     this.speechEl?.remove();
     this.speechEl = null;
@@ -384,6 +386,7 @@ export class Game {
 
   updateParty(dt) {
     const P = this.party;
+    if (this.partyHeld) { this.renderer.render(P.scene, P.camera); return; } // עצורה: רק מציירים את הרגע הנוכחי
     P.update(dt);
     if (P.time >= CONFIG.party.logoAt) this.partyLogoEl?.classList.add('show');
     this.renderer.render(P.scene, P.camera);
@@ -392,6 +395,8 @@ export class Game {
 
   endParty(skipped) {
     if (this.state !== 'party') return;
+    if (this.partyMusicHeld) { this.audio.music?.pause(false); this.partyMusicHeld = false; }
+    this.partyHeld = false;
     if (skipped) this.audio.music?.stop(false);
     this.partyKeys?.();
     this.partyKeys = null;
@@ -453,6 +458,17 @@ export class Game {
   // השהיה אוטומטית ביציאה מהמשחק (לשונית אחרת, נעילת מסך, שיחה)
   autoPause() {
     if (this.state === 'running' || this.state === 'intro') this.pause();
+    if (this.state === 'party') this.holdParty(true);
+  }
+
+  // מסיבת הסיום: כשעוברים חלון או לשונית היא נעצרת (גם המוזיקה), וממשיכה מאותו רגע כשחוזרים
+  holdParty(on) {
+    if (this.state !== 'party' || !on === !this.partyHeld) return;
+    if (!on && (document.hidden || !document.hasFocus())) return; // עוד לא חזרנו באמת
+    this.partyHeld = on;
+    const m = this.audio.music;
+    if (on && m?.timer) { m.pause(true); this.partyMusicHeld = true; }
+    if (!on && this.partyMusicHeld) { m?.pause(false); this.partyMusicHeld = false; }
   }
 
   get paused() { return this.state === 'paused'; }
