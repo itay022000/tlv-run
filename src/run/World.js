@@ -717,7 +717,6 @@ export class World {
       vy: runner.vy,
       lean: runner.lean,
       riding: this.activeBonus?.type === 'skate',
-      lowSlide: this.lowSlide,
     }, dt);
     this.updateBonusLook(dt);
     this.updateWarnMarks(d);

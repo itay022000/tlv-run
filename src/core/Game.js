@@ -259,7 +259,6 @@ export class Game {
     s.slideDuration = CONFIG.slide.duration * (p.slideFactor || 1);
     for (const w of [...(this.worlds ? this.worlds.values() : [this.main]), { world: this.world }]) {
       w.world.warnExtra = p.warnExtraSeconds || 0;
-      w.world.lowSlide = !!p.slideFactor;
     }
   }
 
