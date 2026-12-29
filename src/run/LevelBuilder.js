@@ -109,7 +109,7 @@ export function buildLevel(level, seed, opts = {}) {
   // נקודת הפתיחה של האתגר (בנמל: העגלה שמתהפכת), מעט אחרי תחילת האתגר
   const cart = { d: challengeAt + (C ? C.cartOffsetMeters || 0 : 0) };
   const cStart = cart.d + (C ? C.leadInSeconds * speed : 0);
-  const extraItems = []; // פריטים שהאתגר מציב בעצמו (בדיזנגוף: פופקורן בדרך הנכונה)
+  const extraItems = []; // פריטים שהאתגר מציב בעצמו (בסנטר: פופקורן בדרך הנכונה)
   if (C && level.challenge?.plan) {
     // עם רודף: לולאת האתגר עוצרת gapMin שניות לפני שהוא מופיע (היא עוצרת spacingEnd לפני ה-end שהיא מקבלת)
     const planEnd = chaserAt ? chaserAt - (CONFIG.chaser.gapMinSeconds - C.spacingEnd) * speed : end;
@@ -401,7 +401,7 @@ function clearGroundBonuses({ obstacles, bonuses, items, speed, rnd, lanes, regu
   const after = B.clearAfterSeconds * speed;
   const trailGap = B.trailGapSeconds * speed;
   const isClear = (b, d, lane) => !obstacles.some((o) => {
-    if (o.fork) return Math.abs(o.d - d) < 60; // לא ליד פיצול בדיזנגוף
+    if (o.fork) return Math.abs(o.d - d) < 60; // לא ליד פיצול בסנטר
     if (!(o.lanes.includes(lane) || o.def.lateral)) return false; // מי שחוצה מהצד: חוסם את כל הנתיבים
     const hd = (o.def.hitbox?.depth || 2) / 2;
     return o.d + hd > d - before && o.d - hd < d + after;

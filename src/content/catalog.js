@@ -9,7 +9,7 @@ export const LEVEL_CATALOG = [
   { id: 'rothschild', number: 3, name: 'רוטשילד', to: 'לרוטשילד', short: 'רוטשילד', item: { name: 'קפה', plural: 'כוסות קפה' } },
   { id: 'jaffa', number: 4, name: 'יפו', to: 'ליפו', item: { name: 'תפוז יפו', plural: 'תפוזים' } },
   { id: 'carmel', number: 5, name: 'שוק הכרמל', to: 'לשוק הכרמל', item: { name: 'שקית תבלינים', plural: 'שקיות תבלינים' } },
-  { id: 'dizengoff', number: 6, name: 'דיזנגוף סנטר', to: 'לדיזנגוף סנטר', item: { name: 'דלי פופקורן', plural: 'דליי פופקורן' } },
+  { id: 'dizengoff', number: 6, name: 'הסנטר', to: 'לסנטר', item: { name: 'דלי פופקורן', plural: 'דליי פופקורן' } },
   { id: 'florentin', number: 7, name: 'פלורנטין', to: 'לפלורנטין', item: { name: 'כוס בירה', plural: 'כוסות בירה' } },
 ].map((l) => ({ ...l, short: l.short || l.name, def: LEVELS.find((d) => d.id === l.id) || null }));
 
