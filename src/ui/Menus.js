@@ -81,13 +81,13 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
     const stars = rec.done ? `<span class="node-stars">${[0, 1, 2].map((k) => smallStar(k < rec.stars)).join('')}</span>` : '';
     const tag = soon ? '<span class="soon-tag">בקרוב</span>' : '';
     const side = x > 50 ? 'label-left' : 'label-right';
-    const label = !isOpen ? `שלב ${l.number}, נעול` // שם המקום נחשף רק כשהשלב נפתח, כמו במסך ההישגים
+    const label = !isOpen ? `שלב ${l.number}, ${l.name}, נעול`
       : `שלב ${l.number}, ${l.name}${rec.done ? `, ${rec.stars} מתוך 3 כוכבים` : ''}${soon ? ', בקרוב' : ''}`;
     const pulse = l.id === frontier.id && !rec.done && l.def ? ' pulse' : '';
     return `
       <button class="node ${state}${pulse} ${side}" style="left:${x}%;top:${y}%" data-id="${l.id}" aria-label="${label}">
         <span class="hex"><span class="hex-in">${inner}</span></span>
-        <span class="node-label">${isOpen ? l.short : `שלב ${l.number}`}${stars}${tag}</span>
+        <span class="node-label">${l.short}${stars}${tag}</span>
       </button>`;
   }).join('');
 
@@ -147,12 +147,7 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
   s.querySelectorAll('.node').forEach((b) => b.addEventListener('click', () => {
     const l = levelMeta(b.dataset.id);
     const i = LEVEL_CATALOG.indexOf(l);
-    if (!save.isOpen(l.id)) {
-      // שם השלב הקודם רק אם הוא פתוח; אם גם הוא נעול, רק המספר שלו (החלטה 130)
-      const prev = LEVEL_CATALOG[i - 1];
-      say(`סיימו את ${save.isOpen(prev.id) ? prev.name : `שלב ${prev.number}`} כדי לפתוח`);
-      return;
-    }
+    if (!save.isOpen(l.id)) { say(`סיימו את ${LEVEL_CATALOG[i - 1].name} כדי לפתוח`); return; }
     if (!l.def) { say(`${l.name}: בקרוב`); return; }
     onPlay(l); // לחיצה אחת: רצים
   }));
@@ -274,19 +269,12 @@ function progressHtml(save, c) {
 
 // "איך פותחים": רשימה קצרה, כל שורה פעולה אחת. חוק כללי: דמות נפתחת רק כשמשיגים את ההישג
 // וגם עוברים את השלב שלה. שורת השלב מופיעה רק כשהתנאי לא מחייב אותו ממילא, ונעלמת אחרי שעוברים אותו
-// שם של שלב בתנאי פתיחה: שם המקום רק כשהשלב פתוח, אחרת מספר השלב (כמו במפה, החלטה 130)
-function levelRef(save, id) {
-  const l = levelMeta(id);
-  return save.isOpen(id) ? (l.short || l.name) : String(l.number);
-}
-
 function howTo(save, c) {
   const done = save.achieved(c);
-  const cond = c.condition.replace(/\{(\w+)\}/g, (_, id) => levelRef(save, id));
-  const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${cond}</span></li>`];
+  const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${c.condition}</span></li>`];
   if (c.gate) { // השלב נשאר ברשימה ומסומן כשעוברים אותו; הדמות נפתחת כשגם התנאי מתקיים
     const passed = !!save.data.levels[c.level]?.done;
-    rows.push(`<li class="${passed ? 'done' : ''}">${passed ? ICONS.check : ''}<span>עוברים את שלב ${levelRef(save, c.level)}</span></li>`);
+    rows.push(`<li class="${passed ? 'done' : ''}">${passed ? ICONS.check : ''}<span>עוברים את שלב ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
   }
   return `<div class="how-to"><p class="how-title">${ICONS.lock}<span>איך פותחים:</span></p><ul>${rows.join('')}</ul>${done ? '' : progressHtml(save, c)}</div>`;
 }
