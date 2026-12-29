@@ -269,12 +269,19 @@ function progressHtml(save, c) {
 
 // "איך פותחים": רשימה קצרה, כל שורה פעולה אחת. חוק כללי: דמות נפתחת רק כשמשיגים את ההישג
 // וגם עוברים את השלב שלה. שורת השלב מופיעה רק כשהתנאי לא מחייב אותו ממילא, ונעלמת אחרי שעוברים אותו
+// שם של שלב בתנאי פתיחה: שם המקום רק כשהשלב פתוח, אחרת מספר השלב (כמו במפה, החלטה 130)
+function levelRef(save, id) {
+  const l = levelMeta(id);
+  return save.isOpen(id) ? (l.short || l.name) : String(l.number);
+}
+
 function howTo(save, c) {
   const done = save.achieved(c);
-  const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${c.condition}</span></li>`];
+  const cond = c.condition.replace(/\{(\w+)\}/g, (_, id) => levelRef(save, id));
+  const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${cond}</span></li>`];
   if (c.gate) { // השלב נשאר ברשימה ומסומן כשעוברים אותו; הדמות נפתחת כשגם התנאי מתקיים
     const passed = !!save.data.levels[c.level]?.done;
-    rows.push(`<li class="${passed ? 'done' : ''}">${passed ? ICONS.check : ''}<span>עוברים את שלב ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
+    rows.push(`<li class="${passed ? 'done' : ''}">${passed ? ICONS.check : ''}<span>עוברים את שלב ${levelRef(save, c.level)}</span></li>`);
   }
   return `<div class="how-to"><p class="how-title">${ICONS.lock}<span>איך פותחים:</span></p><ul>${rows.join('')}</ul>${done ? '' : progressHtml(save, c)}</div>`;
 }
