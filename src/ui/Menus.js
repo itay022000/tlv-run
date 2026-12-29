@@ -147,7 +147,12 @@ export function mapScreen({ save, onPlay, onCharacter, onAchievements, onSetting
   s.querySelectorAll('.node').forEach((b) => b.addEventListener('click', () => {
     const l = levelMeta(b.dataset.id);
     const i = LEVEL_CATALOG.indexOf(l);
-    if (!save.isOpen(l.id)) { say(`סיימו את ${LEVEL_CATALOG[i - 1].name} כדי לפתוח`); return; }
+    if (!save.isOpen(l.id)) {
+      // שם השלב הקודם רק אם הוא פתוח; אם גם הוא נעול, רק המספר שלו (החלטה 130)
+      const prev = LEVEL_CATALOG[i - 1];
+      say(`סיימו את ${save.isOpen(prev.id) ? prev.name : `שלב ${prev.number}`} כדי לפתוח`);
+      return;
+    }
     if (!l.def) { say(`${l.name}: בקרוב`); return; }
     onPlay(l); // לחיצה אחת: רצים
   }));
