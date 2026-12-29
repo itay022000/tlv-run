@@ -1,7 +1,7 @@
 // מוזיקה מקורית שנוצרת בקוד (Web Audio), בלי שום קובץ חיצוני: עבודה מקורית של הפרויקט.
 // לכל שלב סגנון משלו (האפיון, פרק "סאונד ומוזיקה"): כלים מסונתזים, אקורדים, תופים ומנגינה קבועה.
 // מתזמן קטן מנגן שמיניות/שש-עשריות קצת מראש (lookahead), כדי שהקצב יהיה יציב גם כשהמשחק עמוס.
-// באתגר הדקה ה-90 נכנסת שכבת תופים. בדיזנגוף המוזיקה הולכת ומשתבשת לאורך השלב.
+// באתגר הדקה ה-90 נכנסת שכבת תופים. בסנטר המוזיקה הולכת ומשתבשת לאורך השלב.
 import { CONFIG } from '../config.js';
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -77,7 +77,7 @@ const SONGS = {
     melody: { inst: 'accordion', oct: 1, density: 0.55, seed: 53, vol: 0.45 },
     challenge: { tom: '.x.x.x.x.x.xxxxx', hat: 'x.x.x.x.x.x.x.x.' },
   },
-  // 6. דיזנגוף סנטר: פאנק-דיסקו של קניון משנות ה-80, קצבי ומותח (מבוך), שהולך ומשתבש לאורך השלב.
+  // 6. הסנטר: פאנק-דיסקו של קניון משנות ה-80, קצבי ומותח (מבוך), שהולך ומשתבש לאורך השלב.
   // מצלתיים בשש-עשריות ובס שדוחף בשמיניות, ואקורדים מינוריים יותר
   dizengoff: {
     bpm: 124, root: 65, scale: [0, 2, 4, 5, 7, 9, 11],
@@ -184,7 +184,7 @@ export class Music {
     this.ctx = ctx;
     this.out = ctx.createGain();
     this.out.gain.value = 0;
-    // פילטר כללי: בדיזנגוף נסגר קצת כשהמוזיקה משתבשת, ובהנמכה לאזהרות
+    // פילטר כללי: בסנטר נסגר קצת כשהמוזיקה משתבשת, ובהנמכה לאזהרות
     this.tone = ctx.createBiquadFilter();
     this.tone.type = 'lowpass';
     this.tone.frequency.value = 18000;
@@ -275,7 +275,7 @@ export class Music {
 
   setProgress(p) {
     this.progress = p;
-    // דיזנגוף: הצליל הולך ונהיה עמום ומקולקל
+    // הסנטר: הצליל הולך ונהיה עמום ומקולקל
     if (this.song?.glitchy) this.tone.frequency.setTargetAtTime(18000 - 14000 * p * p, this.ctx.currentTime, 0.3);
   }
 
@@ -339,7 +339,7 @@ export class Music {
     const degree = chords[bar % chords.length];
     const chord = this.chordNotes(degree, s.sevenths);
     const glitch = s.glitchy ? this.progress : 0;
-    // דיזנגוף: לקראת הסוף חלק מהתווים "נבלעים", והכל מזייף קצת
+    // הסנטר: לקראת הסוף חלק מהתווים "נבלעים", והכל מזייף קצת
     const drop = () => glitch > 0.3 && Math.random() < (glitch - 0.3) * 0.35;
     const detune = glitch ? Math.sin(t * (1.3 + glitch * 2)) * 45 * glitch : 0;
 

@@ -211,7 +211,7 @@ export class Game {
     this.finaleCalled = false;
     this.splashed = false;
     this.rainTimer = 0;
-    // הפיצולים בדיזנגוף: מצב מחדש לכל פיצול שעוד לפנינו
+    // הפיצולים בסנטר: מצב מחדש לכל פיצול שעוד לפנינו
     for (const o of this.plan.obstacles) {
       if (o.fork && (full || o.d > distance)) Object.assign(o.fork, { decided: false, closedLane: -1, slamAt: -1 });
     }
@@ -353,7 +353,7 @@ export class Game {
   toMenu() {
     this.endTutorial();
     this.clearOverlays();
-    // יציאה באמצע מבוי סתום (דיזנגוף): בלי מסך אפל ובלי מצלמה מסובבת שנשארים מעל המפה
+    // יציאה באמצע מבוי סתום (הסנטר): בלי מסך אפל ובלי מצלמה מסובבת שנשארים מעל המפה
     this.deadEnd = null;
     this.guided = null;
     this.world.turnK = 0;
@@ -780,7 +780,7 @@ export class Game {
     }
   }
 
-  // ---------- הפיצולים (דיזנגוף סנטר: הלכת לאיבוד) ----------
+  // ---------- הפיצולים (הסנטר: הלכת לאיבוד) ----------
   // הפיצול הקרוב: בוחרים דרך כשמגיעים לקצה האדנית. מהנתיב השמאלי שמאלה, מהימני ימינה.
   // מי שבאמצע פוגע באדנית (מכשול רגיל), ואז מוסט באקראי ימינה או שמאלה. דרך שהתריס שלה סגור, או דרך לא נכונה: מבוי סתום
   forkAhead(range) {

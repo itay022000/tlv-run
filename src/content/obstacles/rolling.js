@@ -104,7 +104,7 @@ function melonGeo() {
   }, 1.35, 0.92, 0.92);
 }
 
-// דיזנגוף סנטר: כדור קפיצי סגול, עם ברק בהיר ומעט נצנצים
+// הסנטר: כדור קפיצי סגול, עם ברק בהיר ומעט נצנצים
 function bouncyGeo() {
   return coloredSphere(0.3, 30, 20, (x, y, z) => {
     const l = Math.hypot(x, y, z) || 1;

@@ -91,9 +91,9 @@ export class World {
     this.chunkLen = sc.chunkLength;
     // מקטע פתיחה מיוחד (כיכר הבימה ברוטשילד): בנקודת ההתחלה ומאחוריה
     this.startChunkGeo = sc.buildStartChunk ? sc.buildStartChunk(sc.chunkLength, rnd.next) : null;
-    // מאחורי נקודת ההתחלה (בדיזנגוף: הרחוב שלפני הכניסה). בלי זה: אותו מקטע פתיחה
+    // מאחורי נקודת ההתחלה (בסנטר: הרחוב שלפני הכניסה). בלי זה: אותו מקטע פתיחה
     this.behindChunkGeo = sc.buildBehindChunk ? sc.buildBehindChunk(sc.chunkLength, rnd.next) : this.startChunkGeo;
-    // רמפות (דיזנגוף סנטר): גובה הרצפה לאורך השלב, [מרחק, גובה]. בין הנקודות בקו ישר
+    // רמפות (הסנטר): גובה הרצפה לאורך השלב, [מרחק, גובה]. בין הנקודות בקו ישר
     this.ramps = sc.ramps ? sc.ramps() : null;
     const needed = Math.ceil((CONFIG.render.fogFar + 30) / sc.chunkLength) + 1;
     this.chunks = [];
@@ -526,7 +526,7 @@ export class World {
   spawnAndCull(runnerD, viewFactor) {
     const speed = this.plan.speed || CONFIG.run.baseSpeed;
     const obsView = speed * CONFIG.view.obstacleSeconds * viewFactor;
-    // מכשול שנראה מוקדם יותר (הפיצול בדיזנגוף): נוצר מוקדם ומוסתר עד שמגיע לטווח שלו
+    // מכשול שנראה מוקדם יותר (הפיצול בסנטר): נוצר מוקדם ומוסתר עד שמגיע לטווח שלו
     const maxView = Math.max(obsView, speed * (this.level.maxViewSeconds || 0) * viewFactor);
     const itemView = speed * CONFIG.view.itemSeconds * viewFactor;
     const obs = this.plan.obstacles;
@@ -767,7 +767,7 @@ export class World {
       this.camera.position.y += ds.rise * drop;
     }
     this.camera.lookAt(this.camX * 0.85, hLook + C.lookHeight - (ds ? ds.lookDrop * drop : 0), -cd - C.lookAhead);
-    // במבוי הסתום (דיזנגוף): המצלמה מסתובבת סביב הרץ, ומסתכלת לאחור
+    // במבוי הסתום (הסנטר): המצלמה מסתובבת סביב הרץ, ומסתכלת לאחור
     const turn = this.turnEase();
     if (turn > 0) {
       const a = Math.PI * turn;
