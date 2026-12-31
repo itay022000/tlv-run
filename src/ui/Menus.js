@@ -274,7 +274,7 @@ function howTo(save, c) {
   const rows = [`<li class="${done ? 'done' : ''}">${done ? ICONS.check : ''}<span>${c.condition}</span></li>`];
   if (c.gate) { // השלב נשאר ברשימה ומסומן כשעוברים אותו; הדמות נפתחת כשגם התנאי מתקיים
     const passed = !!save.data.levels[c.level]?.done;
-    rows.push(`<li class="${passed ? 'done' : ''}">${passed ? ICONS.check : ''}<span>עוברים את שלב ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
+    rows.push(`<li class="${passed ? 'done' : ''}">${passed ? ICONS.check : ''}<span>מסיימים את שלב ${levelMeta(c.level).short || levelMeta(c.level).name}</span></li>`);
   }
   return `<div class="how-to"><p class="how-title">${ICONS.lock}<span>איך פותחים:</span></p><ul>${rows.join('')}</ul>${done ? '' : progressHtml(save, c)}</div>`;
 }
@@ -363,7 +363,7 @@ export function achievementsScreen({ save, onBack }) {
     const open = save.isOpen(l.id);
     return `<li class="${open ? '' : 'dim'}">
       <span class="item-ico">${open ? itemIcon(l.id) : ICONS.lock}</span>
-      <span class="item-name">${open ? l.item.plural : `שלב ${l.number}`}</span>
+      <span class="item-name">${l.item.plural}</span>
       <b class="ltr">${open ? n : '—'}</b>
     </li>`;
   }).join('');

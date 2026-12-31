@@ -72,6 +72,9 @@ export class Game {
     // באייפון, בהקטנת החלון לרשימת האפליקציות, לפעמים מגיע רק אחד מאלה (או אף אחד: ראו stallPauseSeconds ב-frame)
     window.addEventListener('pagehide', () => this.autoPause());
     document.addEventListener('freeze', () => this.autoPause());
+    // החלקה מלמטה לרשימת האפליקציות באייפון: המערכת לוקחת את הנגיעה, והדף מקבל רק "ביטול נגיעה".
+    // בזמן הזה הדף ממשיך לרוץ בלי שום הודעה אחרת, אז זה הסימן היחיד להשהות
+    window.addEventListener('touchcancel', () => this.autoPause(), { capture: true, passive: true });
     window.addEventListener('focus', () => this.holdParty(false));
 
     if (this.debug) {
