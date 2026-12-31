@@ -136,8 +136,9 @@ function animateMatkot(root, { t, time, seed, runnerX, height, pace }) {
   // הכדור מכוון לנתיב של הרץ, עם החלקה, כדי שלא יקפוץ כשהרץ עובר נתיב
   const dt = u.lastTime === null ? 0 : Math.max(0, time - u.lastTime);
   u.lastTime = time;
+  // בשנייה האחרונה הכדור כבר לא מתקן את המסלול, כדי שלא יזוז בצורה לא טבעית כשהרץ מחליף נתיב ברגע האחרון
   if (u.aimX === null || t > 3) u.aimX = runnerX;
-  else u.aimX += (runnerX - u.aimX) * (1 - Math.exp(-dt * 6));
+  else if (t > lp.aimLockSeconds) u.aimX += (runnerX - u.aimX) * (1 - Math.exp(-dt * 6));
   // שחקנים: השמאלי ב-(-sideX), הימני ב-(+sideX). הכדור עף בין הידיים שלהם
   const handX = u.sideX - 0.45;
   const yBase = low ? 0.32 : 1.42;
