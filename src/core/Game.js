@@ -105,6 +105,7 @@ export class Game {
   syncMusic() {
     const m = this.audio.music;
     if (!m) return;
+    if (m !== this.musicObj) { this.musicObj = m; this.musicLevel = undefined; } // הסאונד נבנה מחדש: מתחילים את המוזיקה שוב
     const playing = ['intro', 'running', 'paused', 'oops'].includes(this.state);
     const want = this.state === 'party' ? 'party' : playing ? this.level.id : null;
     if (want !== this.musicLevel || (want && this.musicRun !== this.runId)) {

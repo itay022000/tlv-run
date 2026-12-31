@@ -41,11 +41,36 @@ export class Audio {
     // בטלפון הצליל "נרדם" כשעוברים לאפליקציה אחרת, נועלים את המסך או מקבלים שיחה.
     // לכן מעירים אותו בכל נגיעה או מקש, ולא רק בלחיצה על "שחק"
     const wake = () => {
-      if (!this.ctx || this.ctx.state !== 'running' || (this.silentEl && this.silentEl.paused)) this.unlock();
+      if (!this.ctx || this.ctx.state !== 'running' || (this.silentEl && this.silentEl.paused)) { this.unlock(); this.checkStuck(); }
     };
+    // כשחוזרים למשחק בודקים שהסאונד באמת מתקדם
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.checkStuck(); });
+    window.addEventListener('pageshow', () => this.checkStuck());
     for (const ev of ['pointerdown', 'touchend', 'keydown']) {
       window.addEventListener(ev, wake, { capture: true, passive: true });
     }
+  }
+
+  // באייפון, אחרי יציאה וחזרה, הסאונד לפעמים "נתקע": מדווח שהוא פועל אבל הזמן שלו לא מתקדם ולא נשמע כלום.
+  // אם זה קורה, בונים אותו מחדש (המוזיקה של השלב מתחילה מחדש, דרך syncMusic במשחק)
+  checkStuck() {
+    const c = this.ctx;
+    if (!c || !this.everRan || document.hidden) return;
+    const t0 = c.currentTime;
+    clearTimeout(this.stuckTimer);
+    this.stuckTimer = setTimeout(() => {
+      if (this.ctx !== c || document.hidden || c.currentTime - t0 > 0.15) return;
+      this.rebuild();
+    }, CONFIG.audio.stuckCheckSeconds * 1000);
+  }
+
+  rebuild() {
+    const old = this.ctx;
+    try { this.music?.stop(true); } catch (e) { /* כבר לא פועל */ }
+    this.ctx = null;
+    this.music = null;
+    try { old?.close(); } catch (e) { /* כבר סגור */ }
+    this.unlock(); // הקשר חדש. אם עוד אין לחיצה, הנגיעה הבאה מעירה אותו (wake)
   }
 
   // עוצמת האפקטים והשתקה, מתוך מסך ההגדרות
@@ -88,6 +113,9 @@ export class Audio {
         this.musicBus.gain.value = this.muted ? 0 : CONFIG.audio.masterVolume;
         this.musicBus.connect(comp);
         this.music = new Music(this.ctx, this.musicBus);
+        const c = this.ctx;
+        c.addEventListener?.('statechange', () => { if (c.state === 'running') this.everRan = true; });
+        if (c.state === 'running') this.everRan = true;
         this.music.setVolume(this.musicVolume);
       }
       this.playInSilentMode();

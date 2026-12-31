@@ -44,6 +44,8 @@ export class Input {
   onDown(e) {
     if (e.target.closest('button')) return; // כפתורים מטפלים בעצמם
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // החלקה מהפס התחתון היא הקטנת החלון באייפון, לא קפיצה
+    if (e.pointerType !== 'mouse' && e.clientY > this.surface.getBoundingClientRect().bottom - CONFIG.input.bottomEdgeIgnorePx) return;
     this.touch = { id: e.pointerId, x: e.clientX, y: e.clientY, fired: false };
   }
 
