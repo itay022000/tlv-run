@@ -69,6 +69,9 @@ export class Game {
     window.addEventListener('orientationchange', () => setTimeout(() => this.layout(), 120));
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); else this.holdParty(false); });
     window.addEventListener('blur', () => this.autoPause());
+    // באייפון, בהקטנת החלון לרשימת האפליקציות, לפעמים מגיע רק אחד מאלה (או אף אחד: ראו stallPauseSeconds ב-frame)
+    window.addEventListener('pagehide', () => this.autoPause());
+    document.addEventListener('freeze', () => this.autoPause());
     window.addEventListener('focus', () => this.holdParty(false));
 
     if (this.debug) {
@@ -946,6 +949,8 @@ export class Game {
     const now = performance.now();
     let dt = (now - this.last) / 1000;
     this.last = now;
+    // הדף הושהה בלי שום הודעה (למשל הקטנת החלון באייפון): חוזרים להשהיה, לא לריצה
+    if (dt > CONFIG.ui.stallPauseSeconds && (this.state === 'running' || this.state === 'intro')) this.pause();
     dt = Math.min(dt, 0.1);
 
     this.input.active = PLAY_STATES.includes(this.state);

@@ -194,6 +194,8 @@ html, body {
   animation: fadein 0.18s ease-out;
 }
 .overlay.clear { background: transparent; pointer-events: none; }
+/* בלי זה הכלל #ui > * גובר, ושכבה שקופה (שם השלב, "אופס!") חוסמת את כפתור ההשהיה */
+#ui > .overlay.clear { pointer-events: none; }
 @keyframes fadein { from { opacity: 0; } }
 .overlay h2 {
   margin: 0;
