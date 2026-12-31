@@ -52,7 +52,7 @@ export const CHARACTERS = [
     look: 'כובע קסקט, אפוד ומשקפיים על קצה האף',
     perk: '4 בונוסים בכל שלב במקום 3',
     tagline: 'יש לו עין למציאות',
-    condition: 'עוברים את שלב פלורנטין',
+    condition: 'מסיימים את שלב פלורנטין',
     progress: (s) => ({ have: levelDone(s, 'florentin') ? 1 : 0, need: 1 }),
   },
   {
