@@ -969,6 +969,12 @@ export class Game {
     this.last = now;
     // הדף הושהה בלי שום הודעה (למשל הקטנת החלון באייפון): חוזרים להשהיה, לא לריצה
     if (dt > CONFIG.ui.stallPauseSeconds && (this.state === 'running' || this.state === 'intro')) this.pause();
+    // רשימת האפליקציות באייפון: לפעמים לא מגיעה שום הודעה, והדף ממשיך לרוץ. אבל הפוקוס עובר ממנו.
+    // משהים רק אחרי שראינו פוקוס ואז ראינו שהוא עבר (אם הפוקוס אף פעם לא מדווח, לא משתנה כלום)
+    const focused = document.hasFocus();
+    if (focused) this.sawFocus = true;
+    // אחרי השהיה כזו מחכים לפוקוס מחדש לפני שמשהים שוב, כדי שלא תיווצר השהיה חוזרת בכל פריים
+    else if (this.sawFocus && (this.state === 'running' || this.state === 'intro')) { this.sawFocus = false; this.away = true; this.autoPause(); }
     dt = Math.min(dt, 0.1);
 
     this.input.active = PLAY_STATES.includes(this.state);
