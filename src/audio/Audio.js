@@ -41,11 +41,13 @@ export class Audio {
     // בטלפון הצליל "נרדם" כשעוברים לאפליקציה אחרת, נועלים את המסך או מקבלים שיחה.
     // לכן מעירים אותו בכל נגיעה או מקש, ולא רק בלחיצה על "שחק"
     const wake = () => {
-      if (!this.ctx || this.ctx.state !== 'running' || (this.silentEl && this.silentEl.paused)) { this.unlock(); this.checkStuck(); }
+      if (!this.ctx || this.ctx.state !== 'running' || (this.silentEl && this.silentEl.paused)) { this.unlock(); this.checkStuck(true); }
     };
-    // כשחוזרים למשחק בודקים שהסאונד באמת מתקדם
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.checkStuck(); });
-    window.addEventListener('pageshow', () => this.checkStuck());
+    // כשיוצאים מהמשחק הסאונד נעצר לגמרי (אחרת באייפון הוא ממשיך ברקע, מקוטע). כשחוזרים, בודקים שהוא באמת מתקדם
+    const sleep = () => { if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else this.checkStuck(false); });
+    window.addEventListener('pagehide', sleep);
+    window.addEventListener('pageshow', () => this.checkStuck(false));
     for (const ev of ['pointerdown', 'touchend', 'keydown']) {
       window.addEventListener(ev, wake, { capture: true, passive: true });
     }
@@ -53,14 +55,17 @@ export class Audio {
 
   // באייפון, אחרי יציאה וחזרה, הסאונד לפעמים "נתקע": מדווח שהוא פועל אבל הזמן שלו לא מתקדם ולא נשמע כלום.
   // אם זה קורה, בונים אותו מחדש (המוזיקה של השלב מתחילה מחדש, דרך syncMusic במשחק)
-  checkStuck() {
+  // fromGesture: נקרא מתוך נגיעה. רק אז בונים מחדש גם סאונד שלא הצליח לחזור לפעולה (בלי נגיעה האייפון לא מרשה)
+  checkStuck(fromGesture) {
     const c = this.ctx;
     if (!c || !this.everRan || document.hidden) return;
+    if (c.state !== 'running') c.resume().catch(() => {});
     const t0 = c.currentTime;
     clearTimeout(this.stuckTimer);
     this.stuckTimer = setTimeout(() => {
-      if (this.ctx !== c || document.hidden || c.currentTime - t0 > 0.15) return;
-      this.rebuild();
+      if (this.ctx !== c || document.hidden) return;
+      if (c.state === 'running' && c.currentTime - t0 > 0.15) return; // תקין
+      if (c.state === 'running' || fromGesture) this.rebuild();
     }, CONFIG.audio.stuckCheckSeconds * 1000);
   }
 

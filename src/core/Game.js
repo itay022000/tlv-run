@@ -67,15 +67,20 @@ export class Game {
     this.layout();
     window.addEventListener('resize', () => this.layout());
     window.addEventListener('orientationchange', () => setTimeout(() => this.layout(), 120));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); else this.holdParty(false); });
-    window.addEventListener('blur', () => this.autoPause());
+    // יציאה מהמשחק: השהיה, ו"בחוץ" עד שחוזרים (בזמן הזה האייפון עלול לסובב את הדף ברקע, וזה לא נחשב סיבוב)
+    const away = () => { this.away = true; this.autoPause(); };
+    const back = () => { if (document.hidden) return; this.away = false; this.layout(); this.ensurePauseScreen(); this.holdParty(false); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else back(); });
+    window.addEventListener('blur', away);
     // באייפון, בהקטנת החלון לרשימת האפליקציות, לפעמים מגיע רק אחד מאלה (או אף אחד: ראו stallPauseSeconds ב-frame)
-    window.addEventListener('pagehide', () => this.autoPause());
-    document.addEventListener('freeze', () => this.autoPause());
+    window.addEventListener('pagehide', away);
+    document.addEventListener('freeze', away);
     // החלקה מלמטה לרשימת האפליקציות באייפון: המערכת לוקחת את הנגיעה, והדף מקבל רק "ביטול נגיעה".
     // בזמן הזה הדף ממשיך לרוץ בלי שום הודעה אחרת, אז זה הסימן היחיד להשהות
-    window.addEventListener('touchcancel', () => this.autoPause(), { capture: true, passive: true });
-    window.addEventListener('focus', () => this.holdParty(false));
+    window.addEventListener('touchcancel', away, { capture: true, passive: true });
+    window.addEventListener('focus', back);
+    window.addEventListener('pageshow', back);
+    window.addEventListener('pointerdown', () => { if (this.away) back(); }, { capture: true, passive: true });
 
     if (this.debug) {
       this.debugEl = document.createElement('div');
@@ -156,7 +161,8 @@ export class Game {
     this.world.setAspect(w / h);
     this.party?.setAspect(w / h);
 
-    // טלפון בתצוגה רוחבית: מסך "סובבו" והשהיה
+    // טלפון בתצוגה רוחבית: מסך "סובבו" והשהיה. כשהמשחק ברקע לא מטפלים בסיבוב (האייפון מסובב ברקע כדי לצלם את המסך)
+    if (this.away) return;
     const landscape = touch && W > H;
     if (landscape && !this.rotateOverlay) {
       this.rotateOverlay = Screens.showRotate(this.ui);
@@ -429,9 +435,16 @@ export class Game {
     clearTimeout(this.oopsT2);
   }
 
+  // השהיה בלי מסך השהיה (למשל אחרי סיבוב ברקע): מציגים אותו, כדי שתמיד יהיה ממנו המשך
+  ensurePauseScreen() {
+    if (this.state === 'running' || this.state === 'intro' || (this.state === 'paused' && !this.pauseEl && !this.rotateOverlay)) this.pause();
+  }
+
   pause() {
-    if (this.state !== 'running' && this.state !== 'intro') return;
-    this.pausedFrom = this.state;
+    const bare = this.state === 'paused' && !this.pauseEl && !this.rotateOverlay; // מושהה בלי מסך: גם כפתור ההשהיה פותח אותו
+    if (this.state !== 'running' && this.state !== 'intro' && !bare) return;
+    if (!bare) this.pausedFrom = this.state;
+    this.countdown?.cancel(); this.countdown = null; this.rotatePaused = false;
     this.state = 'paused';
     this.audio.play('ui');
     this.input.clear();
@@ -465,6 +478,7 @@ export class Game {
 
   // השהיה אוטומטית ביציאה מהמשחק (לשונית אחרת, נעילת מסך, שיחה)
   autoPause() {
+    if (this.state !== 'party') this.audio.music?.pause(true); // המוזיקה נעצרת מיד, גם אם לא יצויר עוד פריים (במסיבה: holdParty)
     if (this.state === 'running' || this.state === 'intro') this.pause();
     if (this.state === 'party') this.holdParty(true);
     if (this.state === 'oops') this.endOops(true); // יצאו באמצע "אופס": נגמר מיד, ונכנסים להשהיה
